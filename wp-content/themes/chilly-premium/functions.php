@@ -287,6 +287,29 @@ add_action( 'template_redirect', function () {
 		$html = preg_replace( '#<link[^>]+rel=["\']preload["\'][^>]+chilly-ui/chilly-hero[^>]*>#i', '', $html );
 		$html = preg_replace( '#<link[^>]+href=["\']https://fonts\.(googleapis|gstatic)\.com[^"\']*["\'][^>]*>#i', '', $html );
 		$html = preg_replace( '#https?://[^"\']*gravatar\.com[^"\']*#i', '', $html );
+		// ALP-50 flag 404: legacy JS builds flag URLs at runtime as
+		// BASE+"/flags/"+cc+".svg" with BASE=".../plugins/chilly-ui"
+		// (escaped slashes), where no flags are bundled. Point that base
+		// at the theme assets dir (assets/flags/<cc>.svg is bundled) so
+		// the 404 request never fires; also rewrite any literal legacy
+		// chilly-ui/flags/<cc>.svg URL already present in the HTML.
+		$theme_uri = get_template_directory_uri();
+		$html = preg_replace(
+			'#var BASE\s*=\s*"[^"]*?chilly-ui"#',
+			'var BASE="' . $theme_uri . '/assets"',
+			$html
+		);
+		$html = preg_replace_callback(
+			'#https?://[^"\']*?/chilly-ui/flags/([a-z]{2})\.svg#i',
+			static function ( $m ) use ( $theme_uri ) {
+				$code = strtolower( $m[1] );
+				if ( file_exists( get_template_directory() . '/assets/flags/' . $code . '.svg' ) ) {
+					return $theme_uri . '/assets/flags/' . $code . '.svg';
+				}
+				return $m[0];
+			},
+			$html
+		);
 		return $html;
 	} );
 }, 0 );

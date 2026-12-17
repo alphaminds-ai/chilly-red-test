@@ -26,6 +26,8 @@ r=subprocess.run([sys.executable,'tests/security/test_owasp_capability.py'],capt
 if r.returncode: fails.append('owasp_capability: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/stories/test_us002_honest_unlimited.py'],capture_output=True,text=True)
 if r.returncode: fails.append('us002_honest_unlimited: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_alp50_flag_plan_card.py'],capture_output=True,text=True)
+if r.returncode: fails.append('alp50: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')

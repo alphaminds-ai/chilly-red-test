@@ -170,3 +170,58 @@
     var d=document.createElement('div');d.id='chilly-google-translate';d.className='chilly-translate-box';document.body.appendChild(d);
     var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';s.async=true;document.head.appendChild(s);});
 })();
+
+/* ALP-50 plan-card select + checkout fallback (theme-owned, idempotent).
+   Legacy destination markup is <label class="chilly-plan-card"> wrapping
+   input[name="chilly-plan"] plus #chilly-checkout / #chilly-checkout-form.
+   Label clicks already check the radio natively; this syncs
+   data-selected/aria-checked for QA + styling and guarantees selection
+   if legacy handlers are absent. Checkout fallback runs after the click
+   dispatch and only submits when the hidden product field is still empty
+   (legacy handler did not run), so it never double-submits and never
+   invents a selection when no plan is chosen. */
+(function () {
+	'use strict';
+	function syncSelected() {
+		document.querySelectorAll('.chilly-plan-card').forEach(function (card) {
+			var radio = card.querySelector('input[name="chilly-plan"]');
+			var selected = !!(radio && radio.checked);
+			card.setAttribute('data-selected', selected ? 'true' : 'false');
+			card.setAttribute('aria-checked', selected ? 'true' : 'false');
+		});
+	}
+	document.addEventListener('click', function (event) {
+		var card = event.target.closest ? event.target.closest('.chilly-plan-card') : null;
+		if (!card) return;
+		// Inner controls keep their own behaviour: plan-details link,
+		// share button, days/qty inputs, the radio itself (native).
+		if (event.target.closest('a,button,input,select,textarea')) return;
+		var radio = card.querySelector('input[name="chilly-plan"]');
+		if (radio && !radio.checked) {
+			radio.checked = true;
+			radio.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+		syncSelected();
+	});
+	document.addEventListener('change', function (event) {
+		if (event.target && event.target.name === 'chilly-plan') syncSelected();
+	});
+	syncSelected();
+
+	var checkoutBtn = document.getElementById('chilly-checkout');
+	if (checkoutBtn) {
+		checkoutBtn.addEventListener('click', function () {
+			window.setTimeout(function () {
+				var form = document.getElementById('chilly-checkout-form');
+				var product = document.getElementById('chilly-checkout-product');
+				var selected = document.querySelector('input[name="chilly-plan"]:checked');
+				if (!form || !product || !selected || product.value) return;
+				product.value = selected.value;
+				var qty = document.getElementById('chilly-qty-input');
+				var qtyField = document.getElementById('chilly-checkout-qty');
+				if (qty && qtyField) qtyField.value = qty.value || '1';
+				form.submit();
+			}, 0);
+		});
+	}
+})();
