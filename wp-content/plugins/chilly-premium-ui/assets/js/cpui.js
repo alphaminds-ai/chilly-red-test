@@ -184,14 +184,16 @@
   }
   function rebuild() {
     show();
-    var actions = document.querySelector('header .chilly-header__actions');
+    var actions = document.querySelector('header .cpui-cart-cluster');
     if (!actions) {
       var inner = document.querySelector('header .chilly-header__inner') || document.querySelector('header');
       if (!inner) return;
       actions = document.createElement('div');
-      actions.className = 'chilly-header__actions';
+      actions.className = 'cpui-cart-cluster'; actions.style.cssText='display:flex;gap:3px;margin-left:auto;align-items:center';
       inner.appendChild(actions);
     }
+    var premium = document.querySelector('header .chilly-header__actions');
+    if (premium && Array.prototype.filter.call(premium.children, function (el) { return el.offsetParent !== null; }).length >= 3) return;
     var visible = Array.prototype.filter.call(actions.children, function (el) {
       return el.offsetParent !== null && getComputedStyle(el).display !== 'none';
     });
@@ -213,13 +215,22 @@
       });
       actions.appendChild(b);
     }
-    btn('chilly-pill chilly-currency-pill', 'Change currency', 'USD', 'chilly:currency-open');
-    btn('chilly-icon-btn chilly-theme-toggle', 'Switch to dark mode', '\u263e', 'theme');
-    btn('chilly-pill chilly-lang-pill', 'Change language (English, US)', 'EN', 'chilly:language-open');
+    btn('cpui-cart-btn cpui-cart-currency', 'Change currency', 'USD', 'chilly:currency-open');
+    btn('cpui-cart-btn cpui-cart-theme', 'Switch to dark mode', '\u263e', 'theme');
+    btn('cpui-cart-btn cpui-cart-lang', 'Change language (English, US)', 'EN', 'chilly:language-open');
     show();
   }
   rebuild();
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
+  var timer = null;
+  var obs = new MutationObserver(function () {
+    clearTimeout(timer);
+    timer = setTimeout(rebuild, 150);
+  });
+  var header = document.querySelector('header');
+  if (header) obs.observe(header, { childList: true, subtree: true });
+  var iv = setInterval(rebuild, 1000);
+  setTimeout(function () { obs.disconnect(); clearInterval(iv); rebuild(); }, 20000);
 })();
