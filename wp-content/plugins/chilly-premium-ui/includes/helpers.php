@@ -346,7 +346,15 @@ function cpui_plan_validity( $product ) {
 /** Fair-use (FUP) speed label, e.g. "512 kbps", or '' when not stated. */
 function cpui_plan_fup_speed( $product ) {
 	foreach ( cpui_product_attributes( $product ) as $label => $value ) {
-		if ( preg_match( '/fup|fair[-\s]?use|throttl|speed\s*cap/', $label ) ) {
+		$fup_keys = array( 'fup', 'fair use', 'fair-use', 'throttle', 'speed cap' );
+		$is_fup   = false;
+		foreach ( $fup_keys as $fup_key ) {
+			if ( false !== strpos( $label, $fup_key ) ) {
+				$is_fup = true;
+				break;
+			}
+		}
+		if ( $is_fup ) {
 			if ( preg_match( '/(\d+(?:\.\d+)?\s*(?:kbps|mbps))/i', $value, $m ) ) {
 				return preg_replace( '/\s+/', ' ', trim( $m[1] ) );
 			}
@@ -361,7 +369,7 @@ function cpui_plan_daily_allowance( $product ) {
 	foreach ( cpui_product_attributes( $product ) as $label => $value ) {
 		if ( preg_match( '/daily|per\s*day/', $label ) ) {
 			$found = cpui_extract_daily_allowance( $value . ' /day' );
-			return '' !== $found ? $found : trim( $value );
+			return $found; // No amount stated: honest unknown, never the raw label.
 		}
 	}
 	return cpui_extract_daily_allowance( $product->get_name() );
@@ -375,9 +383,17 @@ function cpui_plan_daily_allowance( $product ) {
  * never an invented daily allowance); unknown = not stated.
  */
 function cpui_plan_terms_notice( $data_label, $fup_speed_label = '', $daily_allowance = '' ) {
+	return cpui_plan_terms_for_class(
+		cpui_plan_classify( $data_label ),
+		$fup_speed_label,
+		$daily_allowance
+	);
+}
+
+/** Terms notice for an already-classified plan (fixed|unlimited|unknown). */
+function cpui_plan_terms_for_class( $class, $fup_speed_label = '', $daily_allowance = '' ) {
 	$fup_speed_label = trim( (string) $fup_speed_label );
 	$daily_allowance = trim( (string) $daily_allowance );
-	$class           = cpui_plan_classify( $data_label );
 	if ( 'unknown' === $class ) {
 		return __( 'Data terms not stated — check plan details before checkout.', 'chilly-premium-ui' );
 	}
@@ -419,18 +435,26 @@ function cpui_plan_terms_notice( $data_label, $fup_speed_label = '', $daily_allo
 function cpui_plan_terms_for_product( $product ) {
 	$data  = cpui_plan_data( $product );
 	$daily = cpui_plan_daily_allowance( $product );
-	if ( 'unknown' === cpui_plan_classify( $data )
-		&& 'unlimited' === cpui_plan_classify( $product->get_name() ) ) {
-		if ( '' === $daily ) {
-			$daily = cpui_extract_daily_allowance( $data . ' /day' );
+	if ( 'unknown' === cpui_plan_classify( $data ) ) {
+		$name_class = cpui_plan_classify( $product->get_name() );
+		if ( 'unlimited' === $name_class ) {
+			if ( '' === $daily ) {
+				$daily = cpui_extract_daily_allowance( $data . ' /day' );
+			}
+			$data = 'Unlimited';
+		} elseif ( 'fixed' === $name_class
+			&& preg_match( '/(' . cpui_amount_pattern() . ')(?!\s*(?:\/\s*day|per\s+day|daily))/i', $product->get_name(), $m ) ) {
+			$data = preg_replace( '/\s+/', ' ', trim( $m[1] ) );
 		}
-		$data = 'Unlimited';
 	}
 	$class = cpui_plan_classify( $data );
+	$fup = cpui_plan_fup_speed( $product );
 	return array(
 		'data'  => 'unknown' === $class ? '' : $data,
-		'terms' => cpui_plan_terms_notice( $data, cpui_plan_fup_speed( $product ), $daily ),
+		'terms' => cpui_plan_terms_notice( $data, $fup, $daily ),
 		'class' => $class,
+		'fup'   => $fup,
+		'daily' => $daily,
 	);
 }
 
@@ -442,6 +466,37 @@ function cpui_plan_terms_html( $product ) {
 	$bundle = cpui_plan_terms_for_product( $product );
 	return '<p class="cpui-plan-terms" data-cpui-plan-class="' . esc_attr( $bundle['class'] ) . '">'
 		. esc_html( $bundle['terms'] ) . '</p>';
+}
+
+/**
+ * Inject honest terms into destination radio/plan cards rendered by
+ * other surfaces as data-plan-type="fixed|unlimited|regional" markup
+ * (optional data-daily / data-fup attributes carry the stated facts;
+ * absent facts stay "not stated"). Idempotent via data-cpui-terms.
+ */
+function cpui_inject_plan_terms( $content ) {
+	if ( ! is_string( $content ) || false === strpos( $content, 'data-plan-type' ) ) {
+		return $content;
+	}
+	return preg_replace_callback(
+		'/<[^>]+data-plan-type="([^"]*)"[^>]*>/',
+		function ( $m ) {
+			$tag = $m[0];
+			if ( false !== strpos( $tag, 'data-cpui-terms' ) ) {
+				return $tag;
+			}
+			$attr = function ( $name ) use ( $tag ) {
+				return preg_match( '/' . $name . '="([^"]*)"/', $tag, $a )
+					? html_entity_decode( $a[1], ENT_QUOTES, 'UTF-8' ) : '';
+			};
+			$type  = strtolower( trim( $m[1] ) );
+			$class = in_array( $type, array( 'fixed', 'unlimited' ), true ) ? $type : 'unknown';
+			$terms = cpui_plan_terms_for_class( $class, $attr( 'data-fup' ), $attr( 'data-daily' ) );
+			$tag   = preg_replace( '/>$/', ' data-cpui-terms="1">', $tag );
+			return $tag . '<p class="cpui-plan-terms">' . esc_html( $terms ) . '</p>';
+		},
+		$content
+	);
 }
 
 /** Terms summary for every cart item (checkout/cart surfaces). */
@@ -551,6 +606,7 @@ if ( function_exists( 'add_action' ) && function_exists( 'add_filter' ) ) {
 		2
 	);
 	// ALP-58 staging TEST drafts (see cpui_seed_test_plan_drafts).
+	add_filter( 'the_content', 'cpui_inject_plan_terms', 20 );
 	add_action( 'init', 'cpui_seed_test_plan_drafts', 20 );
 }
 
@@ -655,8 +711,9 @@ function cpui_plan_card( $product ) {
 		. esc_html( '' !== $validity ? $validity : __( 'See plan details', 'chilly-premium-ui' ) ) . '</strong></li>';
 	$html .= '</ul>';
 	// US-002/ALP-58: honest unlimited/FUP/hard-stop terms before checkout.
+	$terms = cpui_plan_terms_notice( $data, $bundle['fup'], $bundle['daily'] );
 	$html .= '<p class="cpui-plan-terms" data-cpui-plan-class="' . esc_attr( $bundle['class'] ) . '">'
-		. esc_html( $bundle['terms'] ) . '</p>';
+		. esc_html( $terms ) . '</p>';
 	$html .= '<p class="cpui-plan-price">' . wp_kses_post( $product->get_price_html() ) . '</p>';
 	$html .= '<div class="cpui-plan-actions">';
 	if ( $product->is_purchasable() && $product->is_in_stock() ) {
