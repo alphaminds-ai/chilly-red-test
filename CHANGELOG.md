@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Semgrep SAST triage (cicd-devsecops/pentest): 4 echoed-request findings in shortcodes.php confirmed WordPress-escaping false positives, targeted justified nosemgrep per line (comment-only), SEC-02 compensating control + SEC-09 test, docs/SEMGREP-TRIAGE-2026-12-17.md; browser to sync security.yml removing the blanket --exclude-rule and restoring p/owasp-top-ten+p/secrets (MCP 403 workflows). Local Semgrep 0 findings full config; Actions green pending browser verification. Staging only, live parked, dry-run ON.
 - Sohail approved Gemini all 4 (2026-12-17): Wave 1-2 roadmap (SPEC-008), checkout/usage story delta in SPEC-004 incl. alerts/top-up P0 promotion, Linear write, standard incident rules (docs/incident-standard-rules.md); decision log docs/DECISION-LOG.md. Live parked, dry-run ON, no paid order approved.
 - UI/UX agent granted Google Stitch connector access (custom.google-stitch): charter+registry updated, verified list_projects OK 0 projects 2026-12-17; create/delete project remain blocked in helper pending explicit Sohail authorization (test only, live parked).
 - Added Gemini as permanent agent 25 (advisory second-opinion review): charter agents/gemini.md, registry, CODEOWNERS, validator 25 agents (test only, live parked, dry-run ON).

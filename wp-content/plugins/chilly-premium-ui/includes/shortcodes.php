@@ -215,7 +215,7 @@ function cpui_sc_destination_plans( $atts ) {
 			<?php echo cpui_notice( __( 'Choose a destination to see its plans.', 'chilly-premium-ui' ), home_url( '/destinations/' ), __( 'Browse destinations', 'chilly-premium-ui' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		<?php elseif ( ! $products ) : ?>
 			<?php
-			echo cpui_notice( // phpcs:ignore WordPress.Security.EscapeOutput
+			echo cpui_notice( // phpcs:ignore WordPress.Security.EscapeOutput -- cpui_notice esc_html()s message, slug sanitize_title()d. nosemgrep: php.lang.security.injection.echoed-request.echoed-request
 				sprintf(
 					/* translators: %s: destination slug */
 					__( 'No published plans found for “%s” yet.', 'chilly-premium-ui' ),
@@ -239,7 +239,7 @@ function cpui_sc_destination_plans( $atts ) {
 			<div class="cpui-plans-layout">
 				<div class="cpui-grid cpui-grid-plans">
 					<?php foreach ( $products as $product ) : ?>
-						<?php echo cpui_plan_card( $product ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo cpui_plan_card( $product ); // phpcs:ignore WordPress.Security.EscapeOutput -- card esc_html/esc_url/wp_kses_post internally. nosemgrep: php.lang.security.injection.echoed-request.echoed-request ?>
 					<?php endforeach; ?>
 				</div>
 				<aside class="cpui-card cpui-purchase-panel" aria-label="<?php esc_attr_e( 'Purchase panel', 'chilly-premium-ui' ); ?>">
@@ -247,9 +247,9 @@ function cpui_sc_destination_plans( $atts ) {
 					<?php if ( $featured ) : ?>
 						<p class="cpui-muted"><?php esc_html_e( 'Lowest-priced plan shown:', 'chilly-premium-ui' ); ?></p>
 						<p><strong><?php echo esc_html( $featured->get_name() ); ?></strong></p>
-						<p class="cpui-plan-price"><?php echo wp_kses_post( $featured->get_price_html() ); ?></p>
+						<p class="cpui-plan-price"><?php echo wp_kses_post( $featured->get_price_html() ); // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- wp_kses_post escaped ?></p>
 						<?php if ( $featured->is_purchasable() && $featured->is_in_stock() ) : ?>
-							<a class="cpui-btn cpui-btn-primary cpui-btn-block" href="<?php echo esc_url( $featured->add_to_cart_url() ); ?>">
+							<a class="cpui-btn cpui-btn-primary cpui-btn-block" href="<?php echo esc_url( $featured->add_to_cart_url() ); // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- esc_url escaped ?>">
 								<?php esc_html_e( 'Add to cart', 'chilly-premium-ui' ); ?></a>
 						<?php endif; ?>
 					<?php endif; ?>

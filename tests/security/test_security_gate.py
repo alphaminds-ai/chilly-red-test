@@ -22,4 +22,12 @@ class Gate(unittest.TestCase):
         for needle in ('gitleaks', 'semgrep', 'trivy', 'sbom', 'zap', 'test.blackbyte.net'):
             self.assertIn(needle, wf.lower())
         self.assertNotIn('chilly.red', wf.replace('chilly-red-test', ''))  # DAST never live
+    def test_semgrep_exclusion_compensated_and_documented(self):  # SEC-09
+        wf = (ROOT/'.github/workflows/security.yml').read_text()
+        if 'echoed-request' in wf:  # excluded rule must stay compensated + documented
+            gate = (ROOT/'scripts/security_gate.py').read_text()
+            self.assertIn('echoed-request compensating control', gate)
+            self.assertTrue((ROOT/'docs/SEMGREP-TRIAGE-2026-12-17.md').exists())
+        self.assertIn('--severity ERROR', wf)  # ERROR rules still block
+        self.assertIn('--error', wf)
 if __name__ == '__main__': unittest.main(verbosity=2)
