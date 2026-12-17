@@ -23,3 +23,6 @@ Spec first (`specs/`), failing test first (`tests/`), loop Spec→Test→Build�
 
 ## OWASP DevSecOps
 Security stage: Gitleaks, Semgrep SAST, Trivy SCA/IaC, ZAP DAST staging-only, SBOM+provenance, pinning, CODEOWNERS. See docs/OWASP-DEVSECOPS-CHECKLIST.md, specs/003-owasp-devsecops-pipeline.md. Browser adds .github/workflows/security.yml (MCP 403 workflows).
+
+## User stories
+P0/P1 stories customer/reseller/affiliate/admin/supplier-ops with acceptance criteria mapped to tests: specs/004-user-stories.md

@@ -1,0 +1,145 @@
+# SPEC-004: User stories — Chilly travel eSIM
+Status: Draft for Sohail approval | Date: 2026-12-17 | Repo: chilly-red-test only (live chilly.red parked/deprecated, no live changes)
+Loop: Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated → Next step
+Guardrails: dry-run ON until Sohail approves one controlled paid order; catalog data-driven from WooCommerce (no hardcoded products/prices); supplier access super-admin only; resellers/customers/affiliates never get wp-admin or direct supplier access; role emails only (accounts@/orders@/support@/partners@ etc.), never personal name/email unless Sohail specifies; adaptive uniform 320–1440 light/dark, no overflow/seeping, zero Gravatar.
+
+Priority: **P0** = launch-blocking for test-site validation. **P1** = needed soon after P0, not launch-blocking.
+Every acceptance criterion maps to a test ID. Test types: T-E2E (Playwright QA gate), T-API (supplier mock contract), T-UNIT, T-INT (integration), T-SEC (security gate), T-MAN (manual, Sohail/device).
+
+## Customer
+
+### US-C01 [P0] Find a plan for my destination
+As a customer, I want to search/select my destination and see real plans with data, validity, price and currency, so that I can choose without guessing.
+- AC1 Given published WooCommerce catalog, When I search a destination, Then only that destination's published plans show, prices from products (not hardcoded). (Test: T-E2E-C01, T-INT-C01)
+- AC2 Given a plan is draft/hidden/out-of-stock, When I browse/search, Then it never appears. (Test: T-E2E-C01b)
+
+### US-C02 [P0] Understand “unlimited” / fixed data honestly
+As a customer, I want fixed-data vs daily/FUP/unlimited, speed cap and hard-stop clearly labelled, so that I am not misled.
+- AC1 Given a fixed-data plan, When I view it, Then copy says hard stop at data/validity end, with no unlimited/FUP/throttle wording. (Test: T-INT-C02)
+- AC2 Given a daily/FUP plan, When I view it, Then daily allowance + fair-use speed are shown before checkout. (Test: T-E2E-C02)
+
+### US-C03 [P0] Check device compatibility before paying
+As a customer, I want to check my phone supports eSIM, so that I don't buy an unusable plan.
+- AC1 Given I open compatibility check, When I pick/search my model, Then I get a clear supported/not-supported/unknown result. (Test: T-E2E-C03)
+
+### US-C04 [P0] Buy and reach checkout with the right item
+As a customer, I want one-click buy to basket/checkout with the selected plan, days and quantity, so that checkout shows exactly what I picked.
+- AC1 Given I select a plan, When I tap Go to Checkout, Then /checkout/ shows that item, quantity and total (never empty 0.00 with an item in cart). (Test: T-E2E-C04)
+- AC2 Given checkout at 320–1440 light/dark, When loaded, Then no overflow, one header/logo, console 0. (Test: T-E2E-1)
+
+### US-C05 [P0] Pay safely, recover from payment failure
+As a customer, I want clear payment options (crypto, or card via ChangeNOW Pro wallet on invoice only when actually enabled) and a retry path, so that a failed payment doesn't lose my order.
+- AC1 Given card-via-wallet is not KYB-enabled, When I view checkout, Then copy does not claim direct card checkout. (Test: T-E2E-C05)
+- AC2 Given payment fails/expires, When I return, Then order is unpaid/retryable and no eSIM is provisioned. (Test: T-INT-C05, T-API-4)
+
+### US-C06 [P0] Log in without a password hassle
+As a customer, I want one email-code login/register, so that I can access My eSIMs securely.
+- AC1 Given I enter my email, When code is sent, Then From is accounts@chilly.red, Reply-To support@, code expires and is rate-limited. (Test: T-INT-C06, T-SEC-C06)
+- AC2 Given I am a customer/reseller/affiliate, When I log in, Then I land on frontend dashboard, never wp-admin. (Test: T-E2E-C06)
+
+### US-C07 [P0] Receive and install my eSIM QR
+As a customer, I want my QR + install steps (iOS/Android, manual SM-DP+ fallback) after paid provisioning, so that I can activate before travel.
+- AC1 Given dry-run ON, When an order completes in test, Then no real QR/supplier spend occurs and status says dry-run. (Test: T-API-C07)
+- AC2 Given Sohail-approved controlled paid order, When provisioning succeeds, Then QR is shown once in My eSIMs + orders@ email, ownership-checked. (Test: T-MAN-C07, T-INT-C07)
+
+### US-C08 [P0] See usage left and expiry
+As a customer, I want a usage meter (used/remaining, %, expiry countdown, last-updated/staleness), so that I know when to top up.
+- AC1 Given an active eSIM, When I open My eSIMs, Then meter matches supplier usage (cached ≤15 min, staleness shown). (Test: T-API-C08, T-E2E-C08)
+- AC2 Given another customer's eSIM ID, When I request it, Then access is denied, no ICCID/IMSI leak. (Test: T-SEC-C08, T-API-5)
+
+### US-C09 [P1] Get low-data / expiry alerts and top up
+As a customer, I want alerts at 50/80/95/100% and expiry 48/24/2h, plus compatible top-up, so that I don't lose connectivity mid-trip.
+- AC1 Given usage crosses a threshold, When alert job runs, Then one alert per threshold from orders@/accounts@, no duplicates. (Test: T-INT-C09)
+- AC2 Given top-up, When I buy, Then only supplier-compatible packages are offered. (Test: T-API-C09)
+
+### US-C10 [P1] Local-IP / hotspot plans
+As a customer, I want plans by confirmed IP country and hotspot-confirmed plans, so that apps needing local IP/hotspot work.
+- AC1 Given verified IP/hotspot pages, When loaded, Then card count >0, buy reaches checkout, wording says “confirmed in plan details” (no guarantee for other plans). (Test: T-E2E-C10)
+
+### US-C11 [P0] Get support
+As a customer, I want support ticket/chatbot with order context and human handoff, so that install/usage problems get resolved.
+- AC1 Given I raise a ticket, When submitted, Then it goes to support@ with order ref, I get confirmation, no personal email shown. (Test: T-INT-C11)
+- AC2 Given chatbot usage/install intent, When I ask, Then it answers only for my own eSIMs, writes need confirmation. (Test: T-SEC-C11)
+
+## Reseller
+
+### US-R01 [P0] Reseller dashboard, no supplier access
+As a reseller, I want my own dashboard (sales, margin, customers) without wp-admin/supplier keys, so that I can sell safely.
+- AC1 Given reseller login, When I open dashboard, Then only my data shows; supplier routes return permission denied. (Test: T-SEC-R01, T-E2E-R01)
+
+### US-R02 [P0] Set markup above floor price
+As a reseller, I want to set markup with server-side floor at platform base price, so that I cannot sell below cost.
+- AC1 Given markup below floor, When I save, Then server rejects/clamps and profit is credited correctly on sale. (Test: T-INT-R02)
+
+### US-R03 [P1] Reseller storefront (test only until Sohail enables)
+As a reseller, I want a cosmetic-colour storefront with my logo URL (no uploads), so that my brand shows without breaking the theme.
+- AC1 Given reseller features host-gated off, When public visits reseller URL, Then it redirects to main store/My Account, data untouched. (Test: T-E2E-R03)
+- AC2 Given test reseller on staging, When storefront loads 320–1440 light/dark, Then uniform header/footer, no overflow. (Test: T-E2E-R03b)
+
+### US-R04 [P1] Reseller usage analytics
+As a reseller, I want usage/sales analytics for my customers' eSIMs, so that I can support and upsell.
+- AC1 Given my customer eSIMs, When I view analytics, Then aggregates only, no other reseller's data, no raw ICCID/IMSI. (Test: T-INT-R04, T-SEC-R04)
+
+## Affiliate
+
+### US-A01 [P0] Affiliate link/coupon and commission
+As an affiliate, I want my link/coupon (10% customer discount, 10% commission, 30-day attribution), so that I earn on referred sales.
+- AC1 Given referred paid order within 30 days, When commission job runs, Then 10% credited once (idempotent), coupon limits enforced. (Test: T-INT-A01)
+- AC2 Given affiliate login, When I open dashboard, Then frontend only, no wp-admin. (Test: T-E2E-A01)
+
+### US-A02 [P1] Affiliate payout request
+As an affiliate, I want to request payout above threshold with status tracking, so that I get paid transparently.
+- AC1 Given balance ≥ threshold, When I request payout, Then request is recorded, admin notified at partners@, no auto-pay without approval. (Test: T-INT-A02)
+
+## Admin (Sohail / operator)
+
+### US-AD01 [P0] Admin analytics at a glance
+As an admin, I want KPI dashboard (sales, margin, orders, provisioning lag, supplier runway, dry-run banner), so that I can run the store.
+- AC1 Given no real orders yet, When dashboard loads, Then honest zeros, no fabricated data. (Test: T-E2E-AD01)
+- AC2 Given margin <15% or provisioning lag >60s or supplier runway <3 days, When threshold crossed, Then alert shows. (Test: T-INT-AD01)
+
+### US-AD02 [P0] Fulfilment queue and refunds
+As an admin, I want a fulfilment queue (paid → provisioning → delivered/failed) and refund ops, so that stuck orders are visible and fixable.
+- AC1 Given provisioning failure, When I open queue, Then order, supplier, error and retry/refund actions show, writes need confirmation. (Test: T-INT-AD02, T-API-4)
+
+### US-AD03 [P0] Catalog sync without duplicates
+As an admin, I want daily supplier catalog sync (price = rule, e.g. 2x wholesale) with no duplicates/draft leakage, so that storefront stays accurate.
+- AC1 Given sync runs, When complete, Then published count matches source, replicas/drafts stay hidden, partner feed regenerates. (Test: T-INT-AD03)
+
+### US-AD04 [P1] SEO/content and partner feed
+As an admin, I want guides/destination/IP pages, sitemap/schema and partner feeds, so that organic/partner traffic converts.
+- AC1 Given feed regeneration, When partners fetch, Then IDs/prices match store, no wholesale/margin/secret fields. (Test: T-INT-AD04, T-SEC-AD04)
+
+## Supplier ops (eSIMAccess / Quadcell / Multibyte)
+
+### US-S01 [P0] Supplier health and balance
+As a supplier ops operator, I want per-supplier health, balance/runway and last-sync, so that I top up before sales fail.
+- AC1 Given supplier read call, When status loads, Then method/path correct, GET params preserved, HTTP status checked. (Test: T-API-1, T-API-2, T-API-3)
+- AC2 Given supplier has no balance API (Quadcell/Multibyte), When status loads, Then “unknown” shown, never invented. (Test: T-API-S01)
+
+### US-S02 [P0] Provisioning safety: dry-run, idempotency, webhook
+As a supplier ops operator, I want dry-run guard, write confirmation + idempotency keys, and fail-closed webhook (HMAC, amount/currency/payment-id checks), so that no double-charge/double-provision happens.
+- AC1 Given dry-run ON, When provisioning attempted, Then blocked, balance unchanged. (Test: T-API-4, T-API-C07)
+- AC2 Given duplicate webhook/IPN, When received, Then processed once. (Test: T-INT-S02)
+
+### US-S03 [P1] Replica plans pending supplier mapping
+As a supplier ops operator, I want fixed-data replica drafts (Quadcell/Multibyte) hidden with blank prices until mapping/rates arrive, so that nothing unpriced publishes.
+- AC1 Given replica draft, When public browses/searches/sitemap/feed, Then zero replica mentions; publish needs Sohail approval. (Test: T-INT-S03, T-E2E-S03)
+
+### US-S04 [P1] Test fixtures on test site only
+As a supplier ops operator, I want test plans/resellers only on chilly-red-test/staging, draft/hidden/no-price, so that testing never pollutes live.
+- AC1 Given test fixture created, When checked publicly, Then 404/hidden, reseller inactive, no mail sent. (Test: T-INT-S04)
+
+## Cross-cutting
+
+### US-X01 [P0] Uniform adaptive UI
+As any user, I want every page adaptive and uniform (header/logo/flags/buttons/footer, light default + dark switch), so that nothing seeps/leaks/overflows.
+- AC1 Given key pages 320–1440 light/dark hard-refresh, When QA gate runs, Then overflow 0, console 0, failed/aborted 0, gravatar.com 0, external domains inventoried. (Test: T-E2E-1)
+
+### US-X02 [P0] Security / OWASP pipeline gate
+As an admin, I want OWASP DevSecOps stages (secrets, SAST, SCA, SBOM, DAST staging-only) in CI, so that vulnerable code doesn't deploy.
+- AC1 Given a secret/vuln pattern in code, When security gate runs, Then build fails without echoing the secret. (Test: T-SEC-X02, specs/003)
+
+### US-X03 [P1] Role-email identity
+As any user, I want mail from the right role address (accounts/orders/support/partners/offers gated), so that trust and replies work.
+- AC1 Given any system mail, When sent, Then From/Reply-To match role map, DKIM/SPF/DMARC aligned before marketing. (Test: T-INT-X03)

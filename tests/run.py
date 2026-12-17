@@ -10,6 +10,8 @@ for p in sorted((root/'api/fixtures').glob('*.json')):
 specs=list((root.parent/'specs').glob('*.md'))
 if len(specs)<3: fails.append('specs missing')
 import subprocess
+r=subprocess.run([sys.executable,'tests/stories/test_user_stories.py'],capture_output=True,text=True)
+if r.returncode: fails.append('user_stories: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')

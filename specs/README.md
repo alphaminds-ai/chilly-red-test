@@ -13,3 +13,4 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 - Spec states problem, scope, non-goals, UX (mobile/tablet/desktop, light/dark), API/data, roles/permissions, security, acceptance criteria, test plan, rollback.
 - Sohail approves scope before build for paid/destructive/outward work.
 - Catalog data-driven, no hardcoded products/prices. Supplier access super-admin only. Dry-run ON until Sohail approves controlled paid order.
+- `specs/004-user-stories.md` — user stories customer/reseller/affiliate/admin/supplier-ops, P0/P1, Given/When/Then mapped to test IDs (validated by tests/stories/test_user_stories.py)
