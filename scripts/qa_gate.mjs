@@ -34,9 +34,11 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
   page.on('requestfailed',r=>{const err=(r.failure()||{}).errorText||'';
     // Currency/language set navigates (?chilly_cur_set=AED) and the server
-    // redirect aborts the intermediate main-frame navigation request.
-    // That aborted redirect hop is not a broken asset; subresources still fail.
-    if(r.isNavigationRequest()&&r.frame()===page.mainFrame()&&/ERR_ABORTED/.test(err))return;
+    // redirect aborts the intermediate main-frame navigation request; the
+    // checkout journey likewise aborts in-flight xhr/fetch. Aborted hops /
+    // in-flight API calls are not broken assets. Aborted script/style/img/
+    // font/preload subresources still fail.
+    if(/ERR_ABORTED/.test(err)&&((r.isNavigationRequest()&&r.frame()===page.mainFrame())||['xhr','fetch'].includes(r.resourceType())))return;
     bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
   try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
