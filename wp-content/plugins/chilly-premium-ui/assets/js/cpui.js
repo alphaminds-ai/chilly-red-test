@@ -208,6 +208,7 @@
         if (eventName === 'theme') {
           var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
           document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-chilly-theme', dark ? 'dark' : 'light');
           try { window.localStorage.setItem('chilly-theme', dark ? 'dark' : 'light'); } catch (e) {}
         } else {
           document.dispatchEvent(new CustomEvent(eventName));

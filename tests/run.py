@@ -16,6 +16,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_agent_registry.py'],capture_
 if r.returncode: fails.append('agent_registry: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/guards/test_checkout_routing_guards.py'],capture_output=True,text=True)
 if r.returncode: fails.append('guards: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/theme/test_dark_light.py'],capture_output=True,text=True)
+if r.returncode: fails.append('dark_light: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')

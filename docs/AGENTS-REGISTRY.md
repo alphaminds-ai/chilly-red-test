@@ -16,10 +16,10 @@ Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, 
 
 | Slug | Agent | Responsibility | Owned paths | Boundary |
 |---|---|---|---|---|
-| `ui-ux-design` | UI/UX Design | Figma + Google Stitch screens (connector `custom.google-stitch`, verified 2026-12-17 list_projects OK, 0 projects; create/delete project blocked in helper), premium Saily-like design, tokens | `docs/design/ specs/001*` | Design specs/screens/tokens; Stitch writes only assigned task, exports tracked in Git; no production code, no secrets |
+| `ui-ux-design` | UI/UX Design | Figma + Google Stitch screens (connector `custom.google-stitch`, 0 projects, create/delete blocked) + Playwright MCP `custom.playwright-mcp` visual QA, premium Saily-like design, tokens | `docs/design/ specs/001*` | Design specs/screens/tokens; Stitch writes only assigned task, exports tracked in Git; no production code, no secrets |
 | `theme-build` | Theme Build | chilly-premium theme test.blackbyte | `wp-content/themes/chilly-premium/` | Theme templates/parts/theme.json only |
 | `plugin-build` | Plugin Build | Premium UI, dashboards, supplier plugins | `wp-content/plugins/` | Plugin code only, one plugin per feature |
-| `qa-playwright` | QA/Playwright | Mobile/tablet/desktop light/dark matrix, defect list | `tests/e2e/ scripts/qa_gate.mjs` | QA evidence; fixes only via owning agent handoff |
+| `qa-playwright` | QA/Playwright | Mobile/tablet/desktop light/dark matrix via Playwright MCP `custom.playwright-mcp`, defect list | `tests/e2e/ scripts/qa_gate.mjs` | QA evidence; fixes only via owning agent handoff |
 | `pentest-security` | Pentest/Security | OWASP, P0/P1/P2, DevSecOps gate | `docs/OWASP* specs/003* scripts/security_gate.py tests/security/` | Security findings/gate; no live testing without authorization |
 | `seo-backlinks` | SEO/Backlinks | Guides, IP pages, partner feed, guest posts (no spam/paid dofollow) | `docs/seo* specs/*seo*` | SEO content/feed specs; outreach only Sohail-approved |
 | `supplier-api` | Supplier API | eSIMAccess/Quadcell/Multibyte contracts, mocks, dry-run | `specs/002* tests/api/` | Contract specs/mocks; no live orders/spend, keys never in Git |

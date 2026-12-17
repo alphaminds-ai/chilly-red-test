@@ -1,6 +1,7 @@
 # Agent: QA/Playwright (`qa-playwright`)
 
 - **Responsibility:** Mobile/tablet/desktop light/dark matrix, defect list
+- **Tool access (Sohail 2026-12-17):** Playwright MCP connector `custom.playwright-mcp` (Microsoft @playwright/mcp, local headless/headed Xvfb, isolated profile, no credentials/logins/orders/payments). Helper `~/workspace/custom-connectors/custom.playwright-mcp/bin/client.py qa-url <url> --width N --dark --screenshot <path>` (proxy relay first on VM). Allowlisted navigate/snapshot/screenshot/resize/dark-light/console/network/click-type; guarded evaluate/fill/drag approval only; unsafe/file-upload/drop blocked. Dark QA must set localStorage `chilly-theme=dark` + assert html[data-theme=dark] (SPEC-012), colorScheme alone is not dark.
 - **Owned paths:** `tests/e2e/ scripts/qa_gate.mjs`
 - **Boundary:** QA evidence; fixes only via owning agent handoff
 - **Git:** branch `agent/qa-playwright/<task>`, trailer `Agent: qa-playwright`, PR `[qa-playwright] ...`, Linear label `agent:qa-playwright`

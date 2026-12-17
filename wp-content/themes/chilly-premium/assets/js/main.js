@@ -17,6 +17,7 @@
 	}
 	function applyTheme(theme, persist) {
 		root.setAttribute('data-theme', theme);
+		root.setAttribute('data-chilly-theme', theme); // legacy staging plugins key dark CSS off this attr (SPEC-012)
 		if (persist) {
 			try { window.localStorage.setItem(STORAGE_KEY, theme); } catch (e) { /* private mode */ }
 		}

@@ -69,8 +69,8 @@ function chilly_premium_theme_bootstrap() {
 	?>
 	<script id="chilly-premium-theme-bootstrap">
 	(function(){try{var t=window.localStorage.getItem('chilly-theme');
-	document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}
-	catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+	var v=t==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',v);document.documentElement.setAttribute('data-chilly-theme',v);}
+	catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.setAttribute('data-chilly-theme','light');}})();
 	</script>
 	<meta name="theme-color" content="#FBFCFE" media="(prefers-color-scheme: light)">
 	<meta name="theme-color" content="#071426" media="(prefers-color-scheme: dark)">

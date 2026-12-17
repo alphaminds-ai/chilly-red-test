@@ -9,12 +9,15 @@ const browser=await chromium.launch();
 for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
   const ctx=await browser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
   const page=await ctx.newPage(); const bad=[];
+  await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   page.on('requestfailed',r=>bad.push('failed:'+r.url()));
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
   try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
-    const check=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,
+    const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
+    if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
+    if(scheme==='dark'&&!/rgb\((7|13|16),/.test(check.bg))bad.push('dark-bg-not-applied:'+check.bg);
     if(check.overflow)bad.push('horizontal-overflow');
     check.broken.forEach(b=>bad.push('broken-img:'+b));
   }catch(e){bad.push('goto:'+e.message)}

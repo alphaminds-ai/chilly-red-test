@@ -1,6 +1,6 @@
-/* Chilly Premium UI — every selector is scoped under .cpui so nothing
-   leaks into the store, theme or wp-admin. Adaptive 320→1440,
-   light/dark, uniform cards, tables→cards on mobile. */
+/* Chilly Premium UI — scoped under .cpui, adaptive 320-1440, uniform cards.
+   Dark/light single source of truth: html[data-theme] only (SPEC-012).
+   Default light; never prefers-color-scheme (mixed fragments on OS-dark). */
 .cpui{
   --cpui-red:#c8102e; --cpui-red-dark:#a50d26; --cpui-ink:#17171c;
   --cpui-bg:#ffffff; --cpui-surface:#ffffff; --cpui-surface-2:#f6f7f9;
@@ -10,14 +10,9 @@
   box-sizing:border-box; color:var(--cpui-text); max-width:100%;
   font-size:16px; line-height:1.5; overflow-wrap:break-word;
 }
-@media (prefers-color-scheme:dark){
-  .cpui{--cpui-bg:#101014;--cpui-surface:#1a1a21;--cpui-surface-2:#22222b;--cpui-text:#f8fafc;
-    --cpui-muted:#cbd5e1;--cpui-border:#3a3a46;--cpui-chip:#26262f;--cpui-warn-bg:#33270d;--cpui-warn-text:#fde68a;
-    --cpui-shadow:0 8px 28px rgba(0,0,0,.45);}
-}
 html[data-theme="dark"] .cpui, body.dark .cpui, .dark .cpui{
-  --cpui-bg:#101014;--cpui-surface:#1a1a21;--cpui-surface-2:#22222b;--cpui-text:#f8fafc;
-  --cpui-muted:#cbd5e1;--cpui-border:#3a3a46;--cpui-chip:#26262f;--cpui-warn-bg:#33270d;--cpui-warn-text:#fde68a;
+  --cpui-bg:#071426;--cpui-surface:#0D213E;--cpui-surface-2:#102845;--cpui-text:#F2F6FC;
+  --cpui-muted:#B3C2D6;--cpui-border:#1C3557;--cpui-chip:#102845;--cpui-warn-bg:#33270d;--cpui-warn-text:#fde68a;
   --cpui-shadow:0 8px 28px rgba(0,0,0,.45);
 }
 html[data-theme="light"] .cpui{
@@ -29,7 +24,7 @@ html[data-theme="light"] .cpui{
 .cpui h1,.cpui h2,.cpui h3{color:var(--cpui-text);line-height:1.2;margin:.2em 0 .5em;}
 .cpui a{color:var(--cpui-red);}
 html[data-theme="dark"] .cpui a, body.dark .cpui a{color:#ff8a96;}
-@media (prefers-color-scheme:dark){.cpui a{color:#ff8a96;}}
+html[data-theme="light"] .cpui a{color:var(--cpui-red);}
 .cpui .cpui-muted{color:var(--cpui-muted);}
 .cpui .cpui-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 .cpui :focus-visible{outline:3px solid var(--cpui-red);outline-offset:2px;border-radius:6px;}
