@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+import json, pathlib, sys
+root=pathlib.Path(__file__).parent
+fails=[]
+for p in sorted((root/'api/fixtures').glob('*.json')):
+    d=json.loads(p.read_text())
+    for k in ('supplier','method','path','mock_response'):
+        if k not in d: fails.append(f"{p.name} missing {k}")
+    if any(s in p.read_text().lower() for s in ('api_key','secret','password')): fails.append(f"{p.name} possible secret")
+specs=list((root.parent/'specs').glob('*.md'))
+if len(specs)<3: fails.append('specs missing')
+print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
+sys.exit(1 if fails else 0)

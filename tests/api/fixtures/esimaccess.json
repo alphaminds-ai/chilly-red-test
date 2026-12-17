@@ -1,0 +1,6 @@
+{
+ "supplier": "esimaccess",
+ "method": "POST",
+ "path": "/api/v1/open/esim/order",
+ "mock_response": {"code": 0, "data": []}
+}

@@ -1,0 +1,6 @@
+{
+ "supplier": "quadcell",
+ "method": "GET",
+ "path": "/api/packages",
+ "mock_response": {"code": 0, "data": []}
+}

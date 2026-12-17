@@ -17,3 +17,6 @@ FTP_HOST, FTP_USERNAME, FTP_PASSWORD, FTP_SERVER_DIR (e.g. /domains/.../public_h
 Variable QA_BASE_URL=https://test.blackbyte.net
 Live repo also: Settings > Environments > production > Required reviewers = Sohail.
 Never commit credentials.
+
+## TDD + SDD
+Spec first (`specs/`), failing test first (`tests/`), loop Spec→Test→Build→Test→Validation→Fix→Validated. See CONTRIBUTING.md, docs/TDD-SDD.md.

@@ -1,0 +1,15 @@
+# Spec-Driven Development (SDD)
+
+Every feature/fix starts with a spec. No spec = no code.
+
+Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated → Next step**
+
+## Structure
+- `specs/000-template.md` — copy for each feature
+- `specs/001-*.md` — numbered, one feature per file, status Draft/Approved/Implemented/Validated
+- Acceptance criteria use Given/When/Then, each mapped to a test ID.
+
+## Rules
+- Spec states problem, scope, non-goals, UX (mobile/tablet/desktop, light/dark), API/data, roles/permissions, security, acceptance criteria, test plan, rollback.
+- Sohail approves scope before build for paid/destructive/outward work.
+- Catalog data-driven, no hardcoded products/prices. Supplier access super-admin only. Dry-run ON until Sohail approves controlled paid order.

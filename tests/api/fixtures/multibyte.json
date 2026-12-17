@@ -1,0 +1,6 @@
+{
+ "supplier": "multibyte",
+ "method": "POST",
+ "path": "/iotportalApiServer/V3_0",
+ "mock_response": {"code": 0, "data": []}
+}
