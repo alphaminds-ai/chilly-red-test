@@ -107,7 +107,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       // Sweep the intended page, not wherever a journey (plan-card -> checkout) landed.
-      if(new URL(page.url()).pathname!==p){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
       const sweep=await page.evaluate(()=>{
         const out=[];
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
