@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- US-002/ALP-43 honest unlimited slice (backend): cpui_plan_terms_notice() in chilly-premium-ui helpers + plan-card wiring + CSS, chilly-premium-ui 1.1.6. Fixed data = hard-stop copy (no unlimited/FUP/throttle wording); unlimited states daily allowance + fair-use speed cap, or admits fair-use speed not stated (never bare Unlimited); unknown terms labelled unknown. TDD tests/stories/test_us002_honest_unlimited.py (failing first) + tests/unit/test_helpers.php cases, wired into tests/run.py. Staging only, live parked, dry-run ON.
 - 100 eSIM stories: Sohail approved High 46 only 2026-12-17 (ALP-42; 11 grouped epics ALP-43, ALP-44, ALP-45, ALP-46, ALP-47, ALP-48, ALP-49, ALP-51, ALP-52, ALP-53, ALP-54, Factory-22 owners, project Wave 1-2); Want 34 + Wishlist 20 deferred. Backlog/SPEC-004/decision-log updated. Live parked, dry-run ON, no spend.
 - SPEC-023 OWASP capability added to Security Engineer (pentest-security): coverage matrix Top10/ASVS/WSTG/API/CI-CD, production authorization gates, PentAGI/Strix lab-only on approval (docs/OWASP-CAPABILITY-PLAN.md). Live parked passive only, dry-run ON.
 - SPEC-022 Software Factory reconsolidation: 29->22 active agents, 8 stations, factory display names, 13 aliases (docs/SOFTWARE-FACTORY-OPERATING-MODEL.md). Live parked, dry-run ON.

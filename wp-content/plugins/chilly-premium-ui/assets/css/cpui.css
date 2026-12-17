@@ -111,6 +111,7 @@ html[data-theme="light"] .cpui a{color:var(--cpui-red);}
   border-bottom:1px solid var(--cpui-border);display:grid;gap:.35rem;}
 .cpui .cpui-plan-facts li{display:flex;justify-content:space-between;gap:1rem;min-height:1.45em;}
 .cpui .cpui-plan-facts span{color:var(--cpui-muted);}
+.cpui .cpui-plan-terms{color:var(--cpui-muted);font-size:.88rem;margin:0;overflow-wrap:anywhere;}
 .cpui .cpui-plan-price{font-size:1.35rem;font-weight:800;margin:.2rem 0;min-height:1.5em;}
 .cpui .cpui-plan-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:auto;padding-top:.5rem;}
 .cpui .cpui-plan-actions .cpui-btn{flex:1 1 120px;min-width:0;}
