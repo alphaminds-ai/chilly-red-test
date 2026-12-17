@@ -51,6 +51,8 @@ jobs:
           else
             echo 'No PHPUnit suite in repo; spec and test directories verified.'
           fi
+      - name: TDD suite (SPEC-027 gate)
+        run: python3 tests/run.py
       - name: OWASP DevSecOps gate
         run: python3 scripts/security_gate.py
       - name: Asset build check
@@ -60,8 +62,7 @@ jobs:
           node --check scripts/qa_gate.mjs
 
   qa:
-    name: QA gate (Playwright)
-    needs: quality
+    name: QA gate (Playwright, parallel SPEC-027)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -76,14 +77,12 @@ jobs:
       - name: Check assets
         run: python3 scripts/check_assets.py
       - name: Install Playwright Chromium
-        if: vars.QA_BASE_URL != ''
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Run QA gate
-        if: vars.QA_BASE_URL != ''
         env:
-          QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+          QA_BASE_URL: ${{ vars.QA_BASE_URL || 'https://test.blackbyte.net' }}
         run: node scripts/qa_gate.mjs
       - name: Upload QA artifacts
         if: always()
