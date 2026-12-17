@@ -22,3 +22,6 @@ Keep previous artifact zip + SHA256SUMS (14 days) and server backup before deplo
 
 ## Release checklist
 README/CHANGELOG updated, version bumped, staging QA pass screenshots, defect list closed, Sohail approval for live, dry-run first, smoke test, monitor.
+
+## OWASP DevSecOps stage
+See docs/OWASP-DEVSECOPS-CHECKLIST.md — security.yml (Gitleaks/Semgrep/Trivy/actionlint/zizmor/SBOM, ZAP DAST staging scheduled), security_gate in CI. Browser adds workflow files (MCP 403).

@@ -9,5 +9,8 @@ for p in sorted((root/'api/fixtures').glob('*.json')):
     if any(s in p.read_text().lower() for s in ('api_key','secret','password')): fails.append(f"{p.name} possible secret")
 specs=list((root.parent/'specs').glob('*.md'))
 if len(specs)<3: fails.append('specs missing')
+import subprocess
+r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
+if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
 sys.exit(1 if fails else 0)

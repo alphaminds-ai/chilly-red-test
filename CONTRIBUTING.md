@@ -6,3 +6,5 @@
 5. Live manual DEPLOY-LIVE dry-run first, backup/rollback ready, Sohail approval.
 Dos: native WP/Woo first, separate plugin per feature, data-driven catalog, local avatars, lazy Translate.
 Don'ts: no direct live edits, no secrets in code/chat/logs, no Gravatar, no hardcoded products/prices, no supplier access for resellers/customers, no order/spend in tests, dry-run stays ON.
+
+Security: run `python3 scripts/security_gate.py` before PR; no new action/dependency without spec+pin+CODEOWNERS review; rotate any leaked secret immediately.

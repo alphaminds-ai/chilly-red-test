@@ -2,3 +2,7 @@
 /.github/ @sohail-adnan
 /wp-content/themes/ @sohail-adnan
 /wp-content/plugins/ @sohail-adnan
+/specs/ @sohail-adnan
+/scripts/ @sohail-adnan
+/docs/ @sohail-adnan
+/tests/ @sohail-adnan

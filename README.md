@@ -20,3 +20,6 @@ Never commit credentials.
 
 ## TDD + SDD
 Spec first (`specs/`), failing test first (`tests/`), loop Spec→Test→Build→Test→Validation→Fix→Validated. See CONTRIBUTING.md, docs/TDD-SDD.md.
+
+## OWASP DevSecOps
+Security stage: Gitleaks, Semgrep SAST, Trivy SCA/IaC, ZAP DAST staging-only, SBOM+provenance, pinning, CODEOWNERS. See docs/OWASP-DEVSECOPS-CHECKLIST.md, specs/003-owasp-devsecops-pipeline.md. Browser adds .github/workflows/security.yml (MCP 403 workflows).
