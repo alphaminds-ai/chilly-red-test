@@ -221,3 +221,81 @@ function cpui_guard_force_companion_page( $query_vars ) {
 	}
 	return $query_vars;
 }
+
+/* ------------------------------------------------------------------ */
+/* ALP-72 guest My Account: login form inside main, above footer      */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Legacy chilly-ui renders the unified email-code login/register panel
+ * (.csl-wrap, #csl-email) on wp_footer — after <footer>, outside <main> —
+ * and removes the WooCommerce login form, leaving a heading-only
+ * "My account / Login" page (Sohail screenshot 2026-12-17, SPEC-035).
+ * Relocate the real panel into main .woocommerce, drop the duplicate
+ * bare "Login" heading, and unhide the Woo form as fallback if the
+ * panel is ever missing. No form action/nonce/field is altered.
+ */
+add_action( 'wp_footer', 'cpui_guard_login_panel_relocate', 9999 );
+function cpui_guard_login_panel_relocate() {
+	if ( is_admin() || is_user_logged_in() ) {
+		return;
+	}
+	$is_account = function_exists( 'is_account_page' ) && is_account_page();
+	if ( ! $is_account ) {
+		$path = isset( $_SERVER['REQUEST_URI'] )
+			? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+			: '';
+		$is_account = ( 'my-account' === $path );
+	}
+	if ( ! $is_account ) {
+		return;
+	}
+	?>
+	<style id="cpui-alp72-login">
+	body.woocommerce-account main .csl-wrap{display:flex!important;visibility:visible!important;opacity:1!important;margin:24px auto!important;max-width:520px!important;width:100%!important;box-sizing:border-box}
+	body.woocommerce-account main .cpui-login-duplicate-heading{display:none!important}
+	</style>
+	<script id="cpui-alp72-login-js">
+	(function(){
+		function relocate(){
+			var main=document.querySelector('main'); if(!main) return false;
+			var target=main.querySelector('.woocommerce')||main;
+			var panel=document.querySelector('.csl-wrap');
+			var email=document.querySelector('#csl-email');
+			if(panel&&email){
+				if(!main.contains(panel)){
+					var parent=panel.parentElement;
+					target.appendChild(panel);
+					if(parent&&parent!==main&&!parent.children.length) parent.remove();
+				}
+				// Exactly one heading: panel carries "Login / Register".
+				main.querySelectorAll('h2').forEach(function(h){
+					if(h.textContent.trim()==='Login'&&!panel.contains(h)){
+						h.classList.add('cpui-login-duplicate-heading');
+					}
+				});
+				return true;
+			}
+			// Fallback: never heading-only — unhide WooCommerce login form.
+			var woo=document.querySelector('form.woocommerce-form-login');
+			if(woo){
+				if(!main.contains(woo)) target.appendChild(woo);
+				woo.style.removeProperty('display');
+				woo.hidden=false;
+				return true;
+			}
+			return false;
+		}
+		if(!relocate()){
+			var tries=0;
+			var timer=setInterval(function(){ if(relocate()||++tries>20) clearInterval(timer); },250);
+			if(window.MutationObserver){
+				var obs=new MutationObserver(function(){ if(relocate()) obs.disconnect(); });
+				obs.observe(document.body,{childList:true,subtree:true});
+				setTimeout(function(){obs.disconnect();},6000);
+			}
+		}
+	})();
+	</script>
+	<?php
+}

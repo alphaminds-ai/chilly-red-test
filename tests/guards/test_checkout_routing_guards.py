@@ -35,6 +35,6 @@ need("specs/009-checkout-routing-guards.md", ["AC1", "AC2", "dry-run"])
 need("wp-content/plugins/chilly-premium-ui/assets/js/cpui.js",
      ["if (box.children.length) serverSummary"])
 need("wp-content/plugins/chilly-premium-ui/chilly-premium-ui.php",
-     ["Version:           1.1.7", "CPUI_VERSION', '1.1.7'"])
+     ["Version:           1.1.8", "CPUI_VERSION', '1.1.8'"])
 print("FAIL", fails) if fails else print("SPEC-009 guard contracts pass")
 sys.exit(1 if fails else 0)
