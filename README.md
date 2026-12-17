@@ -29,3 +29,6 @@ P0/P1 stories customer/reseller/affiliate/admin/supplier-ops with acceptance cri
 
 ## Notion + Linear
 Specs/stories Git source of truth, Notion mirror, Linear issues/projects/status sync at stage changes, no secrets. See docs/NOTION-LINEAR-PIPELINE.md, specs/005-notion-linear-pipeline.md.
+
+## DevSecOps handover
+Runbook docs/RUNBOOK-HANDOVER.md, release docs/RELEASE.md, rotation docs/SECRET-ROTATION.md, rollback docs/ROLLBACK-DRILL.md, spec specs/006-devsecops-handover.md. Actions SHA-pinned, SBOM/provenance artifacts, ZAP DAST staging-only, rollback/release workflows (browser sync .github/workflows/*, MCP 403).

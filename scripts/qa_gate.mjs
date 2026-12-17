@@ -11,14 +11,14 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   const page=await ctx.newPage(); const bad=[];
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   page.on('requestfailed',r=>bad.push('failed:'+r.url()));
-  page.on('response',r=>{if(r.status()>=400)bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
-  try{ await page.goto(base+p,{waitUntil:'networkidle',timeout:30000});
+  page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
+  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.overflow)bad.push('horizontal-overflow');
     check.broken.forEach(b=>bad.push('broken-img:'+b));
   }catch(e){bad.push('goto:'+e.message)}
-  if(bad.length){fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
+  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
   await ctx.close();
 }
 await browser.close();

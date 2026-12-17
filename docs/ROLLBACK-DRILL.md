@@ -1,0 +1,2 @@
+# Rollback drill — staging
+Local drill (2026-12-17): artifact hashes built, wp-content mirrored to scratch, marker change applied, previous snapshot restored, hash match verified — see handover report. Real FTPS rollback: rollback.yml manual dispatch previous tag + ROLLBACK-STAGING, smoke follows redirects, QA gate after. Drill quarterly + before any live un-park. Never dangerous-clean-slate, never live.
