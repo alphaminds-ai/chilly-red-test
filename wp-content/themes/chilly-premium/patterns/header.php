@@ -83,26 +83,28 @@ $chilly_nav       = array(
 		</div>
 	</div>
 
-	<div class="chilly-mobile-menu" id="chilly-more-drawer" data-chilly-mobile-menu hidden>
+	<?php // ALP-69: drawer CSS scoped here until main.css lanes clear; class renamed so legacy staging JS removing .chilly-mobile-menu cannot delete the configured More drawer. ?>
+	<style>.chilly-more-drawer{border-top:1px solid var(--border);background:var(--surface);padding:8px var(--gutter) 16px;max-height:calc(100dvh - var(--header-h));overflow-y:auto}.chilly-more-drawer__list{list-style:none;margin:0;padding:0}.chilly-more-drawer__list a{display:flex;align-items:center;min-height:52px;padding:10px 6px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--border)}.chilly-more-drawer__list a:hover{text-decoration:none;color:var(--chilly-red)}.chilly-more-drawer__list a[aria-current="page"]{color:var(--chilly-red)}.chilly-more-drawer__list--secondary a{font-weight:500;color:var(--muted)}</style>
+	<div class="chilly-more-drawer" id="chilly-more-drawer" data-chilly-mobile-menu hidden>
 		<nav aria-label="<?php esc_attr_e( 'Mobile', 'chilly-premium' ); ?>">
 			<?php
 			if ( has_nav_menu( 'mobile' ) || has_nav_menu( 'primary' ) ) {
 				wp_nav_menu( array(
 					'theme_location' => has_nav_menu( 'mobile' ) ? 'mobile' : 'primary',
 					'container'      => false,
-					'menu_class'     => 'chilly-mobile-menu__list',
+					'menu_class'     => 'chilly-more-drawer__list',
 					'depth'          => 1,
 					'fallback_cb'    => false,
 				) );
 			} else {
-				echo '<ul class="chilly-mobile-menu__list">';
+				echo '<ul class="chilly-more-drawer__list">';
 				foreach ( $chilly_nav as $chilly_item ) {
 					printf( '<li><a href="%s"%s>%s</a></li>', esc_url( $chilly_item[1] ), $chilly_is_active( $chilly_item[1] ) ? ' aria-current="page"' : '', esc_html( $chilly_item[0] ) );
 				}
 				echo '</ul>';
 			}
 			?>
-			<ul class="chilly-mobile-menu__list chilly-mobile-menu__list--secondary">
+			<ul class="chilly-more-drawer__list chilly-more-drawer__list chilly-more-drawer__list--secondary">
 				<li><a href="<?php echo esc_url( $chilly_acct_url ); ?>"<?php echo $chilly_is_active( $chilly_acct_url ) ? ' aria-current="page"' : ''; ?>><?php echo $chilly_logged_in ? esc_html__( 'My account', 'chilly-premium' ) : esc_html__( 'Log in / Register', 'chilly-premium' ); ?></a></li>
 				<li><a href="<?php echo esc_url( $chilly_cart_url ); ?>"<?php echo $chilly_is_active( $chilly_cart_url ) ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Cart', 'chilly-premium' ); ?></a></li>
 			</ul>

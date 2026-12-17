@@ -21,6 +21,9 @@ for token in ['chilly_is_active', 'is-active', 'aria-current="page"']:
     if token not in hdr: fails.append(f'missing server active token {token}')
 # Drawer must survive legacy #chilly-mobile-menu removal
 if 'id="chilly-mobile-menu"' in hdr: fails.append('drawer id still chilly-mobile-menu (legacy JS removes it)')
+if 'class="chilly-mobile-menu"' in hdr or 'chilly-mobile-menu__list' in hdr: fails.append('drawer class still chilly-mobile-menu (legacy inline JS removes .chilly-mobile-menu)')
+for token in ['class="chilly-more-drawer"', 'chilly-more-drawer__list', '.chilly-more-drawer{']:
+    if token not in hdr: fails.append(f'missing drawer class/style token {token}')
 for token in ['id="chilly-more-drawer"', 'aria-controls="chilly-more-drawer"', 'data-chilly-mobile-menu', 'aria-expanded="false"']:
     if token not in hdr: fails.append(f'missing drawer token {token}')
 # Configured More drawer: mobile menu location, primary fallback, real fallback routes
