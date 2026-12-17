@@ -1,7 +1,25 @@
 // Playwright QA gate: adaptive, uniform, no leaking. Usage QA_BASE_URL=https://test.blackbyte.net node scripts/qa_gate.mjs
 import { chromium } from 'playwright';
 import fs from 'node:fs';
-const base=(process.env.QA_BASE_URL||'').replace(/\/$/,''); if(!base){console.error('QA_BASE_URL required');process.exit(1)}
+// Staging is the only CI target: no local PHP dev server in CI.
+// A wrong repo var (e.g. a live/parked domain) must not hang the gate for
+// 60s waiting on a server that will never answer — normalize to staging.
+function normalizeQaBase(raw){
+  const staging='https://test.blackbyte.net';
+  const v=(raw||'').trim().replace(/\/$/,'');
+  if(!v) return staging;
+  let u; try{u=new URL(v)}catch{console.log('QA_BASE_URL invalid, using staging '+staging);return staging}
+  const h=u.hostname.toLowerCase();
+  if(h==='test.blackbyte.net') return staging;
+  if(h.endsWith('chillyred.online')||h==='chilly.red'||h.endsWith('.chilly.red')){
+    console.log('QA_BASE_URL '+v+' is parked/live domain, using staging '+staging); return staging;
+  }
+  if((h==='localhost'||h==='127.0.0.1')&&process.env.GITHUB_ACTIONS==='true'){
+    console.log('QA_BASE_URL local in CI (no local server), using staging '+staging); return staging;
+  }
+  return v;
+}
+const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
 const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
 if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
 const widths=[320,360,390,412,768,1024,1440]; const fails=[];
