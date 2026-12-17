@@ -31,7 +31,13 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   const page=await ctx.newPage(); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
-  page.on('requestfailed',r=>bad.push('failed:'+r.url()));
+  let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
+  page.on('requestfailed',r=>{const err=(r.failure()||{}).errorText||'';
+    // Currency/language set navigates (?chilly_cur_set=AED) and the server
+    // redirect aborts the intermediate main-frame navigation request.
+    // That aborted redirect hop is not a broken asset; subresources still fail.
+    if(r.isNavigationRequest()&&r.frame()===page.mainFrame()&&/ERR_ABORTED/.test(err))return;
+    bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
   try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
@@ -63,38 +69,77 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     }
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
-      const sweep=await page.evaluate(async()=>{
-        const out=[]; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+      // Sweep the intended page, not wherever a journey (plan-card -> checkout) landed.
+      if(new URL(page.url()).pathname!==p){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      const sweep=await page.evaluate(()=>{
+        const out=[];
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
         const label=e=>(e.getAttribute('aria-label')||e.textContent||e.name||e.id||e.className||e.tagName).trim().replace(/\s+/g,' ').slice(0,60);
         const controls=[...document.querySelectorAll('a,button,select,input,textarea,[role="button"],[role="tab"],[aria-haspopup]')].filter(vis);
         if(!controls.length)out.push('interactive-inventory-empty');
         for(const e of controls){ if(e.tagName==='A'){const h=(e.getAttribute('href')||'').trim();
           if(!h||h==='#'||/^javascript:/i.test(h))out.push('dummy-link:'+label(e)); } }
-        // Bottom/floating nav: real links + active state
+        // Bottom/floating nav is mobile-only by design (hidden >=1024):
+        // require it visible on mobile, skip it when hidden on desktop.
+        // Active state is required only when a nav item routes to this exact
+        // page (destination detail/checkout/support are not nav items); an
+        // active item pointing elsewhere is always wrong.
         const nav=document.querySelector('.chilly-bottom-nav,[class*="bottom-nav"],[class*="floating"]');
-        if(nav){ const items=[...nav.querySelectorAll('a,button')].filter(vis);
+        if(!nav||!vis(nav)){ if(innerWidth<=768)out.push('bottom-nav-missing-mobile'); }
+        else{ const items=[...nav.querySelectorAll('a,button')].filter(vis);
           if(!items.length)out.push('bottom-nav-empty');
           items.forEach(e=>{const h=e.getAttribute('href')||''; if(e.tagName==='A'&&(!h||h==='#'))out.push('bottom-nav-dummy:'+label(e))});
-          if(!nav.querySelector('[aria-current],[aria-current="page"],.is-active,.active'))out.push('bottom-nav-no-active-state'); }
-        else if(innerWidth<=768)out.push('bottom-nav-missing-mobile');
-        // Selects (currency/language): change must have observable effect
-        for(const sel of [...document.querySelectorAll('select')].filter(vis)){
-          if(sel.options.length<2)continue; const before=document.body.innerText.slice(0,4000);
-          const storeBefore=JSON.stringify({...localStorage})+document.cookie;
-          sel.selectedIndex=1; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true})); await sleep(600);
-          const after=document.body.innerText.slice(0,4000); const storeAfter=JSON.stringify({...localStorage})+document.cookie;
-          if(before===after&&storeBefore===storeAfter)out.push('select-no-effect:'+label(sel));
-          sel.selectedIndex=0; sel.dispatchEvent(new Event('change',{bubbles:true})); await sleep(300); }
-        // Toggles/pickers: click must change aria-expanded/class/storage/text
-        const toggles=controls.filter(e=>e.hasAttribute('aria-haspopup')||e.hasAttribute('aria-expanded')||/currency|language|theme|menu/i.test(label(e)+' '+(e.className||'')));
-        for(const e of toggles.slice(0,12)){ const snap=()=>e.getAttribute('aria-expanded')+'|'+e.className+'|'+document.body.className+'|'+JSON.stringify({...localStorage});
+          const norm=u=>{try{return new URL(u,location.href).pathname.replace(/\/?$/,'/')}catch{return ''}};
+          const here=norm(location.href);
+          const match=items.filter(e=>e.tagName==='A'&&norm(e.href)===here);
+          const active=items.filter(e=>e.getAttribute('aria-current')||e.classList.contains('is-active')||e.classList.contains('active'));
+          if(match.length&&!active.length)out.push('bottom-nav-no-active-state');
+          active.forEach(e=>{if(e.tagName==='A'&&norm(e.href)!==here)out.push('bottom-nav-wrong-active:'+label(e))}); }
+        return out;
+      }).catch(e=>['interactive-sweep-error:'+e.message]);
+      sweep.forEach(s=>bad.push(s));
+      // Selects (currency/language) exercised from Node, not inside one
+      // page.evaluate: changing currency navigates (?chilly_cur_set=AED),
+      // which destroys the evaluate context. Navigation IS the observable
+      // effect (navCount), as is a text/storage/cookie change.
+      const selCount=await page.evaluate(()=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+        return [...document.querySelectorAll('select')].filter(vis).length}).catch(()=>0);
+      for(let i=0;i<selCount;i++){
+        const info=await page.evaluate(idx=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+          const sel=[...document.querySelectorAll('select')].filter(vis)[idx];
+          if(!sel||sel.options.length<2)return null;
+          const label=(sel.getAttribute('aria-label')||sel.name||sel.id||sel.className||'select').trim().slice(0,60);
+          return {label,value:sel.value,next:sel.options[sel.selectedIndex===1?0:1].value,
+            snap:document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie}},i).catch(()=>null);
+        if(!info)continue;
+        const navBefore=navCount;
+        await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+          const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel)return;
+          sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.next}).catch(()=>{});
+        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+        const after=await page.evaluate(()=>document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie).catch(()=>null);
+        if(navCount===navBefore&&after===info.snap)bad.push('select-no-effect:'+info.label);
+        // Restore the original value (e.g. currency back to USD) for later checks.
+        await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+          const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel||sel.value===val)return;
+          sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.value}).catch(()=>{});
+        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+      }
+      if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      // Toggles/pickers: click must change aria-expanded/class/storage/text
+      const toggles=await page.evaluate(async()=>{
+        const out=[]; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+        const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+        const label=e=>(e.getAttribute('aria-label')||e.textContent||e.name||e.id||e.className||e.tagName).trim().replace(/\s+/g,' ').slice(0,60);
+        const controls=[...document.querySelectorAll('a,button,select,input,textarea,[role="button"],[role="tab"],[aria-haspopup]')].filter(vis);
+        const list=controls.filter(e=>e.hasAttribute('aria-haspopup')||e.hasAttribute('aria-expanded')||/currency|language|theme|menu/i.test(label(e)+' '+(e.className||'')));
+        for(const e of list.slice(0,12)){ const snap=()=>e.getAttribute('aria-expanded')+'|'+e.className+'|'+document.body.className+'|'+JSON.stringify({...localStorage});
           const b=snap(); try{e.click()}catch{} await sleep(500);
           if(snap()===b&&!document.querySelector('[role="menu"],.chilly-picker-menu,.open,[aria-expanded="true"]'))out.push('toggle-no-effect:'+label(e));
           document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(200); }
         return out;
       }).catch(e=>['interactive-sweep-error:'+e.message]);
-      sweep.forEach(s=>bad.push(s));
+      toggles.forEach(s=>bad.push(s));
     }
   }catch(e){bad.push('goto:'+e.message)}
   const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
