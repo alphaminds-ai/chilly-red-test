@@ -1,0 +1,222 @@
+<?php
+/**
+ * SPEC-009 checkout/routing guards (Gemini defects 001-006, staging first).
+ *
+ * Repo-owned, reversible guards against legacy-plugin side effects.
+ * No supplier calls, no orders, no provisioning; dry-run untouched.
+ * Rollback: remove the require in chilly-premium-ui.php and flush
+ * permalinks; legacy behaviour returns, no content is deleted.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/* ------------------------------------------------------------------ */
+/* 002 P0 soft-404: EP_ROOT endpoints hijack top-level pages          */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Legacy plugins register Woo account endpoints with EP_ROOT|EP_PAGES
+ * (chilly-esimaccess: my-esims; chilly-platform: reseller, affiliate).
+ * EP_ROOT adds ^slug/?$ rules that shadow the real companion pages, so
+ * /my-esims/ and /reseller/ render the blog index ("Nothing found").
+ * The account endpoints live under /my-account/<slug>/ and keep working
+ * via EP_PAGES; only the root rules are removed here.
+ */
+function cpui_guard_root_endpoint_slugs() {
+	return array( 'my-esims', 'reseller', 'affiliate' );
+}
+
+add_filter( 'rewrite_rules_array', 'cpui_guard_strip_root_endpoint_rules' );
+function cpui_guard_strip_root_endpoint_rules( $rules ) {
+	if ( ! is_array( $rules ) ) {
+		return $rules;
+	}
+	foreach ( cpui_guard_root_endpoint_slugs() as $slug ) {
+		unset( $rules[ '^' . $slug . '/?$' ] );
+		unset( $rules[ '^' . $slug . '/(.+?)/?$' ] );
+	}
+	return $rules;
+}
+
+/**
+ * One-time repair per guard version: ensure companion pages exist and
+ * flush rewrite rules if the stored rules still contain a hijack.
+ */
+add_action( 'init', 'cpui_guard_repair_once', 20 );
+function cpui_guard_repair_once() {
+	if ( get_option( 'cpui_guard_version' ) === CPUI_VERSION ) {
+		return;
+	}
+	if ( function_exists( 'chilly_premium_create_pages' )
+		&& function_exists( 'cpui_page_definitions' ) ) {
+		$missing = false;
+		foreach ( array_keys( cpui_page_definitions() ) as $slug ) {
+			if ( ! get_page_by_path( $slug, OBJECT, 'page' ) ) {
+				$missing = true;
+				break;
+			}
+		}
+		if ( $missing ) {
+			chilly_premium_create_pages();
+		}
+	}
+	$stored = get_option( 'rewrite_rules' );
+	$hijack = false;
+	if ( is_array( $stored ) ) {
+		foreach ( cpui_guard_root_endpoint_slugs() as $slug ) {
+			if ( isset( $stored[ '^' . $slug . '/?$' ] ) ) {
+				$hijack = true;
+				break;
+			}
+		}
+	}
+	if ( $hijack || ! is_array( $stored ) ) {
+		flush_rewrite_rules( false );
+	}
+	// Drop cached soft-404/search-redirect HTML once per guard version.
+	do_action( 'litespeed_purge_all' );
+	update_option( 'cpui_guard_version', CPUI_VERSION );
+}
+
+/* ------------------------------------------------------------------ */
+/* 004 P1 search: one contract, query preserved                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Destination search contract: /destinations/?cpui_q=<term> (filtered
+ * grid). Legacy handling turned /?s=uae into /all-destinations/ and
+ * dropped the query. Run before legacy template_redirect handlers.
+ */
+add_action( 'template_redirect', 'cpui_guard_search_redirect', 1 );
+function cpui_guard_search_redirect() {
+	if ( is_admin() || wp_doing_ajax()
+		|| ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+		|| is_feed() || ! is_search() ) {
+		return;
+	}
+	if ( isset( $_SERVER['REQUEST_METHOD'] )
+		&& 'GET' !== strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) ) {
+		return;
+	}
+	$term = trim( (string) get_search_query( false ) );
+	if ( '' === $term ) {
+		return;
+	}
+	$args = array( 'cpui_q' => $term );
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only search.
+	if ( isset( $_GET['store'] ) && is_scalar( $_GET['store'] ) ) {
+		$args['store'] = sanitize_title( wp_unslash( $_GET['store'] ) );
+	}
+	wp_safe_redirect( add_query_arg( $args, home_url( '/destinations/' ) ), 302 );
+	exit;
+}
+
+/* ------------------------------------------------------------------ */
+/* 001 P0 checkout: never serve a cached/empty summary                */
+/* ------------------------------------------------------------------ */
+
+add_action( 'template_redirect', 'cpui_guard_checkout_nocache', 1 );
+function cpui_guard_checkout_nocache() {
+	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
+	$is_cart     = function_exists( 'is_cart' ) && is_cart();
+	if ( $is_checkout || $is_cart ) {
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* 005 P1 flag 404: rewrite legacy flag URLs server-side              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Legacy JS emits .../chilly-ui/flags/<cc>.svg which is not bundled
+ * there (intermittent 404 race). Rewrite in the HTML to the theme's
+ * bundled flag, or an inline ISO chip data-URI when not bundled.
+ */
+add_action( 'template_redirect', 'cpui_guard_flag_rewrite', 2 );
+function cpui_guard_flag_rewrite() {
+	if ( is_admin() || wp_doing_ajax()
+		|| ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		return;
+	}
+	ob_start(
+		function ( $html ) {
+			if ( ! is_string( $html ) || false === strpos( $html, 'chilly-ui/flags/' ) ) {
+				return $html;
+			}
+			return preg_replace_callback(
+				'#https?://[^"\']*?/chilly-ui/flags/([a-z]{2})\.svg#i',
+				function ( $m ) {
+					$code = strtolower( $m[1] );
+					$path = get_template_directory() . '/assets/flags/' . $code . '.svg';
+					if ( file_exists( $path ) ) {
+						return get_template_directory_uri() . '/assets/flags/' . $code . '.svg';
+					}
+					$iso = strtoupper( $code );
+					$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="42" height="32">'
+						. '<rect width="42" height="32" rx="9" fill="#0A1628"/>'
+						. '<text x="21" y="21" font-family="Arial,sans-serif" font-size="12" '
+						. 'font-weight="700" fill="#fff" text-anchor="middle">' . $iso . '</text></svg>';
+					return 'data:image/svg+xml;base64,' . base64_encode( $svg );
+				},
+				$html
+			);
+		}
+	);
+}
+
+/* ------------------------------------------------------------------ */
+/* 003 duplicate login + 006 cart header                              */
+/* ------------------------------------------------------------------ */
+
+add_action( 'wp_head', 'cpui_guard_head_css', 1001 );
+function cpui_guard_head_css() {
+	$css = '';
+	// Guest My Account: exactly one login affordance. The companion
+	// My eSIMs guest notice must not stack above the Woo login card
+	// (theme template no longer embeds it; this covers DB overrides).
+	if ( ! is_user_logged_in() ) {
+		$css .= 'body.woocommerce-account .cpui-my-esims{display:none!important}';
+	}
+	// Cart keeps the full premium header cluster (checkout stays
+	// logo-only per standing rule). Legacy CSS hides header cart /
+	// account anchors; restore the premium actions on cart only.
+	$css .= 'html body.woocommerce-cart header .chilly-header__actions{display:flex!important;visibility:visible!important;opacity:1!important}'
+		. 'html body.woocommerce-cart header .chilly-header__actions>a,'
+		. 'html body.woocommerce-cart header .chilly-header__actions>button,'
+		. 'html body.woocommerce-cart header .chilly-header__actions .chilly-pill,'
+		. 'html body.woocommerce-cart header .chilly-header__actions .chilly-icon-btn,'
+		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link,'
+		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}';
+	$css .= '@media(max-width:560px){html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn,html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link{display:none!important}html body.woocommerce-cart header .chilly-logo__img{height:30px!important;width:auto!important;max-width:132px!important}html body.woocommerce-cart header .chilly-header__inner{gap:6px!important;padding-inline:10px!important}html body.woocommerce-cart header .chilly-header__actions{gap:3px!important;margin-left:auto!important}html body.woocommerce-cart header .chilly-header__actions .chilly-pill{padding:6px 8px!important}}';
+	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
+}
+
+/**
+ * Belt-and-braces for 002: stored rewrite rules can lag a flush
+ * (LiteSpeed/object cache), so force the companion page query for the
+ * exact top-level slugs. Account endpoints (/my-account/<slug>/) are
+ * different paths and unaffected.
+ */
+add_filter( 'request', 'cpui_guard_force_companion_page', 999 );
+function cpui_guard_force_companion_page( $query_vars ) {
+	if ( is_admin() ) {
+		return $query_vars;
+	}
+	$path = isset( $_SERVER['REQUEST_URI'] )
+		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+		: '';
+	if ( in_array( $path, cpui_guard_root_endpoint_slugs(), true )
+		&& get_page_by_path( $path, OBJECT, 'page' ) ) {
+		return array(
+			'pagename' => $path,
+			'page'     => '',
+		);
+	}
+	return $query_vars;
+}

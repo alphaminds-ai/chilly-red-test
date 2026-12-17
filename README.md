@@ -36,5 +36,5 @@ Runbook docs/RUNBOOK-HANDOVER.md, release docs/RELEASE.md, rotation docs/SECRET-
 ## Permanent agents
 25 permanent agents, single owner per file/task, stay in lane, Git trailer `Agent: <slug>`: docs/AGENTS-REGISTRY.md, agents/, specs/007-agent-registry.md.
 
-## Supplier rate mapping + analytics (ALP-9/10)
-SPEC-010 rate/mapping intake (Multibyte sheet pending, Quadcell export pending, replicas draft/hidden/blank-price, no invented prices/orders) and SPEC-011 analytics config/consent/events (disabled, IDs blank until Sohail supplies GA4/GTM/Pixel/Search Console). Staging only, live parked, dry-run ON.
+## Checkout/routing guards
+SPEC-009 (Gemini 001-006): specs/009-checkout-routing-guards.md, guards in chilly-premium-ui includes/guards.php + cpui.js checkout guard (staging only, live parked, dry-run ON).

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Chilly Premium UI
  * Description:       Companion UI for the Chilly Premium theme: native WooCommerce data-driven destinations, plans, account, support, guides and demo dashboards. Dry-run only — no supplier calls, no orders, no provisioning.
- * Version:           1.0.0
+ * Version:           1.1.5
  * Author:            Chilly
  * Text Domain:       chilly-premium-ui
  * Requires at least: 6.0
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CPUI_VERSION', '1.0.0' );
+define( 'CPUI_VERSION', '1.1.5' );
 define( 'CPUI_FILE', __FILE__ );
 define( 'CPUI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CPUI_URL', plugin_dir_url( __FILE__ ) );
@@ -49,6 +49,7 @@ register_deactivation_hook( __FILE__, 'cpui_deactivate' );
 require_once CPUI_DIR . 'includes/helpers.php';
 require_once CPUI_DIR . 'includes/shortcodes.php';
 require_once CPUI_DIR . 'includes/admin.php';
+require_once CPUI_DIR . 'includes/guards.php'; // SPEC-009 checkout/routing guards.
 
 /**
  * Enqueue scoped front-end assets. All selectors are prefixed .cpui-
