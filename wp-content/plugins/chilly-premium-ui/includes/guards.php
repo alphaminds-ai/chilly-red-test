@@ -89,6 +89,47 @@ function cpui_guard_repair_once() {
  * grid). Legacy handling turned /?s=uae into /all-destinations/ and
  * dropped the query. Run before legacy template_redirect handlers.
  */
+/** SPEC-041 exact/alias destination resolution; ambiguous stays filtered. */
+function cpui_search_destination_term( $term ) {
+	$key = strtolower( trim( (string) $term ) );
+	$aliases = array(
+		'uae' => 'united-arab-emirates', 'emirates' => 'united-arab-emirates',
+		'usa' => 'united-states', 'us' => 'united-states', 'america' => 'united-states',
+		'uk' => 'united-kingdom', 'britain' => 'united-kingdom', 'england' => 'united-kingdom',
+		'india' => 'india',
+	);
+	$slug = $aliases[ $key ] ?? sanitize_title( $key );
+	$found = get_term_by( 'slug', $slug, 'product_cat' );
+	if ( ! $found ) {
+		$found = get_term_by( 'name', $term, 'product_cat' );
+	}
+	return ( $found && ! is_wp_error( $found ) && (int) $found->count > 0 ) ? $found : null;
+}
+add_action( 'template_redirect', 'cpui_guard_search_destination_route', 1 );
+function cpui_guard_search_destination_route() {
+	if ( is_admin() || wp_doing_ajax() || is_feed() ) {
+		return;
+	}
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only search.
+	$q = '';
+	if ( isset( $_GET['cpui_q'] ) && is_scalar( $_GET['cpui_q'] ) ) {
+		$q = sanitize_text_field( wp_unslash( $_GET['cpui_q'] ) );
+	} elseif ( is_search() ) {
+		$q = trim( (string) get_search_query( false ) );
+	}
+	// phpcs:enable
+	if ( '' === $q || 'united' === strtolower( $q ) ) {
+		return;
+	}
+	$term = cpui_search_destination_term( $q );
+	if ( $term ) {
+		$link = get_term_link( $term );
+		if ( ! is_wp_error( $link ) ) {
+			wp_safe_redirect( $link, 302 );
+			exit;
+		}
+	}
+}
 add_action( 'template_redirect', 'cpui_guard_search_redirect', 1 );
 function cpui_guard_search_redirect() {
 	if ( is_admin() || wp_doing_ajax()
