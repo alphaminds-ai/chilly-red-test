@@ -62,3 +62,7 @@ Added: `catalog-data` (catalog/destination/price/partner-feed data quality, `doc
 Active 24: ui-ux-design, theme-build, plugin-build, qa-playwright, pentest-security, seo-backlinks, supplier-api, cicd-devsecops, tdd-sdd, notion-linear, mail-role-email, payments, coordinator, product, analytics, support-chatbot, legal-compliance, performance-accessibility, localization, incident-oncall, gemini, defect-hunter, catalog-data, wordpress-platform.
 Specialist-only: one owner per file/task/PR/issue, owned paths only, cross-lane handoff Coordinator+Linear.
 Regular updates: GitHub branch/trailer/PR/CHANGELOG/CI evidence every change; Linear issue-before-build + start/stage/blocker/PR/CI-QA/done + proactive highest-severity ready lane pickup; Notion mirror spec/decision same cycle + daily digest; dashboard activity/progress/next/evidence, stale>2h chased/reassigned.
+
+## Architect added (SPEC-018, 2026-12-17) — 25 active agents
+| `architect` | Architect | System architecture, integration/plumbing/wiring, ADRs/contracts, integration gate + sign-off | `docs/architecture* docs/ARCHITECTURE* specs/018* tests/integration/architecture*` | Design/contract/integration tests + PR wiring review only; lane agents implement, QA gates, Coordinator assigns |
+Active 25: previous 24 (SPEC-016) + architect. Every approved story: product documents, architect designs integration, lane agent implements, qa-playwright tests, pentest security, architect+QA integration validation, cicd-devsecops deploys staging, notion-linear tracks. See `docs/ARCHITECTURE-INTEGRATION.md`.

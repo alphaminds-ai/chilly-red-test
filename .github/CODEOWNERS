@@ -75,3 +75,10 @@
 /tests/catalog/ @sohail-adnan
 # Agent: wordpress-platform
 /docs/platform* @sohail-adnan
+
+# Agent: architect
+/docs/ARCHITECTURE* @sohail-adnan
+# Agent: architect
+/docs/architecture* @sohail-adnan
+# Agent: architect
+/specs/018* @sohail-adnan
