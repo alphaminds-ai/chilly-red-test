@@ -61,6 +61,8 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       if(!login.found||!login.submit)bad.push('login-form-missing');
       else{ if(!login.inMain)bad.push('login-form-outside-main'); if(!login.aboveFooter)bad.push('login-form-below-footer'); }
     }
+    // ALP-67: legacy currency select dropped server-side; DOM presence = regression.
+    if(w===390||w===1440){ const legacy=await page.evaluate(()=>document.querySelectorAll('select.chilly-currency-select').length); if(legacy)bad.push('legacy-currency-select-present:'+legacy); }
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       const sweep=await page.evaluate(async()=>{
