@@ -420,7 +420,7 @@ body.chilly-premium .chilly-header select.chilly-currency-select,body.chilly-pre
 @media(max-width:480px){body.chilly-premium .chilly-header .chilly-logo__img{height:32px!important;max-height:32px!important;max-width:150px!important}}
 
 /* Lane2 reopened ALP-59/69: drawer in-viewport, plan radio unambiguous */
-.chilly-more-drawer{transform:none!important;position:relative;z-index:220;top:auto;left:auto;right:auto}
+.chilly-more-drawer{transform:none!important;position:fixed!important;z-index:230!important;top:auto!important;left:12px!important;right:12px!important;bottom:calc(var(--bottomnav-h,76px) + 18px + env(safe-area-inset-bottom))!important;width:auto!important;max-width:none!important;max-height:60dvh!important;overflow-y:auto!important;background:var(--surface)!important;border:1px solid var(--border)!important;border-radius:18px!important;box-shadow:var(--shadow)!important}
 .chilly-plan-card input[type="radio"]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:2px solid var(--muted,#6b7280);border-radius:50%;background:transparent;flex:none;cursor:pointer}
 .chilly-plan-card input[type="radio"]:checked{border-color:var(--chilly-red,#e11d2e);background:radial-gradient(circle,var(--chilly-red,#e11d2e) 0 45%,transparent 50%)}
 .chilly-plan-card a{align-self:flex-start}
