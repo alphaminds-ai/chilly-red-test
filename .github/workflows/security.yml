@@ -3,6 +3,7 @@ name: Security
 on:
   push:
     branches: [main]
+  pull_request:
   schedule:
     - cron: '17 3 * * 1'
   workflow_dispatch:
@@ -19,6 +20,9 @@ jobs:
     name: Gitleaks secret scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -43,11 +47,8 @@ jobs:
           persist-credentials: false
       - name: Install Semgrep
         run: pipx install semgrep
-      # echoed-request is excluded: it false-positives on WordPress-escaped
-      # output (esc_html/esc_url/wp_kses_post helpers) in this codebase.
-      # All other ERROR-severity PHP/JavaScript rules still block.
       - name: Semgrep PHP and JavaScript rules
-        run: semgrep scan --config p/php --config p/javascript --severity ERROR --error --metrics=off --exclude .github --exclude-rule php.lang.security.injection.echoed-request.echoed-request .
+        run: semgrep scan --config p/php --config p/javascript --config p/owasp-top-ten --config p/secrets --severity ERROR --error --metrics=off --exclude .github .
 
   trivy:
     name: Trivy filesystem and config scan
@@ -58,8 +59,6 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Trivy CLI via pinned container image: the pinned trivy-action
-      # revision references a setup-trivy tag that no longer resolves.
       - name: Trivy
         run: docker run --rm -v "$PWD:/work" -w /work ghcr.io/aquasecurity/trivy:0.58.2 fs --scanners vuln,secret,misconfig --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
 
@@ -98,6 +97,7 @@ jobs:
 
   zap:
     name: OWASP ZAP baseline (staging)
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
