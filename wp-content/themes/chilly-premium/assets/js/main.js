@@ -198,14 +198,14 @@
 	function applyPickerChoice(kind, value, label, btn) {
 		var cfg = PICKERS[kind], data = pickerOptions(kind);
 		if (data.sel) { data.sel.value = value; data.sel.dispatchEvent(new Event('change', { bubbles: true })); }
-		try { window.localStorage.setItem(cfg.key, value); } catch (e) {}
+		try { window.localStorage.setItem(cfg.key, value); if (kind === 'currency') window.localStorage.setItem('chilly_currency_manual', value); } catch (e) {}
 		document.cookie = cfg.key + '=' + encodeURIComponent(value) + ';path=/;max-age=31536000;SameSite=Lax';
 		if (btn) {
 			if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = value; else btn.textContent = value; }
 			else { var span = btn.querySelector('span'); if (span) span.textContent = value.split('-')[0].toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
 		}
 		if (kind === 'language') applyLanguage(value);
-		if (kind === 'currency' && !data.sel) { var u = new URL(window.location.href); u.searchParams.set('chilly_cur_set', value); window.location.href = u.toString(); return; }
+		if (kind === 'currency' && !data.sel) { var u = new URL(window.location.href); u.searchParams.set('chilly_currency', value); u.searchParams.set('chilly_cur_set', value); window.location.href = u.toString(); return; }
 		document.dispatchEvent(new CustomEvent('chilly:' + kind + '-change', { detail: { value: value, label: label } }));
 		closePickers();
 	}
@@ -234,7 +234,15 @@
 		var first = menu.querySelector('[aria-checked="true"]') || menu.firstChild;
 		if (first) first.focus({ preventScroll: true });
 	}
-	function restorePicker(kind) { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } }
+	function restorePicker(kind) {
+		try {
+			var v = window.localStorage.getItem(PICKERS[kind].key);
+			if (!v && kind === 'currency') v = window.localStorage.getItem('chilly_currency_manual');
+			if (!v && kind === 'currency') { var m = document.cookie.match(/(?:^|; )chilly_currency=([A-Z]{3})/); if (m) v = m[1]; }
+			if (!v && kind === 'currency') { var q = new URLSearchParams(window.location.search).get('chilly_currency'); if (q && /^[A-Z]{3}$/.test(q)) v = q; }
+			return v;
+		} catch (e) { return null; }
+	}
 	function syncPickerInitial() {
 		['currency', 'language'].forEach(function (kind) {
 			var data = pickerOptions(kind), stored = restorePicker(kind);
