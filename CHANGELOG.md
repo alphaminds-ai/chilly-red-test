@@ -1,5 +1,7 @@
 # Changelog
 
+- ALP-68 language lazy-translate (growth-localization): Google Translate lazy-loads only on language selector open (hidden widget, onerror retry), choice sets googtrans/lang/dir + drives combo, persisted choice restored on load, fallback codes; theme 1.0.3. TDD tests/defects/test_alp68_language_lazy_translate.py failing-first on PR#10 main, wired into tests/run.py. Staging only, live parked, dry-run ON.
+
 - SPEC-033 idle-agent watchdog (Sohail): heartbeat state, 60-second hook poll, idle lane provoked to ready queue highest severity defects first, lease/cooldown no duplicate spawn, WIP cap 3, token budget, dashboard idle count (docs/IDLE-AGENT-WATCHDOG.md). All 22 charters; TDD tests/agents/test_idle_watchdog.py. Live parked, dry-run ON.
 
 - Currency/language/bottom-nav defect fix (theme-build/defect-hunter): picker menus from legacy selects (rates/language handler preserved, USD/EN default, persisted), bottom-nav active aria-current; theme 1.0.2. TDD tests/defects/test_currency_language_bottomnav.py failing-first. Staging only, live parked, dry-run ON.
