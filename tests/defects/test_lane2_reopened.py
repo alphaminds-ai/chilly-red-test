@@ -30,5 +30,6 @@ if 'preselect' not in plan.lower(): fails.append('ALP-59 no preselect-first')
 if 'chilly-plan-card input' not in css: fails.append('ALP-59 radio visual CSS missing')
 for t in ['cpui-test-unknown','cpui-test-plan-terms','data-plan-type']:
     if t not in helpers: fails.append(f'ALP-58 helpers missing {t}')
+if hdr.find('</header>')>hdr.find('id="chilly-more-drawer"'): fails.append('ALP-69 drawer inside header containing block')
 print('FAIL',fails) if fails else print('lane2 reopened PASS')
 sys.exit(1 if fails else 0)

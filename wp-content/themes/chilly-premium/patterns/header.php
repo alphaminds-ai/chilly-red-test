@@ -83,7 +83,9 @@ $chilly_nav       = array(
 		</div>
 	</div>
 
-	<?php // ALP-69: drawer CSS scoped here until main.css lanes clear; class renamed so legacy staging JS removing .chilly-mobile-menu cannot delete the configured More drawer. ?>
+</header>
+
+	<?php // ALP-69: drawer OUTSIDE header (header backdrop-filter creates containing block, fixed drawer positioned vs header => y=-213). Drawer CSS scoped here until main.css lanes clear; class renamed so legacy staging JS removing .chilly-mobile-menu cannot delete the configured More drawer. ?>
 	<style>#chilly-more-drawer.chilly-more-drawer{transform:none!important;position:fixed!important;z-index:230!important;top:auto!important;left:12px!important;right:12px!important;bottom:calc(var(--bottomnav-h,76px) + 18px)!important;width:auto!important;max-height:60dvh!important;border-radius:18px;border-top:1px solid var(--border);background:var(--surface);padding:8px var(--gutter) 16px;max-height:calc(100dvh - var(--header-h));overflow-y:auto}.chilly-more-drawer__list{list-style:none;margin:0;padding:0}.chilly-more-drawer__list a{display:flex;align-items:center;min-height:52px;padding:10px 6px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--border)}.chilly-more-drawer__list a:hover{text-decoration:none;color:var(--chilly-red)}.chilly-more-drawer__list a[aria-current="page"]{color:var(--chilly-red)}.chilly-more-drawer__list--secondary a{font-weight:500;color:var(--muted)}</style>
 	<div class="chilly-more-drawer" id="chilly-more-drawer" data-chilly-mobile-menu hidden>
 		<nav aria-label="<?php esc_attr_e( 'Mobile', 'chilly-premium' ); ?>">
@@ -110,7 +112,6 @@ $chilly_nav       = array(
 			</ul>
 		</nav>
 	</div>
-</header>
 
 <nav class="chilly-bottom-nav" aria-label="<?php esc_attr_e( 'Quick navigation', 'chilly-premium' ); ?>">
 	<a class="chilly-bottom-nav__item<?php echo $chilly_is_active( home_url( '/' ) ) ? ' is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo $chilly_is_active( home_url( '/' ) ) ? ' aria-current="page"' : ''; ?>>
