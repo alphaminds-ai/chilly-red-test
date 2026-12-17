@@ -16,7 +16,7 @@ Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, 
 
 | Slug | Agent | Responsibility | Owned paths | Boundary |
 |---|---|---|---|---|
-| `ui-ux-design` | UI/UX Design | Figma/Stitch screens, premium Saily-like design, tokens | `docs/design/ specs/001*` | Design specs/screens/tokens; no production code |
+| `ui-ux-design` | UI/UX Design | Figma + Google Stitch screens (connector `custom.google-stitch`, verified 2026-12-17 list_projects OK, 0 projects; create/delete project blocked in helper), premium Saily-like design, tokens | `docs/design/ specs/001*` | Design specs/screens/tokens; Stitch writes only assigned task, exports tracked in Git; no production code, no secrets |
 | `theme-build` | Theme Build | chilly-premium theme test.blackbyte | `wp-content/themes/chilly-premium/` | Theme templates/parts/theme.json only |
 | `plugin-build` | Plugin Build | Premium UI, dashboards, supplier plugins | `wp-content/plugins/` | Plugin code only, one plugin per feature |
 | `qa-playwright` | QA/Playwright | Mobile/tablet/desktop light/dark matrix, defect list | `tests/e2e/ scripts/qa_gate.mjs` | QA evidence; fixes only via owning agent handoff |

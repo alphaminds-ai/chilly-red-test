@@ -1,6 +1,7 @@
 # Agent: UI/UX Design (`ui-ux-design`)
 
-- **Responsibility:** Figma/Stitch screens, premium Saily-like design, tokens
+- **Responsibility:** Figma + Google Stitch screens, premium Saily-like design, tokens
+- **Tool access (Sohail 2026-12-17):** Google Stitch connector `custom.google-stitch` (hosted MCP stitch.googleapis.com, credential in secure connection, never in Git/chat/logs). Allowlisted: list/get projects+screens, generate/edit/variants, design systems, download. Blocked in helper: `create_project`/`delete_project` until Sohail explicitly authorizes unblocking. Verified 2026-12-17: `list_projects` OK, 0 projects. Writes (generate/edit/update) only on Sohail/Coordinator-assigned task; export screens/tokens to `docs/design/` in Git for tracking.
 - **Owned paths:** `docs/design/ specs/001*`
 - **Boundary:** Design specs/screens/tokens; no production code
 - **Git:** branch `agent/ui-ux-design/<task>`, trailer `Agent: ui-ux-design`, PR `[ui-ux-design] ...`, Linear label `agent:ui-ux-design`
