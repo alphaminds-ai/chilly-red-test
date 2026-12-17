@@ -412,3 +412,9 @@ body.chilly-premium .chilly-header__actions .chilly-icon-btn{background:var(--su
 .chilly-picker-menu__item[aria-checked="true"]{background:var(--chilly-red);color:#fff;font-weight:700}
 .chilly-bottom-nav__item.is-active{background:var(--chilly-red);color:#fff}
 .chilly-bottom-nav__item.is-active:hover{background:var(--chilly-red-dark)}
+/* ALP-73 uniform header: Woo img height:auto + legacy select inline-important escapes */
+.chilly-header{display:block}
+body.chilly-premium .chilly-header .chilly-logo__img{height:40px!important;max-height:40px!important;width:auto!important;max-width:196px!important;object-fit:contain}
+body.chilly-premium .chilly-header__inner{width:min(100%,var(--wrap))!important}
+body.chilly-premium .chilly-header select.chilly-currency-select,body.chilly-premium .chilly-header .chilly-language-select{display:none!important}
+@media(max-width:480px){body.chilly-premium .chilly-header .chilly-logo__img{height:32px!important;max-height:32px!important;max-width:150px!important}}

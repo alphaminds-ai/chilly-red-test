@@ -275,11 +275,12 @@
   /* Legacy currency/language selects stay in DOM (hidden by CSS): they
      carry rates + conversion/language handlers the picker menus drive. */
   var legacy=['.chilly-header-right','#chilly-aff-share','#chilly-chat','#chilly-chat-btn','#chilly-more-sheet','.chilly-more-sheet','#chilly-mobile-menu:not([data-chilly-mobile-menu])'];
-  function clean(){legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
+  function hideLegacySelects(){document.querySelectorAll('select.chilly-currency-select,.chilly-language-select,select.chilly-language-select').forEach(function(el){el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true');el.setAttribute('tabindex','-1');});}
+  function clean(){hideLegacySelects();legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
     document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"]').forEach(function(el){el.remove();});
     /* Strip eager legacy Translate only until selector open lazy-loads it (ALP-68). */
     if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"]').forEach(function(el){el.remove();});}
-  clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800);
+  clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800); new MutationObserver(function(){hideLegacySelects();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
   /* Delegated fallback for language buttons added after picker binding;
      picker buttons stopPropagation and lazy-load in openPicker instead. */
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-chilly-language]')&&window.__chillyLoadTranslate)window.__chillyLoadTranslate();});
