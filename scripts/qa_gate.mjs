@@ -62,7 +62,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       else{ if(!login.inMain)bad.push('login-form-outside-main'); if(!login.aboveFooter)bad.push('login-form-below-footer'); }
     }
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
-    if((w===390||w===1440)&&['/','/destination/united-arab-emirates/'].includes(p)){
+    if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       const sweep=await page.evaluate(async()=>{
         const out=[]; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
