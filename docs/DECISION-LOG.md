@@ -43,3 +43,7 @@ Coordinator Muse validated). Sohail approved all four recommendations:
   W2 RTL/currency/perf, incident-rules adoption. Labels `agent:<owner>`.
 
 Agent: coordinator
+
+## 2026-12-17 — 100 stories: High 46 approved (DEC-2026-12-17-05)
+Sohail approved **High 46 of 100** eSIM stories (option A). Want 34 + Wishlist 20 deferred, not approved for build. Recorded: ALP-42 updated; 11 grouped High epics ALP-43, ALP-44, ALP-45, ALP-46, ALP-47, ALP-48, ALP-49, ALP-51, ALP-52, ALP-53, ALP-54 (project Chilly test.blackbyte Wave 1-2, Factory-22 owners, story IDs listed per epic — see `docs/PRODUCT-STORY-BACKLOG.md` + `specs/004-user-stories.md` addendum); Notion progress page comment. NOT approved: live chilly.red changes, dry-run OFF, paid order/spend/payout, Want/Wishlist build.
+Agent: notion-linear
