@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Sohail approved Gemini all 4 (2026-12-17): Wave 1-2 roadmap (SPEC-008), checkout/usage story delta in SPEC-004 incl. alerts/top-up P0 promotion, Linear write, standard incident rules (docs/incident-standard-rules.md); decision log docs/DECISION-LOG.md. Live parked, dry-run ON, no paid order approved.
 - UI/UX agent granted Google Stitch connector access (custom.google-stitch): charter+registry updated, verified list_projects OK 0 projects 2026-12-17; create/delete project remain blocked in helper pending explicit Sohail authorization (test only, live parked).
 - Added Gemini as permanent agent 25 (advisory second-opinion review): charter agents/gemini.md, registry, CODEOWNERS, validator 25 agents (test only, live parked, dry-run ON).
 - Added 9 permanent agents (24 total): product, analytics, support-chatbot, legal-compliance, finance-billing, release-manager, performance-accessibility, localization, incident-oncall — charters, registry, CODEOWNERS, validator (test only, live parked).

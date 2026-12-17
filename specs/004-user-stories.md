@@ -1,5 +1,5 @@
 # SPEC-004: User stories — Chilly travel eSIM
-Status: Draft for Sohail approval | Date: 2026-12-17 | Repo: chilly-red-test only (live chilly.red parked/deprecated, no live changes)
+Status: Approved 2026-12-17 (DEC-2026-12-17-02, incl. checkout/usage delta below) | Date: 2026-12-17 | Repo: chilly-red-test only (live chilly.red parked/deprecated, no live changes)
 Loop: Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated → Next step
 Guardrails: dry-run ON until Sohail approves one controlled paid order; catalog data-driven from WooCommerce (no hardcoded products/prices); supplier access super-admin only; resellers/customers/affiliates never get wp-admin or direct supplier access; role emails only (accounts@/orders@/support@/partners@ etc.), never personal name/email unless Sohail specifies; adaptive uniform 320–1440 light/dark, no overflow/seeping, zero Gravatar.
 
@@ -26,11 +26,16 @@ As a customer, I want to check my phone supports eSIM, so that I don't buy an un
 As a customer, I want one-click buy to basket/checkout with the selected plan, days and quantity, so that checkout shows exactly what I picked.
 - AC1 Given I select a plan, When I tap Go to Checkout, Then /checkout/ shows that item, quantity and total (never empty 0.00 with an item in cart). (Test: T-E2E-C04)
 - AC2 Given checkout at 320–1440 light/dark, When loaded, Then no overflow, one header/logo, console 0. (Test: T-E2E-1)
+- AC3 Given price/validity changes after add-to-cart, When checkout loads, Then current price is shown with a change notice; stale price is never charged. (Test: T-INT-C04b)
+- AC4 Given device marked incompatible/carrier-locked in checker, When buying, Then a blocking warning requires explicit acknowledgement before payment. (Test: T-E2E-C04b)
 
 ### US-C05 [P0] Pay safely, recover from payment failure
 As a customer, I want clear payment options (crypto, or card via ChangeNOW Pro wallet on invoice only when actually enabled) and a retry path, so that a failed payment doesn't lose my order.
 - AC1 Given card-via-wallet is not KYB-enabled, When I view checkout, Then copy does not claim direct card checkout. (Test: T-E2E-C05)
 - AC2 Given payment fails/expires, When I return, Then order is unpaid/retryable and no eSIM is provisioned. (Test: T-INT-C05, T-API-4)
+- AC3 Given crypto payment pending/underpaid/expired, When I view order status, Then each state has distinct copy + next action (wait / top-up difference / retry), no eSIM provisioned until fully paid. (Test: T-INT-C05b, T-E2E-C05b)
+- AC4 Given overpaid/late payment after expiry, When IPN arrives, Then order is flagged for admin review, never auto-provisioned or auto-refunded. (Test: T-INT-C05c)
+- AC5 Given duplicate charge/IPN, When processed, Then exactly one order/eSIM results (idempotency key visible in admin queue). (Test: T-INT-C05d, ties US-S02 AC2)
 
 ### US-C06 [P0] Log in without a password hassle
 As a customer, I want one email-code login/register, so that I can access My eSIMs securely.
@@ -45,12 +50,16 @@ As a customer, I want my QR + install steps (iOS/Android, manual SM-DP+ fallback
 ### US-C08 [P0] See usage left and expiry
 As a customer, I want a usage meter (used/remaining, %, expiry countdown, last-updated/staleness), so that I know when to top up.
 - AC1 Given an active eSIM, When I open My eSIMs, Then meter matches supplier usage (cached ≤15 min, staleness shown). (Test: T-API-C08, T-E2E-C08)
-- AC2 Given another customer's eSIM ID, When I request it, Then access is denied, no ICCID/IMSI leak. (Test: T-SEC-C08, T-API-5)
+- AC2 Given another customer's eSIM ID, When I request it, Then access is denied, no ICCID/IMSI leak; ICCID shown masked only, nickname per eSIM supported. (Test: T-SEC-C08, T-API-5)
+- AC3 Given eSIM not installed / installed-never-connected / exhausted / expired, When I open My eSIMs, Then lifecycle state + correct next action show (install / connect help / top-up / buy new), never a misleading 0% meter. (Test: T-E2E-C08b)
+- AC4 Given unlimited-daily plan, When meter loads, Then daily allowance, used today, throttle speed and reset time show; fixed-data shows hard-stop countdown with no FUP wording (ties US-C02). (Test: T-INT-C08b)
+- AC5 Given supplier usage API down/stale >1h, When meter loads, Then last-known value + staleness label show, no fabricated fresh data. (Test: T-API-C08b)
 
-### US-C09 [P1] Get low-data / expiry alerts and top up
+### US-C09 [P0 alerts/top-up core; P1 remainder] Get low-data / expiry alerts and top up
+Promotion approved 2026-12-17 (DEC-2026-12-17-02): alerts at 80/95/100% + expiry 48/24h and compatible top-up are P0; 50% alert + 2h expiry alert stay P1.
 As a customer, I want alerts at 50/80/95/100% and expiry 48/24/2h, plus compatible top-up, so that I don't lose connectivity mid-trip.
 - AC1 Given usage crosses a threshold, When alert job runs, Then one alert per threshold from orders@/accounts@, no duplicates. (Test: T-INT-C09)
-- AC2 Given top-up, When I buy, Then only supplier-compatible packages are offered. (Test: T-API-C09)
+- AC2 Given top-up, When I buy, Then only supplier-compatible packages are offered, reachable from the exhausted state and via email link (works with no data left). (Test: T-API-C09)
 
 ### US-C10 [P1] Local-IP / hotspot plans
 As a customer, I want plans by confirmed IP country and hotspot-confirmed plans, so that apps needing local IP/hotspot work.

@@ -1,0 +1,45 @@
+# Decision Log — Chilly (test only, live parked)
+
+Source of truth for Sohail approvals. Git wins over Notion/Linear mirrors.
+Guardrails on every decision: live chilly.red parked/deprecated (no live
+changes), provisioning dry-run ON, no secrets/PII/full ICCID-IMSI in
+Git/Notion/Linear/chat/logs, paid/destructive/outward needs separate approval.
+
+## 2026-12-17 — Gemini all 4 approved by Sohail
+
+Presented in `docs/gemini-decisions-simple-2026-12-17.md` (Gemini advisory,
+Coordinator Muse validated). Sohail approved all four recommendations:
+
+| ID | Decision | Approved option | Recorded in | Owner |
+|---|---|---|---|---|
+| DEC-2026-12-17-01 | Build Wave 1-2 roadmap | **Approve** — start Wave 1, then Wave 2 | `specs/008-product-wave1-2.md` | `product` (plan), `coordinator` (assignment) |
+| DEC-2026-12-17-02 | Checkout/usage feature details | **Approve** — story delta incl. alerts/top-up partial P1→P0 promotion | `specs/004-user-stories.md` (US-C04/C05/C08/C09 delta) | `user-stories` |
+| DEC-2026-12-17-03 | Linear access | **Write** — create/edit project + issues via Linear MCP | Linear project/issues (see below), `docs/NOTION-LINEAR-PIPELINE.md` | `notion-linear` |
+| DEC-2026-12-17-04 | Emergency/incident rules | **Standard** rules adopted | `docs/incident-standard-rules.md` | `incident-oncall` |
+
+### Explicitly NOT approved by this decision
+- Live chilly.red changes/relaunch (parked/deprecated).
+- Dry-run OFF, any real paid order, supplier write/spend, payout/refund.
+  A controlled paid order still needs its own approval (one order, amount
+  cap, supplier, refund plan) after the go/no-go gate in SPEC-008 passes.
+- Card-payment claims before KYB/terms confirmation; public reseller
+  storefronts; marketing/outreach; plugin/theme deletions (destructive
+  steps in Wave 1-2 still need Sohail approval per item).
+- Paid Notion/Linear/GitHub add-ons.
+
+### Sequence (binding)
+1. Fix P0 defects first: intermittent empty checkout (Gemini 001),
+   My eSIMs/reseller soft-404 (002). Acceptance in SPEC-008.
+2. Security/CI green: Semgrep findings fixed or justified, CI QA/Deploy
+   green on chilly-red-test.
+3. Linear write: project + Wave 1-2/P0 issues created, labels `agent:<slug>`.
+4. Wave 1 → validation gate → Wave 2 (SPEC-008). No wave starts on a red gate.
+
+### Linear record (created 2026-12-17, write scope granted)
+- Project `P-ALP-1` "Chilly test.blackbyte Wave 1-2" (team AlphaMinds):
+  https://linear.app/alphaminds/project/chilly-testblackbyte-wave-1-2-1b175eb65b28
+- Issues ALP-11..ALP-20: G1 empty checkout, G2 My eSIMs 404, G3 Semgrep/CI,
+  W1 core, W1 auth, W2 premium UI/catalog, W2 checkout delta, W2 usage/alerts,
+  W2 RTL/currency/perf, incident-rules adoption. Labels `agent:<owner>`.
+
+Agent: coordinator

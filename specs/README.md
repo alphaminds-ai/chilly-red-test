@@ -15,4 +15,5 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 - Catalog data-driven, no hardcoded products/prices. Supplier access super-admin only. Dry-run ON until Sohail approves controlled paid order.
 - `specs/004-user-stories.md` — user stories customer/reseller/affiliate/admin/supplier-ops, P0/P1, Given/When/Then mapped to test IDs (validated by tests/stories/test_user_stories.py)
 - `specs/005-notion-linear-pipeline.md` — Notion mirror + Linear issue/status sync, Git source of truth, no secrets
-- `specs/007-agent-registry.md` — 24 permanent agents, single-owner, stay-in-lane, Git tracking
+- `specs/007-agent-registry.md` — 25 permanent agents, single-owner, stay-in-lane, Git tracking
+- `specs/008-product-wave1-2.md` — Wave 1-2 plan approved 2026-12-17 (DEC-2026-12-17-01), owners among 25 agents, acceptance tests; decisions in `docs/DECISION-LOG.md`, incident rules in `docs/incident-standard-rules.md`
