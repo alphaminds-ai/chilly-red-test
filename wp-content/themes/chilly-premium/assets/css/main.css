@@ -418,6 +418,14 @@ body.chilly-premium .chilly-header .chilly-logo__img{height:40px!important;max-h
 body.chilly-premium .chilly-header__inner{width:min(100%,var(--wrap))!important}
 body.chilly-premium .chilly-header select.chilly-currency-select,body.chilly-premium .chilly-header .chilly-language-select{display:none!important}
 @media(max-width:480px){body.chilly-premium .chilly-header .chilly-logo__img{height:32px!important;max-height:32px!important;max-width:150px!important}}
+
+/* Lane2 reopened ALP-59/69: drawer in-viewport, plan radio unambiguous */
+.chilly-more-drawer{transform:none!important;position:relative;z-index:220;top:auto;left:auto;right:auto}
+.chilly-plan-card input[type="radio"]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:2px solid var(--muted,#6b7280);border-radius:50%;background:transparent;flex:none;cursor:pointer}
+.chilly-plan-card input[type="radio"]:checked{border-color:var(--chilly-red,#e11d2e);background:radial-gradient(circle,var(--chilly-red,#e11d2e) 0 45%,transparent 50%)}
+.chilly-plan-card a{align-self:flex-start}
+#chilly-bottom-nav{display:none!important}
+
 /* ALP-73 reopen: home screenshot nav/duplicate-USD overlap + cropped logo.
    CSS-alone uniform header (pre-JS, legacy injection, any page): no page
    horizontal seep, header clipped to viewport, ANY legacy select in header

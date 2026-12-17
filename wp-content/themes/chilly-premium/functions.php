@@ -310,6 +310,26 @@ add_action( 'template_redirect', function () {
 			},
 			$html
 		);
+		// Lane2 reopened ALP-67/69/71 + ALP-74 P1: legacy staging chrome
+		// escapes CSS/JS (inline !important, duplicate nav, dead links in
+		// home perm/regional navs). Neutralise server-side, pre-JS, so
+		// first-load/cache variants are clean. Selects stay in DOM
+		// (picker drives rates/handlers) but hidden + aria-hidden.
+		$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );
+		$html = preg_replace(
+			'#<a\b[^>]*\bhref=["\'][^"\']*/(?:africa-esim|americas-esim|asia-esim|caribbean-esim|europe-esim|global-esim|middle-east-esim|north-america-esim|oceania-esim|south-america-esim|esim-for-hotspot|esim-for-remote-work|esim-for-5g|esim-for-whatsapp|esim-for-business|esim-for-hajj-umrah|destination/india|destination/japan/28-days|destination/united-kingdom/28-days)/["\'][^>]*>.*?</a>#is',
+			'',
+			$html
+		);
+		$html = preg_replace_callback(
+			'#<select\b[^>]*\bclass=["\'][^"\']*(?:chilly-currency-select|chilly-language-select)[^"\']*["\'][^>]*>#i',
+			static function ( $m ) {
+				$tag = preg_replace( '/\sstyle=["\'][^"\']*["\']/i', '', $m[0] );
+				$tag = preg_replace( '/\s(?:aria-hidden|tabindex|hidden)(?:=["\'][^"\']*["\'])?/i', '', $tag );
+				return preg_replace( '/>$/', ' style="display:none!important" aria-hidden="true" tabindex="-1" hidden>', $tag );
+			},
+			$html
+		);
 		return $html;
 	} );
 }, 0 );
