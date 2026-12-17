@@ -17,3 +17,4 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 - `specs/005-notion-linear-pipeline.md` — Notion mirror + Linear issue/status sync, Git source of truth, no secrets
 - `specs/007-agent-registry.md` — 25 permanent agents, single-owner, stay-in-lane, Git tracking
 - `specs/008-product-wave1-2.md` — Wave 1-2 plan approved 2026-12-17 (DEC-2026-12-17-01), owners among 25 agents, acceptance tests; decisions in `docs/DECISION-LOG.md`, incident rules in `docs/incident-standard-rules.md`
+- 013-autonomous-devsecops-gitlab-loop.md

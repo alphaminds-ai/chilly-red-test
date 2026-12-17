@@ -14,3 +14,5 @@
 
 - OWASP DevSecOps checklist/spec/security gate/SBOM/provenance/DAST staging (test repo only, live parked).
 - Notion+Linear pipeline (SPEC-005): Git specs/stories source of truth, Notion mirror, Linear issues/status sync, no secrets (test repo only, live parked).
+
+- 2026-12-17 Autonomous DevSecOps GitLab loop SPEC-013, .gitlab-ci.yml, MR/bug templates, agent_loop validator.
