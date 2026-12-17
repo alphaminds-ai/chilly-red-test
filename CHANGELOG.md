@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- SPEC-017 batch1 Sohail decision 2026-12-17: approve 01 offline install (US-C12, plugin-build+pentest), approve 02 scheduled activation research-only (US-C13, supplier-api+product), defer 03/04/05, reject 06; Linear ALP-33/ALP-34, ALP-32 updated.
 - SPEC-017 product+gemini continuous story loop: daily ideas, backlog batch 2026-12-17 (6 ideas awaiting Sohail), Notion/dashboard activity, Linear only post-approval.
 - SPEC-016 agent streamline: 26->24 active (merged user-stories/browser-github/release-manager/finance-billing; added catalog-data, wordpress-platform), specialist ownership + GitHub/Linear/Notion update cadence + proactive severity pickup.
 - SPEC-014 continuous QA + all-agent activity tracker: QA all-aspects matrix (manual dark/light gap fix), all 25 agents update Linear/Notion/dashboard, tracker 30m/coordinator 2h (test only, live parked, dry-run ON).

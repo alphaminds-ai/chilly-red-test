@@ -70,6 +70,16 @@ As a customer, I want support ticket/chatbot with order context and human handof
 - AC1 Given I raise a ticket, When submitted, Then it goes to support@ with order ref, I get confirmation, no personal email shown. (Test: T-INT-C11)
 - AC2 Given chatbot usage/install intent, When I ask, Then it answers only for my own eSIMs, writes need confirmation. (Test: T-SEC-C11)
 
+### US-C12 [P1] Offline-first install pack
+Approved by Sohail 2026-12-17 (IDEA-20261217-01). Owner: plugin-build, security review: pentest-security.
+As a customer, I want my QR + install steps saved for offline viewing, so that I can install without data/Wi-Fi.
+- AC1 Given I opened My eSIMs online, When I go offline, Then install steps + QR remain viewable on my device only, ownership-checked, with expiry and no shared cache. (Test: T-E2E-IDEA01, T-SEC-IDEA01)
+
+### US-C13 [P1 research-only] Scheduled activation date
+Approved research-only by Sohail 2026-12-17 (IDEA-20261217-02). Owner: supplier-api + product. No build until eSIMAccess/Quadcell/Multibyte delayed-activation capability is confirmed from docs/API and Sohail approves build.
+As a customer, I want to choose activation start date, so that validity is not wasted in transit.
+- AC1 Given supplier supports delayed activation, When I pick a future date, Then validity starts then; if unsupported, option hidden honestly. (Test: T-API-IDEA02)
+
 ## Reseller
 
 ### US-R01 [P0] Reseller dashboard, no supplier access
