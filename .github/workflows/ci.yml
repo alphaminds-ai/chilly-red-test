@@ -9,23 +9,72 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  qa:
-    name: QA gate
+  quality:
+    name: PHP lint, secret scan, TDD, OWASP and asset build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          node-version: 20
-      - name: Check assets
-        run: python3 scripts/check_assets.py
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
       - name: Lint PHP
         run: find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
-      - name: Syntax-check QA gate
-        run: node --check scripts/qa_gate.mjs
+      - name: Secret scan
+        run: |
+          if grep -RInE --exclude-dir=.git '(BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})' .; then
+            echo '::error::Possible committed secret found'
+            exit 1
+          fi
+          echo 'No committed secret patterns found.'
+      - name: TDD gate
+        run: |
+          test -d specs
+          test -d tests
+          ls specs/*.md
+          if [ -x vendor/bin/phpunit ]; then
+            vendor/bin/phpunit
+          else
+            echo 'No PHPUnit suite in repo; spec and test directories verified.'
+          fi
+      - name: OWASP DevSecOps gate
+        run: python3 scripts/security_gate.py
+      - name: Asset build check
+        run: |
+          python3 scripts/check_assets.py
+          find wp-content -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
+          node --check scripts/qa_gate.mjs
+
+  qa:
+    name: QA gate (Playwright)
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+      - name: Check assets
+        run: python3 scripts/check_assets.py
       - name: Install Playwright Chromium
         if: vars.QA_BASE_URL != ''
         run: |
@@ -36,3 +85,11 @@ jobs:
         env:
           QA_BASE_URL: ${{ vars.QA_BASE_URL }}
         run: node scripts/qa_gate.mjs
+      - name: Upload QA artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: qa-artifacts
+          path: qa-artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
