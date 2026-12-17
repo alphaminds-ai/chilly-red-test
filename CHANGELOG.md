@@ -1,3 +1,4 @@
+- ALP-72/SPEC-035 My Account login form visible (backend/defect-hunter): legacy unified email-code panel (.csl-wrap) rendered after footer leaving heading-only main; guard relocates real panel into main .woocommerce, hides duplicate Login heading, Woo form fallback, qa_gate login-form-missing/outside-main/below-footer; chilly-premium-ui 1.1.8. TDD tests/defects/test_alp72_my_account_login_visible.py failing-first. Staging only, live parked, dry-run ON.
 # Changelog
 
 - SPEC-033 idle-agent watchdog (Sohail): heartbeat state, 60-second hook poll, idle lane provoked to ready queue highest severity defects first, lease/cooldown no duplicate spawn, WIP cap 3, token budget, dashboard idle count (docs/IDLE-AGENT-WATCHDOG.md). All 22 charters; TDD tests/agents/test_idle_watchdog.py. Live parked, dry-run ON.
