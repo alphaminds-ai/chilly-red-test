@@ -1,5 +1,7 @@
 # Changelog
 
+- SPEC-033 idle-agent watchdog (Sohail): heartbeat state, 60-second hook poll, idle lane provoked to ready queue highest severity defects first, lease/cooldown no duplicate spawn, WIP cap 3, token budget, dashboard idle count (docs/IDLE-AGENT-WATCHDOG.md). All 22 charters; TDD tests/agents/test_idle_watchdog.py. Live parked, dry-run ON.
+
 - Currency/language/bottom-nav defect fix (theme-build/defect-hunter): picker menus from legacy selects (rates/language handler preserved, USD/EN default, persisted), bottom-nav active aria-current; theme 1.0.2. TDD tests/defects/test_currency_language_bottomnav.py failing-first. Staging only, live parked, dry-run ON.
 - SPEC-032 autonomous overnight GitHub (Sohail): no asking Sohail for GitHub approvals unless extremely critical (live/spend/destructive/credentials/legal-pricing/irreversible queue for morning); green PR auto-merge, staging deploy/rollback via version control, defects loop, status cards 30m (docs/AUTONOMOUS-OVERNIGHT.md). All 22 charters; TDD tests/agents/test_autonomous_overnight.py. Live parked, dry-run ON.
 
@@ -43,3 +45,4 @@
 - Notion+Linear pipeline (SPEC-005): Git specs/stories source of truth, Notion mirror, Linear issues/status sync, no secrets (test repo only, live parked).
 
 - 2026-12-17 Autonomous DevSecOps GitHub loop SPEC-013, archived optional GitLab config, PR/bug templates, agent_loop validator.
+
