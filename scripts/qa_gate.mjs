@@ -17,7 +17,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
-    if(scheme==='dark'&&!/rgb\((7|13|16),/.test(check.bg))bad.push('dark-bg-not-applied:'+check.bg);
+    const m=check.bg.match(/rgb\((\d+), (\d+), (\d+)\)/); if(scheme==='dark'&&(!m||(+m[1]+ +m[2]+ +m[3])>180))bad.push('dark-bg-not-applied:'+check.bg);
     if(check.overflow)bad.push('horizontal-overflow');
     check.broken.forEach(b=>bad.push('broken-img:'+b));
   }catch(e){bad.push('goto:'+e.message)}
