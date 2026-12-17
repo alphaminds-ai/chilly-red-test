@@ -1,4 +1,4 @@
-# Autonomous DevSecOps cycle — 25 agents, GitHub
+# Autonomous DevSecOps cycle — 22 agents, GitHub
 Coordinator (Muse) orchestrates; notion-linear tracker follows up. Sohail only for: live deploy, dry-run OFF/paid order, spend, outward mail/posts, destructive, new credentials/scopes, legal/pricing decisions.
 ## Cycle (continuous)
 1 PLAN product/user-stories/tdd-sdd: Linear issue + spec + acceptance + failing test.
@@ -23,3 +23,6 @@ Every 30m: status + notion-linear tracker (existing crons). Every 2h: coordinato
 Live parked (no live job), dry-run ON, staging only, secrets in CI variables only never echo, FTPS only, no spend/outward/destructive without Sohail, stop conditions above.
 ## Continuous QA + activity (SPEC-014)
 QA continuously tests all aspects; all agents update Linear/Notion/dashboard at every stage; tracker 30m chase stale, coordinator 2h reassign idle/blocked, daily full QA+digest.
+
+## Loop closure SPEC-025
+22 agents, In Review handoff, PR discipline, dashboard full-sync/stale flag, QA destination/logged-in, Scrum pickup trigger, Done-only rewards, daily DAST/digest cron. See docs/LOOP-CLOSURE.md.

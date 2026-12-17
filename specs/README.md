@@ -31,3 +31,5 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 
 - `specs/021-backend-agent.md` — backend agent, server-side ownership/controls
 - `specs/023-owasp-security-engineer.md` — OWASP capability in Security Engineer, production authorization gates
+
+- `specs/025-loop-closure.md` — loop closure binding rules
