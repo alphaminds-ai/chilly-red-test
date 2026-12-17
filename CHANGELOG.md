@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- SPEC-016 agent streamline: 26->24 active (merged user-stories/browser-github/release-manager/finance-billing; added catalog-data, wordpress-platform), specialist ownership + GitHub/Linear/Notion update cadence + proactive severity pickup.
 - SPEC-014 continuous QA + all-agent activity tracker: QA all-aspects matrix (manual dark/light gap fix), all 25 agents update Linear/Notion/dashboard, tracker 30m/coordinator 2h (test only, live parked, dry-run ON).
 - SPEC-012 dark/light fix (qa-playwright/ui-ux-design, Playwright MCP access recorded charters+registry): plugin CSS no longer follows OS prefers-color-scheme (mixed fragments), dark tokens aligned navy, theme/plugin sync legacy data-chilly-theme attr (staging body stayed light in dark), QA gate sets chilly-theme pref + asserts data-theme/dark bg. Staging only, live parked, dry-run ON.
 - ALP-5/ALP-6 SPEC-009 guards (plugin-build/theme-build/ui-ux-design): checkout empty-AJAX never wipes server summary (incl. wiped-box snapshot regression), My eSIMs/reseller/affiliate soft-404 root-endpoint guard, search query preserved to /destinations/?cpui_q=, duplicate-login + cart-header + flag-404 guards; chilly-premium-ui 1.1.4. Staging only, live parked, dry-run ON.

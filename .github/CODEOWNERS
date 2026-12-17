@@ -69,3 +69,9 @@
 /tests/defects/ @sohail-adnan
 /docs/DEFECT-STRATEGY.md @sohail-adnan
 /scripts/defect_intake.py @sohail-adnan
+
+# Agent: catalog-data
+/docs/catalog* @sohail-adnan
+/tests/catalog/ @sohail-adnan
+# Agent: wordpress-platform
+/docs/platform* @sohail-adnan

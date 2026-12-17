@@ -55,3 +55,10 @@ All agents continuously work their lane and update activity in Linear and/or Not
 | `defect-hunter` | Defect Hunter | Continuous bug hunt, dedupe, Linear bug, failing-test PR, retest (SPEC-015) | `tests/defects/ docs/DEFECT-STRATEGY.md scripts/defect_intake.py` | No product-code fixes; developer lane fixes |
 
 26 permanent agents (defect-hunter added 2026-12-17).
+
+## Streamlined registry v2 (SPEC-016, 2026-12-17) — 24 active agents
+Merged aliases (no new work): `user-stories`->`product`, `browser-github`->`cicd-devsecops`, `release-manager`->`cicd-devsecops`, `finance-billing`->`payments`.
+Added: `catalog-data` (catalog/destination/price/partner-feed data quality, `docs/catalog* tests/catalog/`), `wordpress-platform` (WP/hosting/DB/cron/backup, `docs/platform*`).
+Active 24: ui-ux-design, theme-build, plugin-build, qa-playwright, pentest-security, seo-backlinks, supplier-api, cicd-devsecops, tdd-sdd, notion-linear, mail-role-email, payments, coordinator, product, analytics, support-chatbot, legal-compliance, performance-accessibility, localization, incident-oncall, gemini, defect-hunter, catalog-data, wordpress-platform.
+Specialist-only: one owner per file/task/PR/issue, owned paths only, cross-lane handoff Coordinator+Linear.
+Regular updates: GitHub branch/trailer/PR/CHANGELOG/CI evidence every change; Linear issue-before-build + start/stage/blocker/PR/CI-QA/done + proactive highest-severity ready lane pickup; Notion mirror spec/decision same cycle + daily digest; dashboard activity/progress/next/evidence, stale>2h chased/reassigned.
