@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- SPEC-025 loop closure: 22 roster, In Review handoff, PR discipline, dashboard full-sync/stale, QA destination/logged-in gate, Scrum pickup trigger, Done-only rewards, daily DAST/digest.
 - 100 eSIM stories: Sohail approved High 46 only 2026-12-17 (ALP-42; 11 grouped epics ALP-43, ALP-44, ALP-45, ALP-46, ALP-47, ALP-48, ALP-49, ALP-51, ALP-52, ALP-53, ALP-54, Factory-22 owners, project Wave 1-2); Want 34 + Wishlist 20 deferred. Backlog/SPEC-004/decision-log updated. Live parked, dry-run ON, no spend.
 - SPEC-023 OWASP capability added to Security Engineer (pentest-security): coverage matrix Top10/ASVS/WSTG/API/CI-CD, production authorization gates, PentAGI/Strix lab-only on approval (docs/OWASP-CAPABILITY-PLAN.md). Live parked passive only, dry-run ON.
 - SPEC-022 Software Factory reconsolidation: 29->22 active agents, 8 stations, factory display names, 13 aliases (docs/SOFTWARE-FACTORY-OPERATING-MODEL.md). Live parked, dry-run ON.
