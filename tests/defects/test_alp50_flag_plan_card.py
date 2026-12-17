@@ -40,7 +40,11 @@ for code in legacy_flags:
         fails.append(f"theme missing bundled flag assets/flags/{code}.svg")
 
 # Plan-card select: theme delegation checks the radio + syncs state,
-# ignoring inner links/buttons/inputs (share, plan details, days).
+# ignoring inner links/inputs (plan details, days). The share button
+# must NOT be excluded: its expanded panel inflates the card to ~594px
+# at 390px, so a centre tap hits share and was the ALP-50 no-op.
+if "closest('a,button" in main_js or 'closest("a,button' in main_js:
+    fails.append("main.js excludes share-button clicks from plan select")
 for needle in ("chilly-plan-card", "checked = true", "data-selected"):
     if needle not in main_js:
         fails.append(f"main.js plan-card select missing: {needle}")

@@ -193,9 +193,11 @@
 	document.addEventListener('click', function (event) {
 		var card = event.target.closest ? event.target.closest('.chilly-plan-card') : null;
 		if (!card) return;
-		// Inner controls keep their own behaviour: plan-details link,
-		// share button, days/qty inputs, the radio itself (native).
-		if (event.target.closest('a,button,input,select,textarea')) return;
+		// Inner link/inputs keep their own behaviour (plan details,
+		// days/qty, the radio itself native). Buttons are NOT excluded:
+		// the share button/panel inflates the card (~594px at 390px), so
+		// a centre tap hits share — it must still select the plan while
+		// the share action proceeds (ALP-50 click no-op).
 		var radio = card.querySelector('input[name="chilly-plan"]');
 		if (radio && !radio.checked) {
 			radio.checked = true;
