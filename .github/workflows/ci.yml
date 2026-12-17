@@ -20,7 +20,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run QA gate
-        run: node scripts/qa_gate.mjs
       - name: Check assets
-        run: node scripts/check_assets.mjs
+        run: python3 scripts/check_assets.py
+      - name: Lint PHP
+        run: find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Syntax-check QA gate
+        run: node --check scripts/qa_gate.mjs
+      - name: Install Playwright Chromium
+        if: vars.QA_BASE_URL != ''
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run QA gate
+        if: vars.QA_BASE_URL != ''
+        env:
+          QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+        run: node scripts/qa_gate.mjs
