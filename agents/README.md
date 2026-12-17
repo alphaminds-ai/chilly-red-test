@@ -26,3 +26,4 @@ Registry: `docs/AGENTS-REGISTRY.md`. One charter per agent in this folder. Singl
 - [Performance/Accessibility](performance-accessibility.md) — Core Web Vitals, performance budgets, WCAG accessibility, adaptive UI audits
 - [Localization](localization.md) — i18n/l10n, RTL, locale routing, translation quality, currency/language UX
 - [Incident/Oncall](incident-oncall.md) — Incident response, alerts, status comms, postmortems, oncall runbooks
+- [Gemini](gemini.md) — Independent second-opinion review, UI/UX/plugin/API gap analysis (advisory)

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added Gemini as permanent agent 25 (advisory second-opinion review): charter agents/gemini.md, registry, CODEOWNERS, validator 25 agents (test only, live parked, dry-run ON).
 - Added 9 permanent agents (24 total): product, analytics, support-chatbot, legal-compliance, finance-billing, release-manager, performance-accessibility, localization, incident-oncall — charters, registry, CODEOWNERS, validator (test only, live parked).
 - Permanent agent registry SPEC-007: 15 agents, charters agents/, CODEOWNERS per-agent mapping, Git branch/trailer tracking, validator (test only, live parked).
 - DevSecOps handover: SHA-pinned actions, Trivy tag fix, QA gate retry/favicon/checkout-redirect fixes, deploy paths+smoke redirect/retry, rollback+release workflows, runbook/release/secret-rotation docs, SPEC-006 (test only, live parked).
