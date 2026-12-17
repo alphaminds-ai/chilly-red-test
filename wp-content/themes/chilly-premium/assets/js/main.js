@@ -143,29 +143,92 @@
 			document.dispatchEvent(new CustomEvent('chilly:chatbot-toggle', { detail: { open: open } }));
 		});
 	});
-	// Currency / language pills: companion owns the pickers + persistence
-	// (USD default, remembered switch); theme only announces the intent.
-	document.querySelectorAll('[data-chilly-currency]').forEach(function (btn) {
-		btn.addEventListener('click', function () {
-			document.dispatchEvent(new CustomEvent('chilly:currency-open'));
+	/* Currency / language pickers (defect fix 2026-12-17): pills open a
+	   real menu built from the legacy chilly-ui selects (which carry the
+	   currency rates + language handler and stay in DOM, hidden by CSS).
+	   Choosing sets the legacy select + dispatches change so prices /
+	   language actually switch; choice persists cookie+localStorage.
+	   USD / English default. Fallback lists only if legacy absent. */
+	var PICKERS = {
+		currency: { select: 'select.chilly-currency-select', key: 'chilly_currency', fallback: ['USD','AED','EUR','GBP','INR','SAR','PKR','PHP','THB','JPY','KRW','SGD','HKD','CNY','TWD','MYR','IDR','VND'] },
+		language: { select: '.chilly-language-select select, select.chilly-language-select', key: 'chilly_language', fallback: ['English','العربية','हिन्दी','اردو','简体中文','繁體中文','한국어','日本語','ไทย','Tiếng Việt','Bahasa Indonesia','Bahasa Melayu','Filipino','Français','Deutsch','Español','Português','Русский'] }
+	};
+	function pickerOptions(kind) {
+		var cfg = PICKERS[kind], sel = document.querySelector(cfg.select);
+		if (sel && sel.options.length) return { sel: sel, opts: Array.prototype.map.call(sel.options, function (o) { return { value: o.value, label: o.textContent.trim() }; }) };
+		return { sel: null, opts: cfg.fallback.map(function (v) { return { value: v, label: v }; }) };
+	}
+	function closePickers() {
+		document.querySelectorAll('.chilly-picker-menu').forEach(function (m) { m.remove(); });
+		document.querySelectorAll('[data-chilly-picker]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+	}
+	function applyPickerChoice(kind, value, label, btn) {
+		var cfg = PICKERS[kind], data = pickerOptions(kind);
+		if (data.sel) { data.sel.value = value; data.sel.dispatchEvent(new Event('change', { bubbles: true })); }
+		try { window.localStorage.setItem(cfg.key, value); } catch (e) {}
+		document.cookie = cfg.key + '=' + encodeURIComponent(value) + ';path=/;max-age=31536000;SameSite=Lax';
+		if (btn) {
+			if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = value; else btn.textContent = value; }
+			else { var span = btn.querySelector('span'); if (span) span.textContent = label.slice(0, 2).toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
+		}
+		document.dispatchEvent(new CustomEvent('chilly:' + kind + '-change', { detail: { value: value, label: label } }));
+		closePickers();
+	}
+	function openPicker(kind, btn) {
+		var wasOpen = btn.getAttribute('aria-expanded') === 'true';
+		closePickers(); if (wasOpen) return;
+		var data = pickerOptions(kind), menu = document.createElement('div');
+		menu.className = 'chilly-picker-menu'; menu.setAttribute('role', 'menu');
+		menu.setAttribute('aria-label', kind === 'currency' ? 'Choose currency' : 'Choose language');
+		var current = data.sel ? data.sel.value : (function () { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } })();
+		data.opts.forEach(function (o) {
+			var item = document.createElement('button');
+			item.type = 'button'; item.className = 'chilly-picker-menu__item'; item.setAttribute('role', 'menuitemradio');
+			item.setAttribute('aria-checked', o.value === current ? 'true' : 'false');
+			item.textContent = o.label;
+			item.addEventListener('click', function () { applyPickerChoice(kind, o.value, o.label, btn); });
+			menu.appendChild(item);
+		});
+		document.body.appendChild(menu);
+		var r = btn.getBoundingClientRect();
+		menu.style.top = (r.bottom + window.scrollY + 8) + 'px';
+		menu.style.left = Math.max(8, Math.min(r.left + window.scrollX, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+		btn.setAttribute('aria-expanded', 'true');
+		var first = menu.querySelector('[aria-checked="true"]') || menu.firstChild;
+		if (first) first.focus({ preventScroll: true });
+	}
+	[['currency', '[data-chilly-currency]'], ['language', '[data-chilly-language]']].forEach(function (pair) {
+		document.querySelectorAll(pair[1]).forEach(function (btn) {
+			btn.setAttribute('data-chilly-picker', pair[0]);
+			btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
+			btn.addEventListener('click', function (e) { e.stopPropagation(); openPicker(pair[0], btn); });
 		});
 	});
-	document.querySelectorAll('[data-chilly-language]').forEach(function (btn) {
-		btn.addEventListener('click', function () {
-			document.dispatchEvent(new CustomEvent('chilly:language-open'));
+	document.addEventListener('click', function (e) { if (!e.target.closest('.chilly-picker-menu')) closePickers(); });
+	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePickers(); });
+	/* Bottom nav active state: real links + aria-current by path */
+	(function () {
+		var path = window.location.pathname.replace(/\/+$/, '') || '/';
+		document.querySelectorAll('.chilly-bottom-nav__item[href]').forEach(function (a) {
+			var href = new URL(a.href).pathname.replace(/\/+$/, '') || '/';
+			var active = href === '/' ? path === '/' : (path === href || path.indexOf(href + '/') === 0);
+			a.classList.toggle('is-active', active);
+			if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
 		});
-	});
+	})();
 })();
 
 /* Premium guard: single logo variant, lazy Translate, remove legacy injected chrome */
 (function(){
   function syncLogo(){var dark=document.documentElement.getAttribute('data-theme')==='dark';document.querySelectorAll('[data-chilly-logo]').forEach(function(img){var want=dark?img.dataset.logoDark:img.dataset.logoLight;if(want&&img.getAttribute('src')!==want)img.setAttribute('src',want);});}
   syncLogo(); new MutationObserver(syncLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  var legacy=['.chilly-header-right','select.chilly-currency-select','.chilly-language-select','#chilly-aff-share','#chilly-chat','#chilly-chat-btn','#chilly-more-sheet','.chilly-more-sheet','#chilly-mobile-menu:not([data-chilly-mobile-menu])'];
+  /* Legacy currency/language selects stay in DOM (hidden by CSS): they
+     carry rates + conversion/language handlers the picker menus drive. */
+  var legacy=['.chilly-header-right','#chilly-aff-share','#chilly-chat','#chilly-chat-btn','#chilly-more-sheet','.chilly-more-sheet','#chilly-mobile-menu:not([data-chilly-mobile-menu])'];
   function clean(){legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
     document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"],script[src*="translate.google.com"]').forEach(function(el){el.remove();});}
   clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800);
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-chilly-language]');if(!b||window.__chillyTranslateLoaded)return;window.__chillyTranslateLoaded=true;
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-chilly-language]');if(!b||window.__chillyTranslateLoaded)return;if(document.querySelector('.chilly-language-select'))return;window.__chillyTranslateLoaded=true;
     window.googleTranslateElementInit=function(){try{new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'chilly-google-translate');}catch(err){}};
     var d=document.createElement('div');d.id='chilly-google-translate';d.className='chilly-translate-box';document.body.appendChild(d);
     var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';s.async=true;document.head.appendChild(s);});
