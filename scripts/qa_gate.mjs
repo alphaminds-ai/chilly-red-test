@@ -2,7 +2,8 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 const base=(process.env.QA_BASE_URL||'').replace(/\/$/,''); if(!base){console.error('QA_BASE_URL required');process.exit(1)}
-const pages=['/','/destinations/','/checkout/','/my-account/','/support/'];
+const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
+if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
 const widths=[320,360,390,412,768,1024,1440]; const fails=[];
 fs.mkdirSync('qa-screenshots',{recursive:true});
 const browser=await chromium.launch();
@@ -20,6 +21,15 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     const m=check.bg.match(/rgb\((\d+), (\d+), (\d+)\)/); if(scheme==='dark'&&(!m||(+m[1]+ +m[2]+ +m[3])>180))bad.push('dark-bg-not-applied:'+check.bg);
     if(check.overflow)bad.push('horizontal-overflow');
     check.broken.forEach(b=>bad.push('broken-img:'+b));
+    if(p.startsWith('/destination/')){ const j=await page.evaluate(()=>{const cards=[...document.querySelectorAll('input[type=radio],.plan-card,[data-plan]')]; const btn=[...document.querySelectorAll('a,button')].find(e=>/checkout/i.test(e.textContent||'')); return {cards:cards.length,checkout:!!btn}}); if(!j.cards)bad.push('plan-card-missing'); if(!j.checkout)bad.push('checkout-cta-missing');
+      // SPEC-027 plan-card-click + checkout-journey (ALP-50 regression): click must select, CTA must move to cart/checkout. No order placed.
+      if(j.cards&&w===390){ const clicked=await page.evaluate(()=>{const el=document.querySelector('.plan-card,[data-plan],input[type=radio]'); if(!el)return false; (el.closest('label')||el).click(); return true}).catch(()=>false);
+        if(!clicked)bad.push('plan-card-click-failed'); await page.waitForTimeout(800);
+        const sel=await page.evaluate(()=>!!document.querySelector('input[type=radio]:checked,.plan-card.selected,.plan-card[aria-checked="true"],[data-plan].selected,[data-selected="true"]'));
+        if(!sel)bad.push('plan-card-not-selected');
+        const before=page.url(); await page.evaluate(()=>{const b=[...document.querySelectorAll('a,button')].find(e=>/checkout/i.test(e.textContent||'')); if(b)b.click()}).catch(()=>{});
+        await page.waitForTimeout(2000); const after=page.url();
+        if(after===before&&!/\/(cart|checkout)\//.test(after))bad.push('checkout-journey-noop:'+after); } }
   }catch(e){bad.push('goto:'+e.message)}
   const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
   await ctx.close();
