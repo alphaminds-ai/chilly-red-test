@@ -1,0 +1,9 @@
+# Agent: Notion/Linear (`notion-linear`)
+
+- **Responsibility:** Progress sync, issues/projects, stage status
+- **Owned paths:** `docs/NOTION-LINEAR-PIPELINE.md specs/005*`
+- **Boundary:** Mirror/status only; Git source of truth, no secrets
+- **Git:** branch `agent/notion-linear/<task>`, trailer `Agent: notion-linear`, PR `[notion-linear] ...`, Linear label `agent:notion-linear`
+- **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
+- **Forbidden:** editing other agents' paths, live chilly.red changes (parked), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
+- **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.

@@ -32,3 +32,6 @@ Specs/stories Git source of truth, Notion mirror, Linear issues/projects/status 
 
 ## DevSecOps handover
 Runbook docs/RUNBOOK-HANDOVER.md, release docs/RELEASE.md, rotation docs/SECRET-ROTATION.md, rollback docs/ROLLBACK-DRILL.md, spec specs/006-devsecops-handover.md. Actions SHA-pinned, SBOM/provenance artifacts, ZAP DAST staging-only, rollback/release workflows (browser sync .github/workflows/*, MCP 403).
+
+## Permanent agents
+15 permanent agents, single owner per file/task, stay in lane, Git trailer `Agent: <slug>`: docs/AGENTS-REGISTRY.md, agents/, specs/007-agent-registry.md.

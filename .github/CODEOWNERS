@@ -1,8 +1,44 @@
+# CODEOWNERS — approver @sohail-adnan (agents are not GitHub users; see docs/AGENTS-REGISTRY.md)
+# Enforcement: review + Agent: <slug> commit trailer + branch agent/<slug>/
 * @sohail-adnan
-/.github/ @sohail-adnan
+
+# Agent: coordinator
+/docs/AGENTS-REGISTRY.md @sohail-adnan
+# Agent: coordinator
+/agents/ @sohail-adnan
+# Agent: ui-ux-design
+/docs/design/ @sohail-adnan
+# Agent: theme-build
 /wp-content/themes/ @sohail-adnan
+# Agent: plugin-build
 /wp-content/plugins/ @sohail-adnan
-/specs/ @sohail-adnan
+# Agent: qa-playwright
+/tests/e2e/ @sohail-adnan
+# Agent: qa-playwright
+/scripts/qa_gate.mjs @sohail-adnan
+# Agent: pentest-security
+/scripts/security_gate.py @sohail-adnan
+# Agent: pentest-security
+/tests/security/ @sohail-adnan
+# Agent: seo-backlinks
+/docs/seo* @sohail-adnan
+# Agent: supplier-api
+/tests/api/ @sohail-adnan
+# Agent: cicd-devsecops
+/.github/ @sohail-adnan
+# Agent: cicd-devsecops
 /scripts/ @sohail-adnan
-/docs/ @sohail-adnan
+# Agent: tdd-sdd
+/specs/ @sohail-adnan
+# Agent: tdd-sdd
 /tests/ @sohail-adnan
+# Agent: user-stories
+/specs/004-user-stories.md @sohail-adnan
+# Agent: notion-linear
+/docs/NOTION-LINEAR-PIPELINE.md @sohail-adnan
+# Agent: browser-github
+/.github/workflows/ @sohail-adnan
+# Agent: mail-role-email
+/docs/mail* @sohail-adnan
+# Agent: payments
+/docs/payments* @sohail-adnan

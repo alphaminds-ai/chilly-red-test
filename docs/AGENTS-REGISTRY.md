@@ -1,0 +1,39 @@
+# Permanent Agent Registry — Chilly (test only, live parked)
+
+Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, only work their task, track changes in Git.
+
+## Rules (binding)
+
+1. **Single owner:** every file/task/PR has exactly one owning agent below. No concurrent agents editing same files (2026-12-17 theme churn root cause).
+2. **Stay in lane:** agent works only its owned paths/task. Cross-lane need = handoff to owning agent via Coordinator + Linear issue, never direct edit.
+3. **Git tracking:** branch `agent/<slug>/<short-task>`, commit trailer `Agent: <slug>`, PR title `[<slug>] ...`, Linear label `agent:<slug>`, spec/test IDs in commit. CHANGELOG entry per release.
+4. **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated → Next step. Evidence at each stage, no done without proof.
+5. **CODEOWNERS:** agents are not GitHub users, so `.github/CODEOWNERS` maps each agent's paths to `@sohail-adnan` (approver) with `# Agent: <slug>` comments. Enforcement = CODEOWNERS review + registry + commit trailer check in tests.
+6. **Guardrails:** live chilly.red parked/deprecated, no live changes; provisioning dry-run ON; no secrets/tokens/passwords/full ICCID-IMSI/PII/supplier keys in Git/Notion/Linear/chat/logs; Sohail approves paid/destructive/outward/live.
+7. **Evolution:** User Stories agent drafts, Sohail approves priority/scope; registry changes only via Coordinator + Sohail approval, versioned in Git + Notion mirror.
+
+## Registry
+
+| Slug | Agent | Responsibility | Owned paths | Boundary |
+|---|---|---|---|---|
+| `ui-ux-design` | UI/UX Design | Figma/Stitch screens, premium Saily-like design, tokens | `docs/design/ specs/001*` | Design specs/screens/tokens; no production code |
+| `theme-build` | Theme Build | chilly-premium theme test.blackbyte | `wp-content/themes/chilly-premium/` | Theme templates/parts/theme.json only |
+| `plugin-build` | Plugin Build | Premium UI, dashboards, supplier plugins | `wp-content/plugins/` | Plugin code only, one plugin per feature |
+| `qa-playwright` | QA/Playwright | Mobile/tablet/desktop light/dark matrix, defect list | `tests/e2e/ scripts/qa_gate.mjs` | QA evidence; fixes only via owning agent handoff |
+| `pentest-security` | Pentest/Security | OWASP, P0/P1/P2, DevSecOps gate | `docs/OWASP* specs/003* scripts/security_gate.py tests/security/` | Security findings/gate; no live testing without authorization |
+| `seo-backlinks` | SEO/Backlinks | Guides, IP pages, partner feed, guest posts (no spam/paid dofollow) | `docs/seo* specs/*seo*` | SEO content/feed specs; outreach only Sohail-approved |
+| `supplier-api` | Supplier API | eSIMAccess/Quadcell/Multibyte contracts, mocks, dry-run | `specs/002* tests/api/` | Contract specs/mocks; no live orders/spend, keys never in Git |
+| `cicd-devsecops` | CI/CD DevSecOps | GitHub Actions, FTPS staging, SBOM, rollback/release | `.github/ docs/CICD.md docs/RUNBOOK* docs/RELEASE.md docs/ROLLBACK* scripts/` | Pipeline/deploy staging only; live parked, manual approval |
+| `tdd-sdd` | TDD/SDD | Specs, tests, acceptance criteria | `specs/ tests/ docs/TDD-SDD.md CONTRIBUTING.md` | Spec/test structure; no feature code |
+| `user-stories` | User Stories | 28 stories P0/P1, evolve with Sohail approval | `specs/004-user-stories.md tests/stories/` | Stories/acceptance; priority Sohail approves |
+| `notion-linear` | Notion/Linear | Progress sync, issues/projects, stage status | `docs/NOTION-LINEAR-PIPELINE.md specs/005*` | Mirror/status only; Git source of truth, no secrets |
+| `browser-github` | Browser/GitHub | Workflows via UI (MCP 403), secrets names, Actions verification | `.github/workflows/ (via browser)` | Workflow sync/verification; never read/print secret values |
+| `mail-role-email` | Mail/Role Email | Role mailboxes, threading, DKIM, identity | `docs/mail* specs/*mail*` | Role-email specs; no personal name/email unless Sohail specifies |
+| `payments` | Payments | NOWPayments card/fiat, IPN fail-closed, refunds ops spec | `docs/payments* specs/*payment*` | Payment specs/diagnosis; no live charge without approval |
+| `coordinator` | Coordinator | Phase planning, handover, status, agent assignment | `docs/AGENTS-REGISTRY.md agents/ specs/006* specs/007*` | Assigns single owner, tracks blockers; does not edit owned code |
+
+## Handoff protocol
+
+Coordinator assigns → owning agent spec/test → build → QA/Security validate (read-only findings) → owning agent fixes → CI green → staging deploy (CI/CD agent) → Notion/Linear sync (Notion/Linear agent) → Sohail approval for live/paid/outward.
+
+Individual charters: `agents/<slug>.md`. Spec: `specs/007-agent-registry.md`. Validator: `tests/agents/test_agent_registry.py`.
