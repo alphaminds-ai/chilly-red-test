@@ -18,6 +18,7 @@ root = pathlib.Path(__file__).resolve().parents[2]
 theme = root / "wp-content/themes/chilly-premium"
 functions = (theme / "functions.php").read_text()
 main_js = (theme / "assets/js/main.js").read_text()
+main_css = (theme / "assets/css/main.css").read_text()
 
 fails = []
 
@@ -57,6 +58,14 @@ for needle in ("chilly-checkout", "chilly-checkout-product", "chilly-plan"):
         fails.append(f"main.js checkout fallback missing: {needle}")
 if "submit()" not in main_js:
     fails.append("main.js checkout fallback never submits the form")
+
+# Share panel must be hidden until .open: visible panel inflates card to
+# ~669px at 390px, geometric centre hits "Plan details" link and
+# navigates instead of selecting (staging QA CLI 2026-12-17).
+if not re.search(r"\.cas-plan-panel\s*\{[^}]*display\s*:\s*none", main_css):
+    fails.append("main.css does not hide .cas-plan-panel by default")
+if not re.search(r"\.cas-plan-panel\.open\s*\{[^}]*display\s*:\s*block", main_css):
+    fails.append("main.css does not show .cas-plan-panel.open")
 
 if fails:
     print("FAIL ALP-50 flag/plan-card:", fails)

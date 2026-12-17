@@ -2,7 +2,9 @@
 <!-- wp:group {"tagName":"main","className":"chilly-main","layout":{"type":"constrained"}} -->
 <main class="wp-block-group chilly-main">
 <!-- wp:post-title {"level":1} /-->
-<!-- wp:post-content {"layout":{"type":"constrained"}} /-->
+<!-- ALP-57: single source only. Post-content carries the same
+     [chilly_premium_destinations] shortcode as the pattern; rendering
+     both duplicated All destinations + cpui-dest-filter/grid IDs. -->
 <!-- wp:pattern {"slug":"chilly-premium/destinations"} /-->
 </main>
 <!-- /wp:group -->
