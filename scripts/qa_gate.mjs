@@ -6,9 +6,10 @@ const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkou
 if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
 const widths=[320,360,390,412,768,1024,1440]; const fails=[];
 fs.mkdirSync('qa-screenshots',{recursive:true});
-const browser=await chromium.launch();
+if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
+const pwBrowser=await chromium.launch();
 for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
-  const ctx=await browser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
+  const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
   const page=await ctx.newPage(); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
@@ -34,6 +35,6 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
   await ctx.close();
 }
-await browser.close();
+await pwBrowser.close();
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
 console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');
