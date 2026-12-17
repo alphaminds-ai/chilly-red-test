@@ -253,6 +253,55 @@ function cpui_plan_validity( $product ) {
 	return $value;
 }
 
+/** Fair-use (FUP) speed label from attributes, e.g. "512 kbps", or ''. */
+function cpui_plan_fup_speed( $product ) {
+	return cpui_plan_fact(
+		$product,
+		array( 'fup', 'fair use', 'fair-use', 'throttle', 'speed cap' ),
+		'/(\d+(?:\.\d+)?\s*(?:kbps|mbps))\b/i'
+	);
+}
+
+/**
+ * US-002 / US-C02 (ALP-43): honest plan-terms notice for plan cards,
+ * shown before checkout. Fixed data says hard stop with no
+ * unlimited/FUP/throttle wording; unlimited states its fair-use
+ * speed cap (and daily allowance when known) or admits the speed is
+ * not stated — never a bare "Unlimited"; unknown terms are labelled
+ * unknown rather than invented.
+ *
+ * @param string $data_label      e.g. "10 GB" / "Unlimited" / ''.
+ * @param string $fup_speed_label e.g. "512 kbps" / ''.
+ * @param string $daily_allowance e.g. "1 GB/day" / ''.
+ */
+function cpui_plan_terms_notice( $data_label, $fup_speed_label = '', $daily_allowance = '' ) {
+	$data_label      = trim( (string) $data_label );
+	$fup_speed_label = trim( (string) $fup_speed_label );
+	$daily_allowance = trim( (string) $daily_allowance );
+	if ( '' === $data_label ) {
+		return __( 'Data terms not stated — check plan details before checkout.', 'chilly-premium-ui' );
+	}
+	if ( false === stripos( $data_label, 'unlimited' ) ) {
+		return __( 'Hard stop when the data allowance or validity ends.', 'chilly-premium-ui' );
+	}
+	if ( '' === $fup_speed_label ) {
+		return __( 'Unlimited — fair-use speed not stated in plan details; check before checkout.', 'chilly-premium-ui' );
+	}
+	if ( '' !== $daily_allowance ) {
+		/* translators: 1: daily allowance, 2: fair-use speed cap */
+		return sprintf(
+			__( 'Unlimited with daily allowance %1$s, then fair-use speed cap %2$s for the rest of the day.', 'chilly-premium-ui' ),
+			$daily_allowance,
+			$fup_speed_label
+		);
+	}
+	/* translators: %s: fair-use speed cap */
+	return sprintf(
+		__( 'Unlimited with fair-use speed cap %s after the daily allowance is used.', 'chilly-premium-ui' ),
+		$fup_speed_label
+	);
+}
+
 /**
  * Published products, optionally within a category slug.
  *
@@ -295,6 +344,13 @@ function cpui_plan_card( $product ) {
 	$html .= '<li><span>' . esc_html__( 'Validity', 'chilly-premium-ui' ) . '</span><strong>'
 		. esc_html( '' !== $validity ? $validity : __( 'See plan details', 'chilly-premium-ui' ) ) . '</strong></li>';
 	$html .= '</ul>';
+	// US-002: honest unlimited/FUP/hard-stop terms before checkout.
+	$terms = cpui_plan_terms_notice(
+		$data,
+		cpui_plan_fup_speed( $product ),
+		cpui_plan_fact( $product, array( 'daily allowance', 'daily data', 'per day' ) )
+	);
+	$html .= '<p class="cpui-plan-terms">' . esc_html( $terms ) . '</p>';
 	$html .= '<p class="cpui-plan-price">' . wp_kses_post( $product->get_price_html() ) . '</p>';
 	$html .= '<div class="cpui-plan-actions">';
 	if ( $product->is_purchasable() && $product->is_in_stock() ) {

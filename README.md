@@ -41,3 +41,6 @@ SPEC-009 (Gemini 001-006): specs/009-checkout-routing-guards.md, guards in chill
 
 ## Autonomous DevSecOps (2026-12-17)
 GitHub Actions, 25-agent loop SPEC-013, docs/DEVSECOPS-AUTONOMOUS-LOOP.md. Live parked, dry-run ON.
+
+## US-002 honest unlimited (ALP-43)
+Plan cards show honest terms before checkout via `cpui_plan_terms_notice()` (chilly-premium-ui helpers): fixed data = hard stop; unlimited = daily allowance + fair-use speed cap or "fair-use speed not stated"; unknown = "Data terms not stated". Test: `python3 tests/stories/test_us002_honest_unlimited.py` (in tests/run.py).
