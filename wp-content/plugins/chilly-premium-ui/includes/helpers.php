@@ -230,13 +230,103 @@ function cpui_plan_fact( $product, $keys, $pattern = '' ) {
 	return '';
 }
 
-/** Data allowance label, e.g. "10 GB" / "Unlimited", or ''. */
-function cpui_plan_data( $product ) {
-	return cpui_plan_fact(
-		$product,
-		array( 'data', 'allowance', 'gb', 'volume' ),
-		'/(\d+(?:\.\d+)?\s*(?:GB|MB|TB)|Unlimited)/i'
+/** Amount token regex fragment, e.g. "10 GB" / "500 MB". */
+function cpui_amount_pattern() {
+	return '\d+(?:\.\d+)?\s*(?:GB|MB|TB)';
+}
+
+/**
+ * ALP-58: classify plan data terms honestly.
+ *
+ * fixed     — a real non-daily amount and no data-context "unlimited"
+ *             (hard stop; never unlimited/FUP wording).
+ * unlimited — data-context "unlimited" only: "unlimited validity /
+ *             speed / hotspot" and "not unlimited" do not count, and a
+ *             daily/high-speed amount beside it is the allowance
+ *             before the fair-use cap, not a fixed total.
+ * unknown   — anything else (garbage label, daily amount alone, FUP
+ *             alone, zero amount): say "not stated", never invent.
+ *
+ * @return string fixed|unlimited|unknown
+ */
+function cpui_plan_classify( $data_label ) {
+	$s = strtolower( trim( (string) $data_label ) );
+	if ( '' === $s ) {
+		return 'unknown';
+	}
+	// Strip non-data "unlimited" phrases before looking for the real one.
+	$stripped = preg_replace(
+		'/\b(?:not|no|non[-\s]?)\s*unlimited\b|\bunlimited\s+(?:validity|duration|period|days?|speed|hotspot|tethering|devices?|countries|destinations)\b|\b(?:validity|duration|period)\s*(?:is\s*)?unlimited\b/',
+		' ',
+		$s
 	);
+	if ( preg_match( '/\bunlimited\b/', $stripped ) ) {
+		return 'unlimited';
+	}
+	if ( preg_match_all( '/(' . cpui_amount_pattern() . ')(\s*(?:\/\s*day|per\s+day|daily))?/i', $s, $m, PREG_SET_ORDER ) ) {
+		foreach ( $m as $hit ) {
+			$is_daily = ! empty( $hit[2] );
+			if ( ! $is_daily && (float) $hit[1] > 0 ) {
+				return 'fixed';
+			}
+		}
+	}
+	return 'unknown';
+}
+
+/** Daily allowance token from free text, e.g. "1 GB/day", or ''. */
+function cpui_extract_daily_allowance( $text ) {
+	$text = (string) $text;
+	if ( preg_match( '/(' . cpui_amount_pattern() . ')\s*(?:\/\s*day|per\s+day|daily)\b/i', $text, $m ) ) {
+		return preg_replace( '/\s+/', ' ', trim( $m[1] ) ) . '/day';
+	}
+	if ( preg_match( '/daily(?:\s+allowance|\s+data)?[^0-9]{0,20}(' . cpui_amount_pattern() . ')/i', $text, $m ) ) {
+		return preg_replace( '/\s+/', ' ', trim( $m[1] ) ) . '/day';
+	}
+	return '';
+}
+
+/**
+ * Fair-use speed from free text, only in FUP/throttle/fair-use/reduced/
+ * cap context — a bare line speed ("Unlimited 100 Mbps") is NOT a cap.
+ */
+function cpui_extract_fup_speed( $text ) {
+	$text  = (string) $text;
+	$speed = '(\d+(?:\.\d+)?\s*(?:kbps|mbps))';
+	$ctx   = '(?:fup|fair[-\s]?use|throttl\w*|reduced|cap(?:ped)?|then)';
+	if ( preg_match( '/' . $ctx . '[^0-9]{0,40}' . $speed . '/i', $text, $m ) ) {
+		return preg_replace( '/\s+/', ' ', trim( $m[1] ) );
+	}
+	if ( preg_match( '/' . $speed . '[^a-z0-9]{0,20}' . $ctx . '/i', $text, $m ) ) {
+		return preg_replace( '/\s+/', ' ', trim( $m[1] ) );
+	}
+	return '';
+}
+
+/**
+ * Data allowance label, e.g. "10 GB" / "Unlimited", or '' (unknown).
+ * Daily-allowance / FUP / validity attributes are never consumed as
+ * the data allowance (that mislabelled unlimited plans as fixed).
+ */
+function cpui_plan_data( $product ) {
+	foreach ( cpui_product_attributes( $product ) as $label => $value ) {
+		if ( preg_match( '/daily|fup|fair|throttl|speed|validity|duration/', $label ) ) {
+			continue;
+		}
+		if ( preg_match( '/data|allowance|volume|\bgb\b/', $label ) ) {
+			return $value;
+		}
+	}
+	$name  = $product->get_name();
+	$class = cpui_plan_classify( $name );
+	if ( 'unlimited' === $class ) {
+		return 'Unlimited';
+	}
+	if ( 'fixed' === $class
+		&& preg_match( '/(' . cpui_amount_pattern() . ')(?!\s*(?:\/\s*day|per\s+day|daily))/i', $name, $m ) ) {
+		return preg_replace( '/\s+/', ' ', trim( $m[1] ) );
+	}
+	return '';
 }
 
 /** Validity label, e.g. "30 days", or ''. */
@@ -253,41 +343,48 @@ function cpui_plan_validity( $product ) {
 	return $value;
 }
 
-/** Fair-use (FUP) speed label from attributes, e.g. "512 kbps", or ''. */
+/** Fair-use (FUP) speed label, e.g. "512 kbps", or '' when not stated. */
 function cpui_plan_fup_speed( $product ) {
-	return cpui_plan_fact(
-		$product,
-		array( 'fup', 'fair use', 'fair-use', 'throttle', 'speed cap' ),
-		'/(\d+(?:\.\d+)?\s*(?:kbps|mbps))\b/i'
-	);
+	foreach ( cpui_product_attributes( $product ) as $label => $value ) {
+		if ( preg_match( '/fup|fair[-\s]?use|throttl|speed\s*cap/', $label ) ) {
+			if ( preg_match( '/(\d+(?:\.\d+)?\s*(?:kbps|mbps))/i', $value, $m ) ) {
+				return preg_replace( '/\s+/', ' ', trim( $m[1] ) );
+			}
+			return ''; // Attribute present but no speed stated: honest unknown.
+		}
+	}
+	return cpui_extract_fup_speed( $product->get_name() );
+}
+
+/** Daily allowance label, e.g. "1 GB/day", or '' when not stated. */
+function cpui_plan_daily_allowance( $product ) {
+	foreach ( cpui_product_attributes( $product ) as $label => $value ) {
+		if ( preg_match( '/daily|per\s*day/', $label ) ) {
+			$found = cpui_extract_daily_allowance( $value . ' /day' );
+			return '' !== $found ? $found : trim( $value );
+		}
+	}
+	return cpui_extract_daily_allowance( $product->get_name() );
 }
 
 /**
- * US-002 / US-C02 (ALP-43): honest plan-terms notice for plan cards,
- * shown before checkout. Fixed data says hard stop with no
- * unlimited/FUP/throttle wording; unlimited states its fair-use
- * speed cap (and daily allowance when known) or admits the speed is
- * not stated — never a bare "Unlimited"; unknown terms are labelled
- * unknown rather than invented.
- *
- * @param string $data_label      e.g. "10 GB" / "Unlimited" / ''.
- * @param string $fup_speed_label e.g. "512 kbps" / ''.
- * @param string $daily_allowance e.g. "1 GB/day" / ''.
+ * US-002 / ALP-58: honest plan-terms notice, shown on every purchase
+ * surface before checkout. Fixed = hard stop with no unlimited/FUP
+ * wording; unlimited = daily allowance + fair-use cap, or explicit
+ * "not stated" for whichever fact is missing (never bare "Unlimited",
+ * never an invented daily allowance); unknown = not stated.
  */
 function cpui_plan_terms_notice( $data_label, $fup_speed_label = '', $daily_allowance = '' ) {
-	$data_label      = trim( (string) $data_label );
 	$fup_speed_label = trim( (string) $fup_speed_label );
 	$daily_allowance = trim( (string) $daily_allowance );
-	if ( '' === $data_label ) {
+	$class           = cpui_plan_classify( $data_label );
+	if ( 'unknown' === $class ) {
 		return __( 'Data terms not stated — check plan details before checkout.', 'chilly-premium-ui' );
 	}
-	if ( false === stripos( $data_label, 'unlimited' ) ) {
+	if ( 'fixed' === $class ) {
 		return __( 'Hard stop when the data allowance or validity ends.', 'chilly-premium-ui' );
 	}
-	if ( '' === $fup_speed_label ) {
-		return __( 'Unlimited — fair-use speed not stated in plan details; check before checkout.', 'chilly-premium-ui' );
-	}
-	if ( '' !== $daily_allowance ) {
+	if ( '' !== $fup_speed_label && '' !== $daily_allowance ) {
 		/* translators: 1: daily allowance, 2: fair-use speed cap */
 		return sprintf(
 			__( 'Unlimited with daily allowance %1$s, then fair-use speed cap %2$s for the rest of the day.', 'chilly-premium-ui' ),
@@ -295,11 +392,223 @@ function cpui_plan_terms_notice( $data_label, $fup_speed_label = '', $daily_allo
 			$fup_speed_label
 		);
 	}
-	/* translators: %s: fair-use speed cap */
-	return sprintf(
-		__( 'Unlimited with fair-use speed cap %s after the daily allowance is used.', 'chilly-premium-ui' ),
-		$fup_speed_label
+	if ( '' !== $fup_speed_label ) {
+		/* translators: %s: fair-use speed cap */
+		return sprintf(
+			__( 'Unlimited with fair-use speed cap %s; daily allowance not stated in plan details.', 'chilly-premium-ui' ),
+			$fup_speed_label
+		);
+	}
+	if ( '' !== $daily_allowance ) {
+		/* translators: %s: daily allowance */
+		return sprintf(
+			__( 'Unlimited with daily allowance %s, then fair-use speed not stated in plan details; check before checkout.', 'chilly-premium-ui' ),
+			$daily_allowance
+		);
+	}
+	return __( 'Unlimited — daily allowance and fair-use speed not stated in plan details; check before checkout.', 'chilly-premium-ui' );
+}
+
+/**
+ * Terms bundle for a product: display data label + notice + class.
+ * Attribute data wins; a daily amount stored as "Data" beside an
+ * unlimited name is the daily allowance, not a fixed total.
+ *
+ * @return array{data:string,terms:string,class:string}
+ */
+function cpui_plan_terms_for_product( $product ) {
+	$data  = cpui_plan_data( $product );
+	$daily = cpui_plan_daily_allowance( $product );
+	if ( 'unknown' === cpui_plan_classify( $data )
+		&& 'unlimited' === cpui_plan_classify( $product->get_name() ) ) {
+		if ( '' === $daily ) {
+			$daily = cpui_extract_daily_allowance( $data . ' /day' );
+		}
+		$data = 'Unlimited';
+	}
+	$class = cpui_plan_classify( $data );
+	return array(
+		'data'  => 'unknown' === $class ? '' : $data,
+		'terms' => cpui_plan_terms_notice( $data, cpui_plan_fup_speed( $product ), $daily ),
+		'class' => $class,
 	);
+}
+
+/** Escaped terms element for a product (all purchase surfaces). */
+function cpui_plan_terms_html( $product ) {
+	if ( ! $product || ! method_exists( $product, 'get_name' ) ) {
+		return '';
+	}
+	$bundle = cpui_plan_terms_for_product( $product );
+	return '<p class="cpui-plan-terms" data-cpui-plan-class="' . esc_attr( $bundle['class'] ) . '">'
+		. esc_html( $bundle['terms'] ) . '</p>';
+}
+
+/** Terms summary for every cart item (checkout/cart surfaces). */
+function cpui_cart_terms_html() {
+	if ( ! function_exists( 'WC' ) || ! WC() || ! WC()->cart || WC()->cart->is_empty() ) {
+		return '';
+	}
+	$items = '';
+	foreach ( WC()->cart->get_cart() as $cart_item ) {
+		$product = isset( $cart_item['data'] ) ? $cart_item['data'] : null;
+		if ( $product ) {
+			$items .= '<li><strong>' . esc_html( $product->get_name() ) . '</strong> '
+				. esc_html( cpui_plan_terms_for_product( $product )['terms'] ) . '</li>';
+		}
+	}
+	if ( '' === $items ) {
+		return '';
+	}
+	return '<div class="cpui cpui-checkout-terms"><h3>'
+		. esc_html__( 'Plan data terms', 'chilly-premium-ui' )
+		. '</h3><ul class="cpui-plan-terms-list">' . $items . '</ul></div>';
+}
+
+/*
+ * ALP-58 purchase-surface wiring (plugin hooks only; theme untouched):
+ * destination/shop loop + block add-to-cart cards, single product,
+ * cart item names, classic checkout review, block cart/checkout.
+ * Store API field carries the same terms to block-checkout clients.
+ */
+if ( function_exists( 'add_action' ) && function_exists( 'add_filter' ) ) {
+	add_action(
+		'woocommerce_after_shop_loop_item_title',
+		function () {
+			global $product;
+			echo cpui_plan_terms_html( $product ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
+		},
+		6
+	);
+	add_action(
+		'woocommerce_single_product_summary',
+		function () {
+			global $product;
+			echo cpui_plan_terms_html( $product ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
+		},
+		25
+	);
+	add_filter(
+		'woocommerce_cart_item_name',
+		function ( $name, $cart_item ) {
+			if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+				return $name; // Classic checkout gets the review summary below.
+			}
+			$product = isset( $cart_item['data'] ) ? $cart_item['data'] : null;
+			return $product ? $name . cpui_plan_terms_html( $product ) : $name;
+		},
+		10,
+		2
+	);
+	add_action(
+		'woocommerce_review_order_before_payment',
+		function () {
+			echo cpui_cart_terms_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
+		}
+	);
+	add_filter(
+		'woocommerce_store_api_cart_item_data',
+		function ( $data, $cart_item ) {
+			$product = isset( $cart_item['data'] ) ? $cart_item['data'] : null;
+			if ( $product && is_array( $data ) ) {
+				$bundle                 = cpui_plan_terms_for_product( $product );
+				$data['cpui_plan_terms'] = $bundle['terms'];
+				$data['cpui_plan_class'] = $bundle['class'];
+			}
+			return $data;
+		},
+		10,
+		2
+	);
+	add_filter(
+		'render_block',
+		function ( $content, $block ) {
+			$block_name = isset( $block['blockName'] ) ? $block['blockName'] : '';
+			if ( 'woocommerce/checkout' === $block_name || 'woocommerce/cart' === $block_name ) {
+				return cpui_cart_terms_html() . $content;
+			}
+			if ( 'woocommerce/add-to-cart-button' === $block_name
+				&& function_exists( 'wc_get_product' ) && function_exists( 'get_the_ID' ) ) {
+				$id = 0;
+				if ( ! empty( $block['attrs']['productId'] ) ) {
+					$id = (int) $block['attrs']['productId'];
+				} elseif ( ! empty( $block['context']['postId'] ) ) {
+					$id = (int) $block['context']['postId'];
+				} elseif ( 'product' === get_post_type() ) {
+					$id = (int) get_the_ID();
+				}
+				// Single-product page already shows terms in the summary.
+				if ( $id && ! ( function_exists( 'is_product' ) && is_product() && get_queried_object_id() === $id ) ) {
+					$product = wc_get_product( $id );
+					if ( $product ) {
+						return cpui_plan_terms_html( $product ) . $content;
+					}
+				}
+			}
+			return $content;
+		},
+		10,
+		2
+	);
+	// ALP-58 staging TEST drafts (see cpui_seed_test_plan_drafts).
+	add_action( 'init', 'cpui_seed_test_plan_drafts', 20 );
+}
+
+/**
+ * Seed clearly-marked TEST draft plans so QA can verify unlimited vs
+ * fixed disclosure. Staging host test.blackbyte.net ONLY (siteurl, not
+ * the Host header — live chilly.red can never trigger this), draft +
+ * hidden + no price (not purchasable), idempotent by SKU, once only.
+ */
+function cpui_seed_test_plan_drafts() {
+	if ( ! function_exists( 'wc_get_product_id_by_sku' ) || ! class_exists( 'WC_Product_Simple' ) ) {
+		return;
+	}
+	$host = function_exists( 'wp_parse_url' )
+		? wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST )
+		: '';
+	if ( 'test.blackbyte.net' !== $host || get_option( 'cpui_test_plan_drafts_seeded' ) ) {
+		return;
+	}
+	$defs = array(
+		array(
+			'sku'   => 'cpui-test-unlimited-draft',
+			'name'  => 'TEST DRAFT Unlimited 1 GB/day then 512 kbps — do not buy',
+			'attrs' => array(
+				'Data'            => 'Unlimited',
+				'Daily allowance' => '1 GB/day',
+				'FUP speed'       => '512 kbps',
+			),
+		),
+		array(
+			'sku'   => 'cpui-test-fixed-draft',
+			'name'  => 'TEST DRAFT Fixed 10 GB — do not buy',
+			'attrs' => array( 'Data' => '10 GB' ),
+		),
+	);
+	foreach ( $defs as $def ) {
+		if ( wc_get_product_id_by_sku( $def['sku'] ) ) {
+			continue;
+		}
+		$product = new WC_Product_Simple();
+		$product->set_name( $def['name'] );
+		$product->set_sku( $def['sku'] );
+		$product->set_status( 'draft' );
+		$product->set_catalog_visibility( 'hidden' );
+		$product->set_virtual( true );
+		// Deliberately no price: draft TEST plans are never purchasable.
+		$attributes = array();
+		foreach ( $def['attrs'] as $label => $value ) {
+			$attribute = new WC_Product_Attribute();
+			$attribute->set_name( $label );
+			$attribute->set_options( array( $value ) );
+			$attribute->set_visible( true );
+			$attributes[] = $attribute;
+		}
+		$product->set_attributes( $attributes );
+		$product->save();
+	}
+	update_option( 'cpui_test_plan_drafts_seeded', 1 );
 }
 
 /**
@@ -326,7 +635,8 @@ function cpui_products( $category_slug = '', $limit = 12, $orderby = 'popularity
 
 /** One plan card (used by home, destination_plans, ip_hotspot). */
 function cpui_plan_card( $product ) {
-	$data     = cpui_plan_data( $product );
+	$bundle   = cpui_plan_terms_for_product( $product );
+	$data     = $bundle['data'];
 	$validity = cpui_plan_validity( $product );
 	$cats     = function_exists( 'wc_get_product_category_list' )
 		? wp_strip_all_tags( wc_get_product_category_list( $product->get_id(), ', ' ) )
@@ -344,13 +654,9 @@ function cpui_plan_card( $product ) {
 	$html .= '<li><span>' . esc_html__( 'Validity', 'chilly-premium-ui' ) . '</span><strong>'
 		. esc_html( '' !== $validity ? $validity : __( 'See plan details', 'chilly-premium-ui' ) ) . '</strong></li>';
 	$html .= '</ul>';
-	// US-002: honest unlimited/FUP/hard-stop terms before checkout.
-	$terms = cpui_plan_terms_notice(
-		$data,
-		cpui_plan_fup_speed( $product ),
-		cpui_plan_fact( $product, array( 'daily allowance', 'daily data', 'per day' ) )
-	);
-	$html .= '<p class="cpui-plan-terms">' . esc_html( $terms ) . '</p>';
+	// US-002/ALP-58: honest unlimited/FUP/hard-stop terms before checkout.
+	$html .= '<p class="cpui-plan-terms" data-cpui-plan-class="' . esc_attr( $bundle['class'] ) . '">'
+		. esc_html( $bundle['terms'] ) . '</p>';
 	$html .= '<p class="cpui-plan-price">' . wp_kses_post( $product->get_price_html() ) . '</p>';
 	$html .= '<div class="cpui-plan-actions">';
 	if ( $product->is_purchasable() && $product->is_in_stock() ) {

@@ -44,6 +44,13 @@ check("'fup'" in helpers, "plan card does not look up an FUP attribute")
 for case in ("10 GB", "Unlimited", "512 kbps", "Data terms not stated"):
     check(case in php_unit, f"php unit case {case!r} missing")
 
+# Primary staging surfaces (ALP-58 QA): destination radio cards + Woo loop/single.
+check("cpui_inject_plan_terms" in helpers, "destination-card terms injector missing")
+check("add_filter( 'the_content'" in helpers, "the_content terms filter missing")
+check("woocommerce_after_shop_loop_item_title" in helpers, "Woo loop terms hook missing")
+check("woocommerce_single_product_summary" in helpers, "single-product terms hook missing")
+check("data-plan-type" in helpers, "injector must read data-plan-type")
+
 if fails:
     print("FAIL US-002 honest unlimited:", fails)
     raise SystemExit(1)
