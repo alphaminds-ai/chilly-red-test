@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 import pathlib,sys
 root=pathlib.Path(__file__).resolve().parents[2]
-active="ui-ux-design theme-build plugin-build qa-playwright pentest-security seo-backlinks supplier-api cicd-devsecops tdd-sdd notion-linear mail-role-email payments coordinator product analytics support-chatbot legal-compliance performance-accessibility localization incident-oncall gemini defect-hunter catalog-data wordpress-platform architect scrum-master sdlc-management database-admin backend".split()
-aliases={"user-stories":"product","browser-github":"cicd-devsecops","release-manager":"cicd-devsecops","finance-billing":"payments"}
+active="coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear gemini".split()
+aliases={"user-stories":"product","browser-github":"cicd-devsecops","release-manager":"cicd-devsecops","finance-billing":"payments","tdd-sdd":"sdlc-management","incident-oncall":"cicd-devsecops","mail-role-email":"support-chatbot","seo-backlinks":"growth-localization","localization":"growth-localization","performance-accessibility":"qa-playwright","plugin-build":"backend","analytics":"data-engineering","catalog-data":"data-engineering"}
 reg=(root/"docs/AGENTS-REGISTRY.md").read_text(); co=(root/".github/CODEOWNERS").read_text(); fails=[]
-assert len(active)==29
+assert len(active)==22
 for s in active:
     if s not in reg: fails.append(f"{s} not in registry")
     if not (root/f"agents/{s}.md").exists(): fails.append(f"{s} charter missing")
     if f"# Agent: {s}" not in co: fails.append(f"{s} not in CODEOWNERS")
 for a,t in aliases.items():
     if f"`{a}`->`{t}`" not in reg: fails.append(f"alias {a}->{t} missing")
-    if "SPEC-016" not in (root/f"agents/{a}.md").read_text(): fails.append(f"alias charter {a} not marked")
+    if ("SPEC-016" not in (root/f"agents/{a}.md").read_text() and "SPEC-022" not in (root/f"agents/{a}.md").read_text()): fails.append(f"alias charter {a} not marked")
 for phrase in ["Regular updates","highest-severity","GitHub","Linear","Notion"]:
     if phrase not in reg: fails.append(f"cadence phrase {phrase} missing")
 for phrase in ["architect","SPEC-018","ARCHITECTURE-INTEGRATION"]:
@@ -32,5 +32,9 @@ if not (root/"specs/021-backend-agent.md").exists(): fails.append("SPEC-021 miss
 if not (root/"docs/BACKEND-OPERATING-MODEL.md").exists(): fails.append("backend doc missing")
 charter=(root/"agents/ui-ux-design.md").read_text()
 if "custom.google-stitch" not in charter: fails.append("Stitch access not recorded")
-print("FAIL",fails) if fails else print("agent registry pass: 29 active agents, 4 merged aliases")
+for phrase in ["SPEC-022","Software Factory","22 active","Factory Director","Quality Engineer","data-engineering","growth-localization"]:
+    if phrase not in reg: fails.append(f"factory phrase {phrase} missing registry")
+if not (root/"specs/022-software-factory-reconsolidation.md").exists(): fails.append("SPEC-022 missing")
+if not (root/"docs/SOFTWARE-FACTORY-OPERATING-MODEL.md").exists(): fails.append("factory doc missing")
+print("FAIL",fails) if fails else print("agent registry pass: 22 active agents, 13 merged aliases")
 sys.exit(1 if fails else 0)

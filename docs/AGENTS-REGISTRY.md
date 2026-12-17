@@ -75,3 +75,13 @@ Active 27: previous 25 (SPEC-018) + scrum-master + sdlc-management. See `docs/SC
 ## Database Admin added (SPEC-020, 2026-12-17) — 28 active agents
 | `database-admin` | Database Admin | Schema/migrations/indexes/query performance/integrity, backup-restore verification, retention, DB least-privilege access review | `docs/database* docs/DATABASE-ADMIN* specs/020* tests/database/` | Data-layer design/review/evidence only; wordpress-platform hosting/WP/cron, catalog-data content, architect contracts, lane agents implement |
 Active 28: previous 27 (SPEC-019) + database-admin. See `docs/DATABASE-ADMIN-OPERATING-MODEL.md`.
+
+## Backend added (SPEC-021, 2026-12-17) — 29 active agents
+| `backend` | Backend | Server-side logic: REST/AJAX/MCP handlers, business rules, provisioning orchestration, webhooks/IPN, jobs/queues, caching, idempotency/rate-limit/error controls, backend tests | `docs/backend* docs/BACKEND-OPERATING* specs/021* tests/backend/` + Coordinator-assigned backend files | Backend logic only; plugin-build shell/UI/packaging, database-admin schema, supplier-api contracts, architect integration |
+Active 29: previous 28 (SPEC-020) + backend. See `docs/BACKEND-OPERATING-MODEL.md`.
+
+## Software Factory reconsolidation (SPEC-022, 2026-12-17) — 22 active agents
+29 -> 22 active, 8 stations, stable slugs, factory display names (Factory Director, Factory Tracker, Product Owner, Lifecycle Manager, Solution Architect, Experience Designer, Frontend Engineer, Backend Engineer, Integration Engineer, Data Engineer, DevSecOps/SRE Engineer, Quality Engineer, Security Engineer, Growth & Localization, Customer Operations, Payments & Finance, Independent Reviewer).
+Aliases (13): `user-stories`->`product`, `browser-github`->`cicd-devsecops`, `release-manager`->`cicd-devsecops`, `finance-billing`->`payments`, `tdd-sdd`->`sdlc-management`, `incident-oncall`->`cicd-devsecops`, `mail-role-email`->`support-chatbot`, `seo-backlinks`->`growth-localization`, `localization`->`growth-localization`, `performance-accessibility`->`qa-playwright`, `plugin-build`->`backend`, `analytics`->`data-engineering`, `catalog-data`->`data-engineering`.
+Active 22: coordinator, product, scrum-master, sdlc-management, architect, ui-ux-design, theme-build, backend, supplier-api, data-engineering, database-admin, wordpress-platform, cicd-devsecops, qa-playwright, defect-hunter, pentest-security, growth-localization, support-chatbot, payments, legal-compliance, notion-linear, gemini.
+See specs/022-software-factory-reconsolidation.md + docs/SOFTWARE-FACTORY-OPERATING-MODEL.md. Regular updates GitHub/Linear/Notion/dashboard, highest-severity pickup (SPEC-014).

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- SPEC-022 Software Factory reconsolidation: 29->22 active agents, 8 stations, factory display names, 13 aliases (docs/SOFTWARE-FACTORY-OPERATING-MODEL.md). Live parked, dry-run ON.
+- SPEC-021 backend agent added (29 active): server-side logic/APIs/webhooks/jobs/idempotency controls (docs/BACKEND-OPERATING-MODEL.md). Live parked, dry-run ON.
 - SPEC-020 database-admin agent added (28 active): schema/migrations/indexes/query performance/integrity/backup-restore verification/retention/DB access review (docs/DATABASE-ADMIN-OPERATING-MODEL.md). Live parked, dry-run ON.
 - SPEC-019 scrum-master + sdlc-management agents added (27 active): sprint flow/ceremonies/impediments + SDLC gates G0-G8/traceability/change control (docs/SCRUM-SDLC-OPERATING-MODEL.md). Live parked, dry-run ON.
 - SPEC-018 architect agent added (25 active): integration/plumbing/wiring owner, architecture gate+sign-off, Batch1 story implement/test/integration responsibility matrix (docs/ARCHITECTURE-INTEGRATION.md). Live parked, dry-run ON.

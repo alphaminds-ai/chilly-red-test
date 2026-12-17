@@ -38,3 +38,7 @@ All agents continuously work their lane and update activity in Linear and/or Not
 - [Scrum Master](scrum-master.md) / [SDLC Management](sdlc-management.md) — sprint flow + lifecycle gates/traceability (SPEC-019). 27 active agents.
 
 - [Database Admin](database-admin.md) — schema/migrations/indexes/query/integrity/backup-restore/access review (SPEC-020). 28 active agents.
+
+- [Backend](backend.md) — server-side logic/APIs/webhooks/jobs/idempotency controls (SPEC-021). 29 active agents.
+
+- Software Factory (SPEC-022): 22 active agents, 8 stations; data-engineering + growth-localization added, 9 merges. See docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

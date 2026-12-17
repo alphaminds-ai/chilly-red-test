@@ -100,3 +100,33 @@
 /specs/020* @sohail-adnan
 # Agent: database-admin
 /tests/database/ @sohail-adnan
+
+# Agent: backend
+/docs/backend* @sohail-adnan
+# Agent: backend
+/docs/BACKEND-OPERATING* @sohail-adnan
+# Agent: backend
+/specs/021* @sohail-adnan
+# Agent: backend
+/tests/backend/ @sohail-adnan
+
+# Agent: data-engineering
+/docs/analytics* @sohail-adnan
+# Agent: data-engineering
+/docs/catalog* @sohail-adnan
+# Agent: data-engineering
+/tests/catalog/ @sohail-adnan
+# Agent: growth-localization
+/docs/seo* @sohail-adnan
+# Agent: growth-localization
+/docs/localization* @sohail-adnan
+# Agent: backend
+/wp-content/plugins/ @sohail-adnan
+# Agent: sdlc-management
+/specs/ @sohail-adnan
+# Agent: qa-playwright
+/docs/performance* @sohail-adnan
+# Agent: support-chatbot
+/docs/mail* @sohail-adnan
+# Agent: cicd-devsecops
+/docs/incident* @sohail-adnan

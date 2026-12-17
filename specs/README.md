@@ -28,3 +28,5 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 - `specs/019-scrum-sdlc-management.md` — scrum-master + sdlc-management agents, flow vs lifecycle gates
 
 - `specs/020-database-admin.md` — database-admin agent, data-layer ownership/controls
+
+- `specs/021-backend-agent.md` — backend agent, server-side ownership/controls
