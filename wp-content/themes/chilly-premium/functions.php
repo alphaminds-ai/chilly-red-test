@@ -321,11 +321,20 @@ add_action( 'template_redirect', function () {
 			'',
 			$html
 		);
+		// Bounded replace: unbounded [^>]* callback over 454KB staging
+		// HTML hit PCRE backtrack and silently left select visible.
+		$html = str_replace(
+			'style="display:inline-block!important" class="chilly-currency-select"',
+			'style="display:none!important" aria-hidden="true" tabindex="-1" hidden class="chilly-currency-select"',
+			$html
+		);
 		$html = preg_replace_callback(
-			'#<select\b[^>]*\bclass=["\'][^"\']*(?:chilly-currency-select|chilly-language-select)[^"\']*["\'][^>]*>#i',
+			'#<select\b[^>]{0,200}\bclass=["\'][^"\']*(?:chilly-currency-select|chilly-language-select)[^"\']*["\'][^>]{0,300}>#i',
 			static function ( $m ) {
+				if ( false !== strpos( $m[0], 'display:none!important' ) ) {
+					return $m[0];
+				}
 				$tag = preg_replace( '/\sstyle=["\'][^"\']*["\']/i', '', $m[0] );
-				$tag = preg_replace( '/\s(?:aria-hidden|tabindex|hidden)(?:=["\'][^"\']*["\'])?/i', '', $tag );
 				return preg_replace( '/>$/', ' style="display:none!important" aria-hidden="true" tabindex="-1" hidden>', $tag );
 			},
 			$html
