@@ -84,7 +84,7 @@ $chilly_nav       = array(
 	</div>
 
 	<?php // ALP-69: drawer CSS scoped here until main.css lanes clear; class renamed so legacy staging JS removing .chilly-mobile-menu cannot delete the configured More drawer. ?>
-	<style>.chilly-more-drawer{border-top:1px solid var(--border);background:var(--surface);padding:8px var(--gutter) 16px;max-height:calc(100dvh - var(--header-h));overflow-y:auto}.chilly-more-drawer__list{list-style:none;margin:0;padding:0}.chilly-more-drawer__list a{display:flex;align-items:center;min-height:52px;padding:10px 6px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--border)}.chilly-more-drawer__list a:hover{text-decoration:none;color:var(--chilly-red)}.chilly-more-drawer__list a[aria-current="page"]{color:var(--chilly-red)}.chilly-more-drawer__list--secondary a{font-weight:500;color:var(--muted)}</style>
+	<style>.chilly-more-drawer{transform:none!important;position:relative;z-index:220;border-top:1px solid var(--border);background:var(--surface);padding:8px var(--gutter) 16px;max-height:calc(100dvh - var(--header-h));overflow-y:auto}.chilly-more-drawer__list{list-style:none;margin:0;padding:0}.chilly-more-drawer__list a{display:flex;align-items:center;min-height:52px;padding:10px 6px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--border)}.chilly-more-drawer__list a:hover{text-decoration:none;color:var(--chilly-red)}.chilly-more-drawer__list a[aria-current="page"]{color:var(--chilly-red)}.chilly-more-drawer__list--secondary a{font-weight:500;color:var(--muted)}</style>
 	<div class="chilly-more-drawer" id="chilly-more-drawer" data-chilly-mobile-menu hidden>
 		<nav aria-label="<?php esc_attr_e( 'Mobile', 'chilly-premium' ); ?>">
 			<?php
@@ -104,7 +104,7 @@ $chilly_nav       = array(
 				echo '</ul>';
 			}
 			?>
-			<ul class="chilly-more-drawer__list chilly-more-drawer__list chilly-more-drawer__list--secondary">
+			<ul class="chilly-more-drawer__list chilly-more-drawer__list--secondary">
 				<li><a href="<?php echo esc_url( $chilly_acct_url ); ?>"<?php echo $chilly_is_active( $chilly_acct_url ) ? ' aria-current="page"' : ''; ?>><?php echo $chilly_logged_in ? esc_html__( 'My account', 'chilly-premium' ) : esc_html__( 'Log in / Register', 'chilly-premium' ); ?></a></li>
 				<li><a href="<?php echo esc_url( $chilly_cart_url ); ?>"<?php echo $chilly_is_active( $chilly_cart_url ) ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Cart', 'chilly-premium' ); ?></a></li>
 			</ul>

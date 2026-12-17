@@ -320,9 +320,32 @@
 		}
 		syncSelected();
 	});
+	// ALP-59 reopen: capture-phase select so centre tap on STRONG title
+	// or Plan-details link selects on every destination (legacy handlers
+	// stopped bubble/native label select on US/Japan). Qty/days inputs
+	// keep their behaviour; link tap selects instead of navigating away
+	// mid-buy-journey (<3 taps, checkout never empty).
+	document.addEventListener('click', function (event) {
+		var card = event.target.closest ? event.target.closest('.chilly-plan-card') : null;
+		if (!card) return;
+		if (event.target.closest('input[type="number"],.chilly-days-input')) return;
+		var radio = card.querySelector('input[name="chilly-plan"]');
+		if (radio && !radio.checked) {
+			radio.checked = true;
+			radio.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+		if (event.target.closest('a')) { event.preventDefault(); event.stopPropagation(); }
+		syncSelected();
+	}, true);
 	document.addEventListener('change', function (event) {
 		if (event.target && event.target.name === 'chilly-plan') syncSelected();
 	});
+	// Preselect first plan: checkout never empty, 1-tap buy; selected
+	// state is visible (radio + data-selected) so choice stays explicit.
+	if (!document.querySelector('input[name="chilly-plan"]:checked')) {
+		var first = document.querySelector('.chilly-plan-card input[name="chilly-plan"]');
+		if (first) first.checked = true;
+	}
 	syncSelected();
 
 	var checkoutBtn = document.getElementById('chilly-checkout');
