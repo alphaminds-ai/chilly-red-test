@@ -177,6 +177,10 @@ body.woocommerce-checkout .chilly-bottom-nav{display:none}
 .chilly-plan-card,.chilly-post-card{display:flex;flex-direction:column;gap:8px;height:100%;min-width:0;
  padding:20px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-sm)}
 .chilly-plan-card:hover,.chilly-post-card:hover{border-color:var(--muted)}
+/* ALP-50: legacy share panel hidden until share tap adds .open;
+   visible panel inflated card ~669px, centre tap hit Plan details. */
+.cas-plan-panel{display:none}
+.cas-plan-panel.open{display:block}
 .chilly-plan-card__img img,.chilly-post-card__img img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:14px}
 .chilly-plan-card__title{font-size:1.05rem;margin:0}
 .chilly-plan-card__title a{color:var(--ink)}
