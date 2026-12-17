@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- SPEC-014 continuous QA + all-agent activity tracker: QA all-aspects matrix (manual dark/light gap fix), all 25 agents update Linear/Notion/dashboard, tracker 30m/coordinator 2h (test only, live parked, dry-run ON).
 - SPEC-012 dark/light fix (qa-playwright/ui-ux-design, Playwright MCP access recorded charters+registry): plugin CSS no longer follows OS prefers-color-scheme (mixed fragments), dark tokens aligned navy, theme/plugin sync legacy data-chilly-theme attr (staging body stayed light in dark), QA gate sets chilly-theme pref + asserts data-theme/dark bg. Staging only, live parked, dry-run ON.
 - ALP-5/ALP-6 SPEC-009 guards (plugin-build/theme-build/ui-ux-design): checkout empty-AJAX never wipes server summary (incl. wiped-box snapshot regression), My eSIMs/reseller/affiliate soft-404 root-endpoint guard, search query preserved to /destinations/?cpui_q=, duplicate-login + cart-header + flag-404 guards; chilly-premium-ui 1.1.4. Staging only, live parked, dry-run ON.
 - Semgrep SAST triage (cicd-devsecops/pentest): 4 echoed-request findings in shortcodes.php confirmed WordPress-escaping false positives, targeted justified nosemgrep per line (comment-only), SEC-02 compensating control + SEC-09 test, docs/SEMGREP-TRIAGE-2026-12-17.md; browser to sync security.yml removing the blanket --exclude-rule and restoring p/owasp-top-ten+p/secrets (MCP 403 workflows). Local Semgrep 0 findings full config; Actions green pending browser verification. Staging only, live parked, dry-run ON.

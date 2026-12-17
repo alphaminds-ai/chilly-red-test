@@ -27,3 +27,6 @@ Registry: `docs/AGENTS-REGISTRY.md`. One charter per agent in this folder. Singl
 - [Localization](localization.md) — i18n/l10n, RTL, locale routing, translation quality, currency/language UX
 - [Incident/Oncall](incident-oncall.md) — Incident response, alerts, status comms, postmortems, oncall runbooks
 - [Gemini](gemini.md) — Independent second-opinion review, UI/UX/plugin/API gap analysis (advisory)
+
+## Continuous work + activity updates (SPEC-014, Sohail 2026-12-17)
+All agents continuously work their lane and update activity in Linear and/or Notion + dashboard at start/stage/blocker/done (evidence links, progress, blocker, next step). QA continuously tests all aspects incl. manual dark/light. Tracker checks 30m, Coordinator reassigns idle/blocked 2h. No silent work/idle, no Done without QA evidence.

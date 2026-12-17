@@ -7,3 +7,5 @@
 - **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
+
+- **Tracker 24/7 (SPEC-014):** check every 30m all 25 agents updated Linear/Notion/dashboard activity/progress/blocker/next; chase stale/idle, dedupe bugs, daily digest; escalate blocked >2h to Coordinator.

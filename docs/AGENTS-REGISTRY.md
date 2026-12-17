@@ -48,3 +48,6 @@ Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, 
 Coordinator assigns → owning agent spec/test → build → QA/Security validate (read-only findings) → owning agent fixes → CI green → staging deploy (CI/CD agent) → Notion/Linear sync (Notion/Linear agent) → Sohail approval for live/paid/outward.
 
 Individual charters: `agents/<slug>.md`. Spec: `specs/007-agent-registry.md`. Validator: `tests/agents/test_agent_registry.py`.
+
+## Continuous work + activity updates (SPEC-014, Sohail 2026-12-17)
+All agents continuously work their lane and update activity in Linear and/or Notion + dashboard at start/stage/blocker/done (evidence links, progress, blocker, next step). QA continuously tests all aspects incl. manual dark/light. Tracker checks 30m, Coordinator reassigns idle/blocked 2h. No silent work/idle, no Done without QA evidence.

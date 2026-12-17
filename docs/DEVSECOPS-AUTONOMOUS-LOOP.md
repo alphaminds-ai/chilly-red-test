@@ -21,3 +21,5 @@ Every 30m: status + notion-linear tracker (existing crons). Every 2h: coordinato
 5 OSS Semgrep/Trivy/Gitleaks/ZAP used in GitHub Actions.
 ## Safety
 Live parked (no live job), dry-run ON, staging only, secrets in CI variables only never echo, FTPS only, no spend/outward/destructive without Sohail, stop conditions above.
+## Continuous QA + activity (SPEC-014)
+QA continuously tests all aspects; all agents update Linear/Notion/dashboard at every stage; tracker 30m chase stale, coordinator 2h reassign idle/blocked, daily full QA+digest.

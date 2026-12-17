@@ -7,3 +7,5 @@
 - **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
+
+- **Continuous loop (SPEC-014):** 2h loop reassign idle/blocked agents, ensure QA matrix + all-agent activity updates in Linear/Notion/dashboard, merge only green+QA evidence.

@@ -8,3 +8,5 @@
 - **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
+
+- **Continuous QA (SPEC-014, Sohail 2026-12-17):** continuously test ALL aspects (manual dark/light toggle+contrast+screenshot diff, responsive, functional, API, data, security, perf/a11y, SEO/i18n/mail/payments dry-run) per PR/deploy, 2h rotating slice, daily full, weekly DAST. File deduped Linear bugs same cycle, update Linear/Notion/dashboard activity+evidence, retest fixes before Done.
