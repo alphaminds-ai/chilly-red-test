@@ -1,0 +1,28 @@
+<!-- wp:template-part {"slug":"header","tagName":"div"} /-->
+<!-- wp:group {"tagName":"main","className":"chilly-main chilly-main--product","layout":{"type":"constrained"}} -->
+<main class="wp-block-group chilly-main chilly-main--product">
+<!-- wp:woocommerce/breadcrumb /-->
+<!-- wp:columns {"className":"chilly-product-layout"} --><div class="wp-block-columns chilly-product-layout">
+<!-- wp:column {"width":"55%","className":"chilly-product-media"} --><div class="wp-block-column chilly-product-media" style="flex-basis:55%">
+<!-- wp:woocommerce/product-image-gallery /-->
+</div><!-- /wp:column -->
+<!-- wp:column {"width":"45%","className":"chilly-purchase-panel"} --><div class="wp-block-column chilly-purchase-panel" style="flex-basis:45%">
+<!-- wp:post-title {"level":1,"className":"chilly-product-title"} /-->
+<!-- wp:woocommerce/product-rating /-->
+<!-- wp:woocommerce/product-price {"className":"chilly-product-price"} /-->
+<!-- wp:post-excerpt /-->
+<!-- wp:shortcode -->
+[chilly_premium_product_purchase]
+<!-- /wp:shortcode -->
+<!-- wp:woocommerce/add-to-cart-form /-->
+<!-- wp:woocommerce/product-meta /-->
+<!-- wp:shortcode -->
+[chilly_premium_trust_badges]
+<!-- /wp:shortcode -->
+</div><!-- /wp:column -->
+</div><!-- /wp:columns -->
+<!-- wp:woocommerce/product-details /-->
+<!-- wp:woocommerce/related-products {"heading":"Related plans"} /-->
+</main>
+<!-- /wp:group -->
+<!-- wp:template-part {"slug":"footer","tagName":"div"} /-->

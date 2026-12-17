@@ -1,0 +1,382 @@
+<?php
+/**
+ * Chilly Premium UI — data helpers.
+ *
+ * Everything here reads native WordPress/WooCommerce data only
+ * (product_cat terms, published products, product attributes).
+ * No supplier calls, no orders, no external requests.
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** Is WooCommerce available? Shortcodes degrade gracefully without it. */
+function cpui_has_woo() {
+	return function_exists( 'wc_get_product' ) && taxonomy_exists( 'product_cat' );
+}
+
+/** Small dry-run banner used wherever a screen could imply live action. */
+function cpui_dry_run_banner( $extra = '' ) {
+	$msg = __( 'Dry-run preview — no live orders, provisioning or supplier calls are made from this screen.', 'chilly-premium-ui' );
+	if ( '' !== $extra ) {
+		$msg .= ' ' . $extra;
+	}
+	return '<div class="cpui-banner cpui-banner-dryrun" role="note"><span class="cpui-badge cpui-badge-dryrun">'
+		. esc_html__( 'Dry-run', 'chilly-premium-ui' ) . '</span> ' . esc_html( $msg ) . '</div>';
+}
+
+/** DEMO badge. Demo figures must never appear without this label. */
+function cpui_demo_badge() {
+	return '<span class="cpui-badge cpui-badge-demo">' . esc_html__( 'DEMO', 'chilly-premium-ui' ) . '</span>';
+}
+
+/** Notice box (login required, capability missing, empty state, ...). */
+function cpui_notice( $message, $link_url = '', $link_label = '' ) {
+	$html = '<div class="cpui-notice" role="note"><p>' . esc_html( $message ) . '</p>';
+	if ( '' !== $link_url && '' !== $link_label ) {
+		$html .= '<p><a class="cpui-btn cpui-btn-primary" href="' . esc_url( $link_url ) . '">'
+			. esc_html( $link_label ) . '</a></p>';
+	}
+	return $html . '</div>';
+}
+
+/** WooCommerce My Account URL with a sane fallback. */
+function cpui_my_account_url() {
+	if ( function_exists( 'wc_get_page_permalink' ) ) {
+		$url = wc_get_page_permalink( 'myaccount' );
+		if ( $url ) {
+			return $url;
+		}
+	}
+	return home_url( '/my-account/' );
+}
+
+/**
+ * Theme asset URL if the file exists in the active (child or parent)
+ * theme, else ''. Used for the hero image, logo and flag SVGs so the
+ * plugin works with or without the Chilly Premium theme assets.
+ *
+ * @param string $relative e.g. 'assets/img/chilly-hero-desktop.webp'
+ */
+function cpui_theme_asset_url( $relative ) {
+	$relative = ltrim( $relative, '/' );
+	foreach ( array( get_stylesheet_directory(), get_template_directory() ) as $dir ) {
+		if ( $dir && file_exists( $dir . '/' . $relative ) ) {
+			$base = ( $dir === get_stylesheet_directory() )
+				? get_stylesheet_directory_uri()
+				: get_template_directory_uri();
+			return $base . '/' . $relative;
+		}
+	}
+	return '';
+}
+
+/**
+ * Destination categories (product_cat) with published products.
+ *
+ * @param int $limit 0 = all.
+ * @return WP_Term[]
+ */
+function cpui_destination_categories( $limit = 0 ) {
+	if ( ! cpui_has_woo() ) {
+		return array();
+	}
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'product_cat',
+			'hide_empty' => true,
+			'orderby'    => 'count',
+			'order'      => 'DESC',
+			'number'     => $limit > 0 ? $limit : 0,
+		)
+	);
+	return is_wp_error( $terms ) ? array() : $terms;
+}
+
+/**
+ * Minimum published-product price per product_cat term, in one query
+ * (the catalogue has thousands of products; per-category queries
+ * would be far too slow). Native posts/postmeta/term tables only.
+ *
+ * @return array<int,float> term_id => min price
+ */
+function cpui_category_from_prices() {
+	static $cache = null;
+	if ( null !== $cache ) {
+		return $cache;
+	}
+	$cache = array();
+	if ( ! cpui_has_woo() ) {
+		return $cache;
+	}
+	global $wpdb;
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- single read-only aggregate over native tables.
+	$rows = $wpdb->get_results(
+		"SELECT tt.term_id AS term_id, MIN(CAST(pm.meta_value AS DECIMAL(12,2))) AS min_price
+		 FROM {$wpdb->term_taxonomy} tt
+		 INNER JOIN {$wpdb->term_relationships} tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
+		 INNER JOIN {$wpdb->posts} p ON p.ID = tr.object_id
+		 INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID AND pm.meta_key = '_price'
+		 WHERE tt.taxonomy = 'product_cat'
+		   AND p.post_type = 'product'
+		   AND p.post_status = 'publish'
+		   AND pm.meta_value <> ''
+		 GROUP BY tt.term_id"
+	);
+	// phpcs:enable
+	if ( is_array( $rows ) ) {
+		foreach ( $rows as $row ) {
+			$cache[ (int) $row->term_id ] = (float) $row->min_price;
+		}
+	}
+	return $cache;
+}
+
+/** "from $x.xx" label for a category, or '' when no price is known. */
+function cpui_from_price_label( $term_id, $from_prices = null ) {
+	if ( null === $from_prices ) {
+		$from_prices = cpui_category_from_prices();
+	}
+	if ( ! isset( $from_prices[ (int) $term_id ] ) || $from_prices[ (int) $term_id ] <= 0 ) {
+		return '';
+	}
+	$price = function_exists( 'wc_price' )
+		? wp_strip_all_tags( wc_price( $from_prices[ (int) $term_id ] ) )
+		: number_format_i18n( $from_prices[ (int) $term_id ], 2 );
+	/* translators: %s: formatted minimum price */
+	return sprintf( __( 'from %s', 'chilly-premium-ui' ), $price );
+}
+
+/** Flag SVG from theme assets when the slug is a 2-letter code, else ''. */
+function cpui_flag_url( $term ) {
+	$slug = is_object( $term ) ? $term->slug : (string) $term;
+	if ( preg_match( '/^[a-z]{2}$/', $slug ) ) {
+		return cpui_theme_asset_url( 'assets/flags/' . $slug . '.svg' );
+	}
+	return '';
+}
+
+/**
+ * Product attribute map: lower-cased attribute label => value string.
+ * Works for global (pa_*) and custom attributes alike.
+ *
+ * @param WC_Product $product
+ * @return array<string,string>
+ */
+function cpui_product_attributes( $product ) {
+	$map = array();
+	if ( ! $product || ! method_exists( $product, 'get_attributes' ) ) {
+		return $map;
+	}
+	foreach ( $product->get_attributes() as $attribute ) {
+		$name = '';
+		if ( is_object( $attribute ) && method_exists( $attribute, 'get_name' ) ) {
+			$name = $attribute->get_name();
+			if ( 0 === strpos( $name, 'pa_' ) && function_exists( 'wc_attribute_label' ) ) {
+				$name = wc_attribute_label( $name );
+			}
+		}
+		if ( '' === $name ) {
+			continue;
+		}
+		$value = '';
+		if ( function_exists( 'wc_get_product_terms' ) && is_object( $attribute )
+			&& method_exists( $attribute, 'is_taxonomy' ) && $attribute->is_taxonomy() ) {
+			$terms = wc_get_product_terms(
+				$product->get_id(),
+				$attribute->get_name(),
+				array( 'fields' => 'names' )
+			);
+			$value = is_array( $terms ) ? implode( ', ', $terms ) : '';
+		} elseif ( is_object( $attribute ) && method_exists( $attribute, 'get_options' ) ) {
+			$options = $attribute->get_options();
+			$value   = is_array( $options ) ? implode( ', ', array_map( 'strval', $options ) ) : '';
+		}
+		if ( '' !== trim( $value ) ) {
+			$map[ strtolower( $name ) ] = trim( $value );
+		}
+	}
+	return $map;
+}
+
+/**
+ * Find a plan fact (data / validity / hotspot / ip / network) from
+ * product attributes first, then a conservative name pattern.
+ * Returns '' when unknown — callers must say so honestly rather
+ * than inventing a value.
+ *
+ * @param WC_Product $product
+ * @param string[]   $keys    Attribute-label substrings to look for.
+ * @param string     $pattern Optional regex fallback on the product name.
+ */
+function cpui_plan_fact( $product, $keys, $pattern = '' ) {
+	$attrs = cpui_product_attributes( $product );
+	foreach ( $attrs as $label => $value ) {
+		foreach ( $keys as $key ) {
+			// Short keys (ip, gb) must match as whole words so e.g.
+			// "description" or "shipping" never counts as an IP fact.
+			$hit = strlen( $key ) <= 2
+				? (bool) preg_match( '/\b' . preg_quote( $key, '/' ) . '\b/', $label )
+				: false !== strpos( $label, $key );
+			if ( $hit ) {
+				return $value;
+			}
+		}
+	}
+	if ( '' !== $pattern && preg_match( $pattern, $product->get_name(), $m ) ) {
+		return trim( $m[0] );
+	}
+	return '';
+}
+
+/** Data allowance label, e.g. "10 GB" / "Unlimited", or ''. */
+function cpui_plan_data( $product ) {
+	return cpui_plan_fact(
+		$product,
+		array( 'data', 'allowance', 'gb', 'volume' ),
+		'/(\d+(?:\.\d+)?\s*(?:GB|MB|TB)|Unlimited)/i'
+	);
+}
+
+/** Validity label, e.g. "30 days", or ''. */
+function cpui_plan_validity( $product ) {
+	$value = cpui_plan_fact(
+		$product,
+		array( 'validity', 'duration', 'days', 'period' ),
+		'/(\d+)\s*(?:days?|d)\b/i'
+	);
+	if ( '' !== $value && preg_match( '/^\d+$/', $value ) ) {
+		/* translators: %s: number of days */
+		$value = sprintf( __( '%s days', 'chilly-premium-ui' ), $value );
+	}
+	return $value;
+}
+
+/**
+ * Published products, optionally within a category slug.
+ *
+ * @return WC_Product[]
+ */
+function cpui_products( $category_slug = '', $limit = 12, $orderby = 'popularity' ) {
+	if ( ! cpui_has_woo() ) {
+		return array();
+	}
+	$args = array(
+		'status'  => 'publish',
+		'limit'   => $limit,
+		'orderby' => $orderby,
+		'order'   => 'DESC',
+	);
+	if ( '' !== $category_slug ) {
+		$args['category'] = array( $category_slug );
+	}
+	$products = function_exists( 'wc_get_products' ) ? wc_get_products( $args ) : array();
+	return is_array( $products ) ? $products : array();
+}
+
+/** One plan card (used by home, destination_plans, ip_hotspot). */
+function cpui_plan_card( $product ) {
+	$data     = cpui_plan_data( $product );
+	$validity = cpui_plan_validity( $product );
+	$cats     = function_exists( 'wc_get_product_category_list' )
+		? wp_strip_all_tags( wc_get_product_category_list( $product->get_id(), ', ' ) )
+		: '';
+
+	$html  = '<article class="cpui-card cpui-plan-card">';
+	$html .= '<h3 class="cpui-plan-name"><a href="' . esc_url( $product->get_permalink() ) . '">'
+		. esc_html( $product->get_name() ) . '</a></h3>';
+	if ( '' !== $cats ) {
+		$html .= '<p class="cpui-plan-cat">' . esc_html( $cats ) . '</p>';
+	}
+	$html .= '<ul class="cpui-plan-facts">';
+	$html .= '<li><span>' . esc_html__( 'Data', 'chilly-premium-ui' ) . '</span><strong>'
+		. esc_html( '' !== $data ? $data : __( 'See plan details', 'chilly-premium-ui' ) ) . '</strong></li>';
+	$html .= '<li><span>' . esc_html__( 'Validity', 'chilly-premium-ui' ) . '</span><strong>'
+		. esc_html( '' !== $validity ? $validity : __( 'See plan details', 'chilly-premium-ui' ) ) . '</strong></li>';
+	$html .= '</ul>';
+	$html .= '<p class="cpui-plan-price">' . wp_kses_post( $product->get_price_html() ) . '</p>';
+	$html .= '<div class="cpui-plan-actions">';
+	if ( $product->is_purchasable() && $product->is_in_stock() ) {
+		// Plain WooCommerce add-to-cart link only — no order is placed here.
+		$html .= '<a class="cpui-btn cpui-btn-primary" href="' . esc_url( $product->add_to_cart_url() ) . '">'
+			. esc_html__( 'Add to cart', 'chilly-premium-ui' ) . '</a>';
+	}
+	$html .= '<a class="cpui-btn cpui-btn-ghost" href="' . esc_url( $product->get_permalink() ) . '">'
+		. esc_html__( 'View plan', 'chilly-premium-ui' ) . '</a>';
+	$html .= '</div></article>';
+	return $html;
+}
+
+/** One destination card (category name, plan count, from-price). */
+function cpui_destination_card( $term, $from_prices = null ) {
+	$flag       = cpui_flag_url( $term );
+	$from_price = cpui_from_price_label( $term->term_id, $from_prices );
+	$link       = get_term_link( $term );
+	$link       = is_wp_error( $link ) ? home_url( '/destinations/' ) : $link;
+
+	$html  = '<article class="cpui-card cpui-dest-card" data-cpui-name="' . esc_attr( strtolower( $term->name ) ) . '">';
+	$html .= '<a class="cpui-dest-link" href="' . esc_url( $link ) . '">';
+	if ( '' !== $flag ) {
+		$html .= '<img class="cpui-dest-flag" src="' . esc_url( $flag ) . '" alt="" width="40" height="30" loading="lazy" />';
+	} else {
+		$html .= '<span class="cpui-dest-initial" aria-hidden="true">'
+			. esc_html( strtoupper( function_exists( 'mb_substr' ) ? mb_substr( $term->name, 0, 1 ) : substr( $term->name, 0, 1 ) ) ) . '</span>';
+	}
+	$html .= '<span class="cpui-dest-name">' . esc_html( $term->name ) . '</span>';
+	$html .= '<span class="cpui-dest-meta">';
+	/* translators: %d: number of plans */
+	$html .= esc_html( sprintf( _n( '%d plan', '%d plans', (int) $term->count, 'chilly-premium-ui' ), (int) $term->count ) );
+	if ( '' !== $from_price ) {
+		$html .= ' · ' . esc_html( $from_price );
+	}
+	$html .= '</span></a></article>';
+	return $html;
+}
+
+/** Does the current user hold a role containing $needle (or manage_options)? */
+function cpui_user_has_role_like( $needle ) {
+	if ( ! is_user_logged_in() ) {
+		return false;
+	}
+	if ( current_user_can( 'manage_options' ) ) {
+		return true;
+	}
+	$user = wp_get_current_user();
+	foreach ( (array) $user->roles as $role ) {
+		if ( false !== stripos( $role, $needle ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * DEMO KPI card. $value/$delta are illustrative only and the card is
+ * always labelled DEMO.
+ */
+function cpui_kpi_card( $label, $value, $delta = '' ) {
+	$html  = '<div class="cpui-card cpui-kpi"><div class="cpui-kpi-top"><span class="cpui-kpi-label">'
+		. esc_html( $label ) . '</span>' . cpui_demo_badge() . '</div>';
+	$html .= '<div class="cpui-kpi-value">' . esc_html( $value ) . '</div>';
+	if ( '' !== $delta ) {
+		$html .= '<div class="cpui-kpi-delta">' . esc_html( $delta ) . '</div>';
+	}
+	return $html . '</div>';
+}
+
+/**
+ * DEMO CSS bar chart. $rows: label => 0-100 percent.
+ * Always labelled DEMO; values are illustrative, never live data.
+ */
+function cpui_bar_chart( $title, $rows ) {
+	$html  = '<div class="cpui-card cpui-chart"><div class="cpui-kpi-top"><h3>' . esc_html( $title )
+		. '</h3>' . cpui_demo_badge() . '</div>';
+	foreach ( $rows as $label => $pct ) {
+		$pct   = max( 0, min( 100, (int) $pct ) );
+		$html .= '<div class="cpui-bar-row"><span class="cpui-bar-label">' . esc_html( $label ) . '</span>'
+			. '<span class="cpui-bar-track"><span class="cpui-bar-fill" style="width:' . $pct . '%"></span></span>'
+			. '<span class="cpui-bar-value">' . $pct . '%</span></div>';
+	}
+	return $html . '</div>';
+}

@@ -1,0 +1,296 @@
+<?php
+/**
+ * Chilly Premium — block theme bootstrap.
+ *
+ * Scope: presentation only. Catalogue, pricing, provisioning, currency,
+ * dashboards and supplier logic live in WooCommerce + the Chilly Premium UI
+ * companion plugin (exposed to templates as [chilly_premium_*] shortcodes).
+ * Every companion touch-point here is guarded so the theme renders cleanly
+ * with the companion inactive.
+ *
+ * @package Chilly_Premium
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'CHILLY_PREMIUM_VERSION', '1.0.0' );
+
+/* ---------------------------------------------------------------- setup */
+
+add_action( 'after_setup_theme', 'chilly_premium_setup' );
+function chilly_premium_setup() {
+	load_theme_textdomain( 'chilly-premium', get_template_directory() . '/languages' );
+
+	add_theme_support( 'title-tag' );
+	add_theme_support( 'post-thumbnails' );
+	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
+	add_theme_support( 'custom-logo', array( 'height' => 44, 'width' => 196, 'flex-height' => true, 'flex-width' => true ) );
+	add_theme_support( 'wp-block-styles' );
+	add_theme_support( 'responsive-embeds' );
+	add_theme_support( 'align-wide' );
+	add_theme_support( 'editor-styles' );
+	add_editor_style( 'assets/css/main.css' );
+
+	// WooCommerce (block checkout/cart templates ship in /templates).
+	add_theme_support( 'woocommerce', array(
+		'thumbnail_image_width' => 600,
+		'single_image_width'    => 900,
+		'product_grid'          => array(
+			'default_rows'    => 4,
+			'min_rows'        => 1,
+			'default_columns' => 4,
+			'min_columns'     => 2,
+			'max_columns'     => 4,
+		),
+	) );
+	add_theme_support( 'wc-product-gallery-zoom' );
+	add_theme_support( 'wc-product-gallery-lightbox' );
+	add_theme_support( 'wc-product-gallery-slider' );
+
+	register_nav_menus( array(
+		'primary' => __( 'Primary (header)', 'chilly-premium' ),
+		'footer'  => __( 'Footer', 'chilly-premium' ),
+		'mobile'  => __( 'Mobile drawer', 'chilly-premium' ),
+	) );
+
+	register_block_pattern_category( 'chilly-premium', array(
+		'label' => __( 'Chilly Premium', 'chilly-premium' ),
+	) );
+}
+
+/* ------------------------------------------------- dark mode (pre-paint) */
+
+/**
+ * Light is the default. A stored preference is applied before first paint
+ * to avoid a flash; main.js owns the toggle + persistence afterwards.
+ */
+add_action( 'wp_head', 'chilly_premium_theme_bootstrap', 0 );
+function chilly_premium_theme_bootstrap() {
+	?>
+	<script id="chilly-premium-theme-bootstrap">
+	(function(){try{var t=window.localStorage.getItem('chilly-theme');
+	document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');}
+	catch(e){document.documentElement.setAttribute('data-theme','light');}})();
+	</script>
+	<meta name="theme-color" content="#FBFCFE" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#071426" media="(prefers-color-scheme: dark)">
+	<?php
+}
+
+/* ---------------------------------------------------------------- assets */
+
+add_action( 'wp_enqueue_scripts', 'chilly_premium_assets' );
+function chilly_premium_assets() {
+	$dir = get_template_directory();
+	$uri = get_template_directory_uri();
+	$ver = static function ( $rel ) use ( $dir ) {
+		$path = $dir . '/' . $rel;
+		return file_exists( $path ) ? (string) filemtime( $path ) : CHILLY_PREMIUM_VERSION;
+	};
+
+	wp_enqueue_style( 'chilly-premium-main', $uri . '/assets/css/main.css', array(), $ver( 'assets/css/main.css' ) );
+	wp_enqueue_script( 'chilly-premium-main', $uri . '/assets/js/main.js', array(), $ver( 'assets/js/main.js' ), array(
+		'in_footer' => true,
+		'strategy'  => 'defer',
+	) );
+	wp_localize_script( 'chilly-premium-main', 'ChillyPremium', array(
+		'themeUri' => $uri,
+		'flagsUri' => $uri . '/assets/flags',
+		'homeUrl'  => home_url( '/' ),
+		'i18n'     => array(
+			'noResults'   => __( 'No destinations match your search.', 'chilly-premium' ),
+			'switchDark'  => __( 'Switch to dark mode', 'chilly-premium' ),
+			'switchLight' => __( 'Switch to light mode', 'chilly-premium' ),
+		),
+	) );
+}
+
+/* ------------------------------------------------------------ body class */
+
+add_filter( 'body_class', 'chilly_premium_body_class' );
+function chilly_premium_body_class( $classes ) {
+	$classes[] = 'chilly-premium';
+	if ( function_exists( 'is_woocommerce' ) && is_woocommerce() ) {
+		$classes[] = 'chilly-woocommerce';
+	}
+	if ( is_front_page() ) {
+		$classes[] = 'chilly-home';
+	}
+	if ( is_user_logged_in() ) {
+		$classes[] = 'chilly-logged-in';
+	}
+	// Companion may append dashboard/role classes via this filter.
+	return apply_filters( 'chilly_premium_body_classes', $classes );
+}
+
+/* ------------------------------------------------- admin colour scheme */
+
+/**
+ * Placeholder hook: the companion plugin owns the branded wp-admin colour
+ * scheme (design tokens --admin-*). The theme only invites it to register;
+ * nothing is registered here, so admin is untouched without the companion.
+ */
+add_action( 'admin_init', 'chilly_premium_admin_color_scheme' );
+function chilly_premium_admin_color_scheme() {
+	if ( function_exists( 'chilly_premium_register_admin_color_scheme' ) ) {
+		chilly_premium_register_admin_color_scheme();
+	}
+	do_action( 'chilly_premium_admin_color_scheme' );
+}
+
+/* ------------------------------------------- companion shortcode fallbacks */
+
+/**
+ * Templates call [chilly_premium_*] shortcodes owned by the companion.
+ * If the companion is inactive (or has not registered one yet), register a
+ * quiet fallback late on init so visitors never see raw shortcode text and
+ * the surrounding WooCommerce blocks still carry the page.
+ */
+add_action( 'init', 'chilly_premium_shortcode_fallbacks', 1000 );
+function chilly_premium_shortcode_fallbacks() {
+	$fallbacks = array(
+		'chilly_premium_hero_search'      => 'chilly_premium_fallback_search',
+		'chilly_premium_destinations'     => 'chilly_premium_fallback_destinations',
+		'chilly_premium_featured_plans'   => '__return_empty_string',
+		'chilly_premium_destination_plans' => '__return_empty_string',
+		'chilly_premium_product_purchase' => '__return_empty_string',
+		'chilly_premium_trust_badges'     => '__return_empty_string',
+		'chilly_premium_my_esims'         => '__return_empty_string',
+		'chilly_premium_support_faq'      => '__return_empty_string',
+		'chilly_premium_guides'           => '__return_empty_string',
+		'chilly_premium_currency'         => 'chilly_premium_fallback_currency',
+		'chilly_premium_chatbot'          => '__return_empty_string',
+	);
+	foreach ( $fallbacks as $tag => $callback ) {
+		if ( ! shortcode_exists( $tag ) ) {
+			add_shortcode( $tag, $callback );
+		}
+	}
+}
+
+/** Fallback destination search: plain WooCommerce product search. */
+function chilly_premium_fallback_search() {
+	$action = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : home_url( '/' );
+	ob_start();
+	?>
+	<form class="chilly-search" role="search" method="get" action="<?php echo esc_url( $action ); ?>">
+		<label class="screen-reader-text" for="chilly-hero-search"><?php esc_html_e( 'Search destinations', 'chilly-premium' ); ?></label>
+		<input id="chilly-hero-search" type="search" name="s" placeholder="<?php esc_attr_e( 'Where are you travelling?', 'chilly-premium' ); ?>" autocomplete="off">
+		<input type="hidden" name="post_type" value="product">
+		<button type="submit" class="chilly-btn chilly-btn--primary"><?php esc_html_e( 'Search eSIMs', 'chilly-premium' ); ?></button>
+	</form>
+	<?php
+	return ob_get_clean();
+}
+
+/** Fallback destinations: live product categories, nothing hardcoded. */
+function chilly_premium_fallback_destinations( $atts ) {
+	if ( ! taxonomy_exists( 'product_cat' ) ) {
+		return '';
+	}
+	$atts  = shortcode_atts( array( 'limit' => 24 ), $atts, 'chilly_premium_destinations' );
+	$terms = get_terms( array(
+		'taxonomy'   => 'product_cat',
+		'hide_empty' => true,
+		'number'     => max( 1, (int) $atts['limit'] ),
+		'orderby'    => 'count',
+		'order'      => 'DESC',
+	) );
+	if ( is_wp_error( $terms ) || ! $terms ) {
+		return '';
+	}
+	ob_start();
+	?>
+	<div class="chilly-dest-grid" data-chilly-filter-grid>
+		<?php foreach ( $terms as $term ) : ?>
+			<a class="chilly-dest-card" data-chilly-filter-item data-search="<?php echo esc_attr( strtolower( $term->name ) ); ?>" href="<?php echo esc_url( get_term_link( $term ) ); ?>">
+				<span class="chilly-dest-card__name"><?php echo esc_html( $term->name ); ?></span>
+				<span class="chilly-dest-card__meta"><?php echo esc_html( sprintf( _n( '%s plan', '%s plans', $term->count, 'chilly-premium' ), number_format_i18n( $term->count ) ) ); ?></span>
+			</a>
+		<?php endforeach; ?>
+	</div>
+	<p class="chilly-empty" data-chilly-empty hidden><?php esc_html_e( 'No destinations match your search.', 'chilly-premium' ); ?></p>
+	<?php
+	return ob_get_clean();
+}
+
+function chilly_premium_fallback_currency() {
+	$code = function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'USD';
+	return '<span class="chilly-currency-code">' . esc_html( $code ) . '</span>';
+}
+
+/* ------------------------------------------------------------ cart badge */
+
+add_filter( 'woocommerce_add_to_cart_fragments', 'chilly_premium_cart_fragment' );
+function chilly_premium_cart_fragment( $fragments ) {
+	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		return $fragments;
+	}
+	$count = WC()->cart->get_cart_contents_count();
+	$fragments['.chilly-cart-count'] = '<span class="chilly-cart-count"' . ( $count ? '' : ' hidden' ) . '>' . esc_html( $count ) . '</span>';
+	return $fragments;
+}
+
+/** Cart URL/count helpers used by the header pattern (Woo optional). */
+function chilly_premium_cart_url() {
+	return function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' );
+}
+function chilly_premium_cart_count() {
+	return ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_contents_count() : 0;
+}
+function chilly_premium_account_url() {
+	return function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : home_url( '/my-account/' );
+}
+
+/* ------------------------------------------------- local avatars only */
+/* Sohail approved: Gravatar disabled, local initials SVG, no gravatar.com. */
+add_filter( 'pre_option_show_avatars', '__return_zero' );
+add_filter( 'get_avatar', 'chilly_premium_local_avatar', 10, 5 );
+add_filter( 'get_avatar_url', 'chilly_premium_local_avatar_url', 10, 3 );
+function chilly_premium_avatar_initials( $id_or_email ) {
+	$name = 'C';
+	if ( is_object( $id_or_email ) && isset( $id_or_email->comment_author ) ) {
+		$name = $id_or_email->comment_author;
+	} elseif ( is_numeric( $id_or_email ) ) {
+		$user = get_userdata( (int) $id_or_email );
+		$name = $user ? $user->display_name : 'C';
+	} elseif ( is_string( $id_or_email ) && is_email( $id_or_email ) ) {
+		$user = get_user_by( 'email', $id_or_email );
+		$name = $user ? $user->display_name : strstr( $id_or_email, '@', true );
+	} elseif ( is_string( $id_or_email ) && '' !== $id_or_email ) {
+		$name = $id_or_email;
+	}
+	$parts = preg_split( '/\s+/', trim( (string) $name ) );
+	$initials = '';
+	foreach ( array_slice( $parts, 0, 2 ) as $part ) {
+		if ( '' !== $part ) { $initials .= mb_strtoupper( mb_substr( $part, 0, 1 ) ); }
+	}
+	return $initials ? $initials : 'C';
+}
+function chilly_premium_local_avatar_url( $url, $id_or_email, $args ) {
+	$initials = chilly_premium_avatar_initials( $id_or_email );
+	$svg = '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96"><rect width="96" height="96" rx="48" fill="#0A1628"/><text x="48" y="60" font-family="Arial,sans-serif" font-size="36" font-weight="700" fill="#FFFFFF" text-anchor="middle">' . esc_html( $initials ) . '</text></svg>';
+	return 'data:image/svg+xml;base64,' . base64_encode( $svg );
+}
+function chilly_premium_local_avatar( $avatar, $id_or_email, $size, $default, $alt ) {
+	$url = chilly_premium_local_avatar_url( '', $id_or_email, array() );
+	$size = absint( $size ) ? absint( $size ) : 96;
+	return '<img alt="' . esc_attr( $alt ) . '" src="' . esc_url( $url ) . '" class="avatar avatar-' . $size . ' photo chilly-local-avatar" height="' . $size . '" width="' . $size . '" loading="lazy" decoding="async" />';
+}
+
+
+/* External-domain gate: no Gravatar, no eager Translate/fonts, no aborted preloads */
+add_action( 'template_redirect', function () {
+	if ( is_admin() ) return;
+	ob_start( function ( $html ) {
+		$html = preg_replace( '#<script[^>]+src=["\'][^"\']*translate\.google\.com[^"\']*["\'][^>]*></script>#i', '', $html );
+		$html = preg_replace( '#<link[^>]+rel=["\']preload["\'][^>]+chilly-ui/chilly-hero[^>]*>#i', '', $html );
+		$html = preg_replace( '#<link[^>]+href=["\']https://fonts\.(googleapis|gstatic)\.com[^"\']*["\'][^>]*>#i', '', $html );
+		$html = preg_replace( '#https?://[^"\']*gravatar\.com[^"\']*#i', '', $html );
+		return $html;
+	} );
+}, 0 );
+add_filter( 'script_loader_tag', function ( $tag, $handle, $src ) {
+	if ( false !== strpos( $src, 'translate.google.com' ) ) return '';
+	return $tag;
+}, 10, 3 );

@@ -1,0 +1,171 @@
+/**
+ * Chilly Premium — theme JS (presentation only).
+ * Dark toggle (localStorage + html[data-theme]), mobile drawer (bottom-nav
+ * "More" is the only toggle — no hamburger), destination search filter over
+ * data-driven DOM cards, plan-type tabs, chatbot + currency/language hooks
+ * for the companion plugin. No catalogue data is hardcoded here.
+ */
+(function () {
+	'use strict';
+
+	var STORAGE_KEY = 'chilly-theme';
+	var root = document.documentElement;
+
+	/* ---------------------------------------------------------- theme */
+	function currentTheme() {
+		return root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+	}
+	function applyTheme(theme, persist) {
+		root.setAttribute('data-theme', theme);
+		if (persist) {
+			try { window.localStorage.setItem(STORAGE_KEY, theme); } catch (e) { /* private mode */ }
+		}
+		document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+			var dark = theme === 'dark';
+			btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+			btn.setAttribute('aria-label', dark
+				? ((window.ChillyPremium && ChillyPremium.i18n.switchLight) || 'Switch to light mode')
+				: ((window.ChillyPremium && ChillyPremium.i18n.switchDark) || 'Switch to dark mode'));
+		});
+		document.dispatchEvent(new CustomEvent('chilly:theme-change', { detail: { theme: theme } }));
+	}
+	// Sync toggle state with the pre-paint bootstrap in functions.php.
+	applyTheme(currentTheme(), false);
+	document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
+		});
+	});
+
+	/* --------------------------------------------------- header shadow */
+	var header = document.querySelector('[data-chilly-header]');
+	if (header) {
+		var onScroll = function () {
+			header.classList.toggle('is-scrolled', window.scrollY > 4);
+		};
+		window.addEventListener('scroll', onScroll, { passive: true });
+		onScroll();
+	}
+
+	/* ------------------------------------------- mobile drawer ("More") */
+	var menu = document.querySelector('[data-chilly-mobile-menu]');
+	var menuToggles = document.querySelectorAll('[data-chilly-menu-toggle]');
+	function setMenu(open) {
+		if (!menu) return;
+		menu.hidden = !open;
+		menuToggles.forEach(function (btn) {
+			btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+		});
+		if (open) {
+			var first = menu.querySelector('a');
+			if (first) first.focus({ preventScroll: true });
+		}
+	}
+	menuToggles.forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			setMenu(menu ? menu.hidden : false);
+		});
+	});
+	if (menu) {
+		menu.addEventListener('click', function (event) {
+			if (event.target.closest('a')) setMenu(false);
+		});
+	}
+	document.addEventListener('keydown', function (event) {
+		if (event.key === 'Escape') {
+			setMenu(false);
+			setChatbot(false);
+		}
+	});
+	// Drawer is a mobile/tablet surface; never leave it open on desktop.
+	window.matchMedia('(min-width: 1025px)').addEventListener('change', function (mq) {
+		if (mq.matches) setMenu(false);
+	});
+
+	/* --------------------------------------- destination search filter */
+	// Companion/fallback cards opt in with data-chilly-filter-item and an
+	// optional data-search string; filtering is purely over rendered DOM.
+	document.querySelectorAll('[data-chilly-search]').forEach(function (input) {
+		var scope = input.closest('section, main, body') || document;
+		var items = scope.querySelectorAll('[data-chilly-filter-item]');
+		var empty = scope.querySelector('[data-chilly-empty]');
+		var count = scope.querySelector('[data-chilly-filter-count]');
+		if (!items.length) return;
+		input.addEventListener('input', function () {
+			var q = input.value.trim().toLowerCase();
+			var visible = 0;
+			items.forEach(function (item) {
+				var haystack = (item.getAttribute('data-search') || item.textContent || '').toLowerCase();
+				var show = !q || haystack.indexOf(q) !== -1;
+				item.hidden = !show;
+				if (show) visible++;
+			});
+			if (empty) empty.hidden = visible !== 0;
+			if (count) count.textContent = q ? visible + ' / ' + items.length : '';
+		});
+	});
+
+	/* ------------------------------------------------- plan-type tabs */
+	// Cards opt in with data-plan-type="fixed|unlimited|regional".
+	var planTabs = document.querySelectorAll('[data-chilly-plan-filter]');
+	if (planTabs.length) {
+		planTabs.forEach(function (tab) {
+			tab.addEventListener('click', function () {
+				var type = tab.getAttribute('data-chilly-plan-filter');
+				planTabs.forEach(function (t) {
+					var active = t === tab;
+					t.classList.toggle('is-active', active);
+					t.setAttribute('aria-selected', active ? 'true' : 'false');
+				});
+				document.querySelectorAll('[data-plan-type]').forEach(function (card) {
+					card.hidden = type !== 'all' && card.getAttribute('data-plan-type') !== type;
+				});
+				document.dispatchEvent(new CustomEvent('chilly:plan-filter', { detail: { type: type } }));
+			});
+		});
+	}
+
+	/* ------------------------------------- chatbot + companion hooks */
+	var chatPanel = document.querySelector('[data-chilly-chatbot-panel]');
+	var chatToggles = document.querySelectorAll('[data-chilly-chatbot-toggle]');
+	function setChatbot(open) {
+		if (chatPanel) chatPanel.hidden = !open;
+		chatToggles.forEach(function (btn) {
+			btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+		});
+	}
+	chatToggles.forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			var open = chatPanel ? chatPanel.hidden : true;
+			setChatbot(open);
+			// Companion chatbot can listen and take over the conversation.
+			document.dispatchEvent(new CustomEvent('chilly:chatbot-toggle', { detail: { open: open } }));
+		});
+	});
+	// Currency / language pills: companion owns the pickers + persistence
+	// (USD default, remembered switch); theme only announces the intent.
+	document.querySelectorAll('[data-chilly-currency]').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			document.dispatchEvent(new CustomEvent('chilly:currency-open'));
+		});
+	});
+	document.querySelectorAll('[data-chilly-language]').forEach(function (btn) {
+		btn.addEventListener('click', function () {
+			document.dispatchEvent(new CustomEvent('chilly:language-open'));
+		});
+	});
+})();
+
+/* Premium guard: single logo variant, lazy Translate, remove legacy injected chrome */
+(function(){
+  function syncLogo(){var dark=document.documentElement.getAttribute('data-theme')==='dark';document.querySelectorAll('[data-chilly-logo]').forEach(function(img){var want=dark?img.dataset.logoDark:img.dataset.logoLight;if(want&&img.getAttribute('src')!==want)img.setAttribute('src',want);});}
+  syncLogo(); new MutationObserver(syncLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  var legacy=['.chilly-header-right','select.chilly-currency-select','.chilly-language-select','#chilly-aff-share','#chilly-chat','#chilly-chat-btn','#chilly-more-sheet','.chilly-more-sheet','#chilly-mobile-menu:not([data-chilly-mobile-menu])'];
+  function clean(){legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
+    document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"],script[src*="translate.google.com"]').forEach(function(el){el.remove();});}
+  clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800);
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-chilly-language]');if(!b||window.__chillyTranslateLoaded)return;window.__chillyTranslateLoaded=true;
+    window.googleTranslateElementInit=function(){try{new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'chilly-google-translate');}catch(err){}};
+    var d=document.createElement('div');d.id='chilly-google-translate';d.className='chilly-translate-box';document.body.appendChild(d);
+    var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';s.async=true;document.head.appendChild(s);});
+})();

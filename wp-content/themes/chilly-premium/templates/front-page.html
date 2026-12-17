@@ -1,0 +1,47 @@
+<!-- wp:template-part {"slug":"header","tagName":"div"} /-->
+<!-- wp:group {"tagName":"main","className":"chilly-main chilly-main--home","layout":{"type":"constrained"}} -->
+<main class="wp-block-group chilly-main chilly-main--home">
+
+<!-- wp:pattern {"slug":"chilly-premium/hero"} /-->
+<!-- wp:pattern {"slug":"chilly-premium/destinations"} /-->
+<!-- wp:group {"className":"chilly-section","layout":{"type":"constrained"}} --><section class="wp-block-group chilly-section">
+<!-- wp:heading --><h2 class="wp-block-heading">Popular plans</h2><!-- /wp:heading -->
+<!-- wp:shortcode -->
+[chilly_premium_featured_plans]
+<!-- /wp:shortcode -->
+<!-- wp:shortcode -->
+[products limit="8" columns="4" orderby="popularity"]
+<!-- /wp:shortcode -->
+</section><!-- /wp:group -->
+<!-- wp:group {"className":"chilly-section chilly-steps","layout":{"type":"constrained"}} --><section class="wp-block-group chilly-section chilly-steps">
+<!-- wp:heading --><h2 class="wp-block-heading">Connected in three steps</h2><!-- /wp:heading -->
+<!-- wp:columns --><div class="wp-block-columns">
+<!-- wp:column --><div class="wp-block-column"><!-- wp:heading {"level":3} --><h3 class="wp-block-heading">1. Choose a plan</h3><!-- /wp:heading --><!-- wp:paragraph --><p>Pick your destination, data amount and validity. Check hotspot, network and IP details on each plan before you buy.</p><!-- /wp:paragraph --></div><!-- /wp:column -->
+<!-- wp:column --><div class="wp-block-column"><!-- wp:heading {"level":3} --><h3 class="wp-block-heading">2. Install by QR</h3><!-- /wp:heading --><!-- wp:paragraph --><p>Scan the QR code we send after checkout and follow the install steps for your phone.</p><!-- /wp:paragraph --></div><!-- /wp:column -->
+<!-- wp:column --><div class="wp-block-column"><!-- wp:heading {"level":3} --><h3 class="wp-block-heading">3. Land and roam</h3><!-- /wp:heading --><!-- wp:paragraph --><p>Turn on data roaming for your Chilly eSIM when you arrive and you are online.</p><!-- /wp:paragraph --></div><!-- /wp:column -->
+</div><!-- /wp:columns -->
+<!-- wp:shortcode -->
+[chilly_premium_trust_badges]
+<!-- /wp:shortcode -->
+</section><!-- /wp:group -->
+<!-- wp:group {"className":"chilly-section","layout":{"type":"constrained"}} --><section class="wp-block-group chilly-section">
+<!-- wp:heading --><h2 class="wp-block-heading">Travel guides</h2><!-- /wp:heading -->
+<!-- wp:shortcode -->
+[chilly_premium_guides]
+<!-- /wp:shortcode -->
+<!-- wp:query {"query":{"perPage": 3, "pages": 0, "offset": 0, "postType": "post", "order": "desc", "orderBy": "date", "inherit": false},"displayLayout":{"type":"flex","columns":3}} -->
+<div class="wp-block-query"><!-- wp:post-template {"className":"chilly-card-grid"} -->
+<!-- wp:group {"className":"chilly-post-card"} --><div class="wp-block-group chilly-post-card">
+<!-- wp:post-featured-image {"isLink":true,"className":"chilly-post-card__img"} /-->
+<!-- wp:post-title {"isLink":true,"level":3} /-->
+<!-- wp:post-excerpt {"excerptLength":18} /-->
+<!-- wp:post-date /-->
+</div><!-- /wp:group -->
+<!-- /wp:post-template -->
+<!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination -->
+<!-- wp:query-no-results --><!-- wp:paragraph --><p>Nothing found yet. Try another search, or browse destinations.</p><!-- /wp:paragraph --><!-- /wp:query-no-results -->
+</div><!-- /wp:query -->
+</section><!-- /wp:group -->
+</main>
+<!-- /wp:group -->
+<!-- wp:template-part {"slug":"footer","tagName":"div"} /-->

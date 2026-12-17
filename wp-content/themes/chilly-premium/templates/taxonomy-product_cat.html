@@ -1,0 +1,30 @@
+<!-- wp:template-part {"slug":"header","tagName":"div"} /-->
+<!-- wp:group {"tagName":"main","className":"chilly-main chilly-main--destination","layout":{"type":"constrained"}} -->
+<main class="wp-block-group chilly-main chilly-main--destination">
+<!-- wp:woocommerce/breadcrumb /-->
+<!-- wp:query-title {"type":"archive","level":1} /-->
+<!-- wp:term-description /-->
+<div class="chilly-plan-tabs" role="tablist" aria-label="Plan type">
+<button type="button" class="chilly-chip is-active" data-chilly-plan-filter="all">All plans</button>
+<button type="button" class="chilly-chip" data-chilly-plan-filter="fixed">Fixed data</button>
+<button type="button" class="chilly-chip" data-chilly-plan-filter="unlimited">Unlimited</button>
+<button type="button" class="chilly-chip" data-chilly-plan-filter="regional">Regional</button>
+</div>
+<!-- wp:shortcode -->
+[chilly_premium_destination_plans]
+<!-- /wp:shortcode -->
+<!-- wp:query {"query":{"perPage": 24, "pages": 0, "offset": 0, "postType": "product", "order": "asc", "orderBy": "title", "inherit": true},"displayLayout":{"type":"flex","columns":3}} -->
+<div class="wp-block-query"><!-- wp:post-template {"className":"chilly-plan-grid"} -->
+<!-- wp:group {"className":"chilly-plan-card"} --><div class="wp-block-group chilly-plan-card">
+<!-- wp:post-featured-image {"isLink":true,"className":"chilly-plan-card__img"} /-->
+<!-- wp:post-title {"isLink":true,"level":3,"className":"chilly-plan-card__title"} /-->
+<!-- wp:woocommerce/product-price {"className":"chilly-plan-card__price"} /-->
+<!-- wp:woocommerce/add-to-cart-button /-->
+</div><!-- /wp:group -->
+<!-- /wp:post-template -->
+<!-- wp:query-pagination --><!-- wp:query-pagination-previous /--><!-- wp:query-pagination-numbers /--><!-- wp:query-pagination-next /--><!-- /wp:query-pagination -->
+<!-- wp:query-no-results --><!-- wp:paragraph --><p>No plans are published for this destination yet.</p><!-- /wp:paragraph --><!-- /wp:query-no-results -->
+</div><!-- /wp:query -->
+</main>
+<!-- /wp:group -->
+<!-- wp:template-part {"slug":"footer","tagName":"div"} /-->

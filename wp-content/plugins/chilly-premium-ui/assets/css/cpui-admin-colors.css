@@ -1,0 +1,28 @@
+/* Chilly Premium wp-admin colour scheme.
+   Loaded by WordPress ONLY for users who select "Chilly Premium"
+   in Profile → Admin Color Scheme (wp_admin_css_color). It is the
+   standard core scheme mechanism, not a global override. */
+body.admin-color-chilly-premium #adminmenuback,
+body.admin-color-chilly-premium #adminmenuwrap,
+body.admin-color-chilly-premium #adminmenu{background:#17171c;}
+body.admin-color-chilly-premium #adminmenu a{color:#f3f4f6;}
+body.admin-color-chilly-premium #adminmenu div.wp-menu-image:before{color:#cbd5e1;}
+body.admin-color-chilly-premium #adminmenu li.menu-top:hover,
+body.admin-color-chilly-premium #adminmenu li.opensub>a.menu-top,
+body.admin-color-chilly-premium #adminmenu li>a.menu-top:focus{background:#26262f;color:#fff;}
+body.admin-color-chilly-premium #adminmenu li.current a.menu-top,
+body.admin-color-chilly-premium #adminmenu li.wp-has-current-submenu a.wp-has-current-submenu{background:#c8102e;color:#fff;}
+body.admin-color-chilly-premium #adminmenu .wp-submenu{background:#22222b;}
+body.admin-color-chilly-premium #adminmenu .wp-submenu a{color:#e5e7eb;}
+body.admin-color-chilly-premium #adminmenu .wp-submenu a:hover,
+body.admin-color-chilly-premium #adminmenu .wp-submenu a:focus{color:#ff8a96;}
+body.admin-color-chilly-premium #wpadminbar{background:#17171c;color:#f3f4f6;}
+body.admin-color-chilly-premium #wpadminbar .ab-item,
+body.admin-color-chilly-premium #wpadminbar a.ab-item{color:#f3f4f6;}
+body.admin-color-chilly-premium #wpadminbar .ab-top-menu>li:hover>.ab-item,
+body.admin-color-chilly-premium #wpadminbar .ab-top-menu>li>.ab-item:focus{background:#26262f;color:#fff;}
+body.admin-color-chilly-premium .button-primary{background:#c8102e;border-color:#a50d26;color:#fff;}
+body.admin-color-chilly-premium .button-primary:hover,
+body.admin-color-chilly-premium .button-primary:focus{background:#a50d26;border-color:#7f0a1e;color:#fff;}
+body.admin-color-chilly-premium a{color:#c8102e;}
+body.admin-color-chilly-premium a:hover,body.admin-color-chilly-premium a:focus{color:#a50d26;}
