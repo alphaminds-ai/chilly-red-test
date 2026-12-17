@@ -1,5 +1,5 @@
 # SPEC-009: Checkout persistence + routing guards (Gemini 001-006)
-Status: Approved (Sohail approved Gemini all 4, 2026-12-17) | Owner: theme-build/plugin-build/qa-playwright | Repo: chilly-red-test staging ONLY, live chilly.red parked, dry-run ON, no orders/spend
+Status: Validated staging 2026-12-17 (commit f4ae315; checkout 10/10 curl + Playwright item summary 9.36, my-esims/reseller real pages, search cpui_q preserved, flag URLs 0 legacy, cart cluster DOM-visible; affiliate still redirects to /my-account/affiliate/ by legacy handler) | Approved (Sohail approved Gemini all 4, 2026-12-17) | Owner: theme-build/plugin-build/qa-playwright | Repo: chilly-red-test staging ONLY, live chilly.red parked, dry-run ON, no orders/spend
 
 ## Problem (evidence 2026-12-17 staging)
 - 001 P0 intermittent empty checkout: server summary renders, but legacy AJAX refresh
