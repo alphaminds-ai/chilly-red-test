@@ -310,6 +310,35 @@ add_action( 'template_redirect', function () {
 			},
 			$html
 		);
+		// Lane2 reopened ALP-67/69/71 + ALP-74 P1: legacy staging chrome
+		// escapes CSS/JS (inline !important, duplicate nav, dead links in
+		// home perm/regional navs). Neutralise server-side, pre-JS, so
+		// first-load/cache variants are clean. Selects stay in DOM
+		// (picker drives rates/handlers) but hidden + aria-hidden.
+		$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );
+		$html = preg_replace(
+			'#<a\b[^>]*\bhref=["\'][^"\']*/(?:africa-esim|americas-esim|asia-esim|caribbean-esim|europe-esim|global-esim|middle-east-esim|north-america-esim|oceania-esim|south-america-esim|esim-for-hotspot|esim-for-remote-work|esim-for-5g|esim-for-whatsapp|esim-for-business|esim-for-hajj-umrah|destination/india|destination/japan/28-days|destination/united-kingdom/28-days)/["\'][^>]*>.*?</a>#is',
+			'',
+			$html
+		);
+		// Bounded replace: unbounded [^>]* callback over 454KB staging
+		// HTML hit PCRE backtrack and silently left select visible.
+		$html = str_replace(
+			'style="display:inline-block!important" class="chilly-currency-select"',
+			'style="display:none!important" aria-hidden="true" tabindex="-1" hidden class="chilly-currency-select"',
+			$html
+		);
+		$html = preg_replace_callback(
+			'#<select\b[^>]{0,200}\bclass=["\'][^"\']*(?:chilly-currency-select|chilly-language-select)[^"\']*["\'][^>]{0,300}>#i',
+			static function ( $m ) {
+				if ( false !== strpos( $m[0], 'display:none!important' ) ) {
+					return $m[0];
+				}
+				$tag = preg_replace( '/\sstyle=["\'][^"\']*["\']/i', '', $m[0] );
+				return preg_replace( '/>$/', ' style="display:none!important" aria-hidden="true" tabindex="-1" hidden>', $tag );
+			},
+			$html
+		);
 		return $html;
 	} );
 }, 0 );

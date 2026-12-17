@@ -608,6 +608,26 @@ if ( function_exists( 'add_action' ) && function_exists( 'add_filter' ) ) {
 	// ALP-58 staging TEST drafts (see cpui_seed_test_plan_drafts).
 	add_filter( 'the_content', 'cpui_inject_plan_terms', 20 );
 	add_action( 'init', 'cpui_seed_test_plan_drafts', 20 );
+	add_shortcode( 'cpui_test_plan_terms', 'cpui_test_plan_terms_shortcode' );
+}
+
+/** ALP-58 TEST fixture cards: unlimited stated/unknown, fixed, unknown. */
+function cpui_test_plan_terms_shortcode() {
+	$cards = array(
+		array( 'unlimited', '1 GB/day', '512 kbps', 'TEST Unlimited stated', 'Unlimited' ),
+		array( 'unlimited', '', '', 'TEST Unlimited unknown meta', 'Unlimited' ),
+		array( 'fixed', '', '', 'TEST Fixed', '10 GB' ),
+		array( 'unknown', '', '', 'TEST Unknown', '' ),
+	);
+	$html = '<div class="cpui cpui-test-plan-terms">';
+	foreach ( $cards as $c ) {
+		$html .= '<div data-plan-type="' . esc_attr( $c[0] ) . '"'
+			. ( '' !== $c[1] ? ' data-daily="' . esc_attr( $c[1] ) . '"' : '' )
+			. ( '' !== $c[2] ? ' data-fup="' . esc_attr( $c[2] ) . '"' : '' )
+			. '><strong>' . esc_html( $c[3] ) . '</strong>'
+			. '<p class="cpui-plan-terms">' . esc_html( cpui_plan_terms_notice( $c[4], $c[2], $c[1] ) ) . '</p></div>';
+	}
+	return $html . '</div>';
 }
 
 /**
@@ -623,7 +643,7 @@ function cpui_seed_test_plan_drafts() {
 	$host = function_exists( 'wp_parse_url' )
 		? wp_parse_url( get_option( 'siteurl' ), PHP_URL_HOST )
 		: '';
-	if ( 'test.blackbyte.net' !== $host || get_option( 'cpui_test_plan_drafts_seeded' ) ) {
+	if ( 'test.blackbyte.net' !== $host || get_option( 'cpui_test_plan_drafts_seeded_v2' ) ) {
 		return;
 	}
 	$defs = array(
@@ -640,6 +660,11 @@ function cpui_seed_test_plan_drafts() {
 			'sku'   => 'cpui-test-fixed-draft',
 			'name'  => 'TEST DRAFT Fixed 10 GB — do not buy',
 			'attrs' => array( 'Data' => '10 GB' ),
+		),
+		array(
+			'sku'   => 'cpui-test-unknown-draft',
+			'name'  => 'TEST DRAFT Unknown terms — do not buy',
+			'attrs' => array(),
 		),
 	);
 	foreach ( $defs as $def ) {
@@ -664,7 +689,20 @@ function cpui_seed_test_plan_drafts() {
 		$product->set_attributes( $attributes );
 		$product->save();
 	}
-	update_option( 'cpui_test_plan_drafts_seeded', 1 );
+	// ALP-58 reopen: guest-verifiable TEST terms surface (catalog has no
+	// unlimited product yet). Staging-only page, clearly labelled, no
+	// price/order path; terms rendered by shortcode so kses cannot strip data-plan-type.
+	if ( function_exists( 'get_page_by_path' ) && function_exists( 'wp_insert_post' )
+		&& ! get_page_by_path( 'cpui-test-plan-terms' ) ) {
+		wp_insert_post( array(
+			'post_title'   => 'TEST plan terms — do not buy',
+			'post_name'    => 'cpui-test-plan-terms',
+			'post_status'  => 'publish',
+			'post_type'    => 'page',
+			'post_content' => '[cpui_test_plan_terms]',
+		) );
+	}
+	update_option( 'cpui_test_plan_drafts_seeded_v2', 1 );
 }
 
 /**
