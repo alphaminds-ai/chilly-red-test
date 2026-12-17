@@ -1,0 +1,45 @@
+{
+ "enabled": false,
+ "environment": "staging",
+ "consent_mode": "required",
+ "consent_version": 1,
+ "debug_mode": false,
+ "ga4_measurement_id": "",
+ "gtm_container_id": "",
+ "meta_pixel_id": "",
+ "search_console_verification": "",
+ "consent_defaults": {
+  "ad_storage": "denied",
+  "ad_user_data": "denied",
+  "ad_personalization": "denied",
+  "analytics_storage": "denied"
+ },
+ "events": [
+  "page_view",
+  "view_item_list",
+  "view_item",
+  "search",
+  "add_to_cart",
+  "begin_checkout",
+  "add_payment_info",
+  "purchase",
+  "refund",
+  "login",
+  "sign_up",
+  "esim_activated",
+  "usage_threshold",
+  "topup_click",
+  "support_chat_open"
+ ],
+ "purchase_requires": "confirmed_paid_not_dry_run",
+ "forbidden_payload_fields": [
+  "email",
+  "name",
+  "phone",
+  "iccid",
+  "imsi",
+  "txid",
+  "wholesale_price",
+  "margin"
+ ]
+}

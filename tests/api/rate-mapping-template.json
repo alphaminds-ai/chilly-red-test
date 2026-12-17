@@ -1,0 +1,42 @@
+{
+ "status": "blocked-pending-supplier-input",
+ "dry_run": true,
+ "multibyte": {
+  "rate_sheet_received": false,
+  "api_token_received": false,
+  "rate_plan_id": null,
+  "rows": []
+ },
+ "quadcell": {
+  "export_received": false,
+  "rows": []
+ },
+ "row_schema": {
+  "supplier": "quadcell|multibyte",
+  "supplier_package_code": "",
+  "destination_iso2_or_region": "",
+  "data_gb_or_unlimited_fup": "",
+  "fup_speed_kbps": null,
+  "validity_days": null,
+  "wholesale_price": null,
+  "wholesale_currency": "",
+  "source": "",
+  "woo_product_id_or_sku": "",
+  "status": "intake-blank"
+ },
+ "example_blank_row": {
+  "supplier": "quadcell",
+  "supplier_package_code": "",
+  "destination_iso2_or_region": "",
+  "data_gb_or_unlimited_fup": "",
+  "fup_speed_kbps": null,
+  "validity_days": null,
+  "wholesale_price": null,
+  "wholesale_currency": "",
+  "source": "",
+  "woo_product_id_or_sku": "",
+  "status": "intake-blank",
+  "public_visibility": "hidden",
+  "public_price": null
+ }
+}
