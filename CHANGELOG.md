@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Added 9 permanent agents (24 total): product, analytics, support-chatbot, legal-compliance, finance-billing, release-manager, performance-accessibility, localization, incident-oncall — charters, registry, CODEOWNERS, validator (test only, live parked).
 - Permanent agent registry SPEC-007: 15 agents, charters agents/, CODEOWNERS per-agent mapping, Git branch/trailer tracking, validator (test only, live parked).
 - DevSecOps handover: SHA-pinned actions, Trivy tag fix, QA gate retry/favicon/checkout-redirect fixes, deploy paths+smoke redirect/retry, rollback+release workflows, runbook/release/secret-rotation docs, SPEC-006 (test only, live parked).
 - User stories SPEC-004 (customer/reseller/affiliate/admin/supplier-ops, P0/P1, GWT→test IDs) + validator in tests/run.py (test repo only, live parked).

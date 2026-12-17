@@ -17,3 +17,12 @@ Registry: `docs/AGENTS-REGISTRY.md`. One charter per agent in this folder. Singl
 - [Mail/Role Email](mail-role-email.md) — Role mailboxes, threading, DKIM, identity
 - [Payments](payments.md) — NOWPayments card/fiat, IPN fail-closed, refunds ops spec
 - [Coordinator](coordinator.md) — Phase planning, handover, status, agent assignment
+- [Product](product.md) — Roadmap, PRD, prioritization, success metrics, go/no-go scope
+- [Data/Analytics](analytics.md) — GA4/GTM/Pixel events, KPI definitions, admin/customer/reseller analytics specs
+- [Support/Chatbot](support-chatbot.md) — Support tickets, chatbot intents, install/usage help, human handoff
+- [Legal/Compliance](legal-compliance.md) — Privacy, terms, refund, consent, eSIM/telecom and consumer compliance
+- [Finance/Billing](finance-billing.md) — Pricing/margin, reconciliation, invoices, tax, supplier balance runway
+- [Release Manager](release-manager.md) — Release calendar, version/tags, release notes, go/no-go checklist
+- [Performance/Accessibility](performance-accessibility.md) — Core Web Vitals, performance budgets, WCAG accessibility, adaptive UI audits
+- [Localization](localization.md) — i18n/l10n, RTL, locale routing, translation quality, currency/language UX
+- [Incident/Oncall](incident-oncall.md) — Incident response, alerts, status comms, postmortems, oncall runbooks

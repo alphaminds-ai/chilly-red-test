@@ -42,3 +42,23 @@
 /docs/mail* @sohail-adnan
 # Agent: payments
 /docs/payments* @sohail-adnan
+# Agent: product
+/docs/product* @sohail-adnan
+# Agent: analytics
+/docs/analytics* @sohail-adnan
+# Agent: support-chatbot
+/docs/support* @sohail-adnan
+# Agent: legal-compliance
+/docs/legal* @sohail-adnan
+# Agent: finance-billing
+/docs/finance* @sohail-adnan
+# Agent: release-manager
+/docs/release-manager* @sohail-adnan
+# Agent: performance-accessibility
+/docs/performance* @sohail-adnan
+# Agent: performance-accessibility
+/docs/accessibility* @sohail-adnan
+# Agent: localization
+/docs/localization* @sohail-adnan
+# Agent: incident-oncall
+/docs/incident* @sohail-adnan

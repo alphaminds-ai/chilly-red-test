@@ -32,6 +32,16 @@ Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, 
 | `payments` | Payments | NOWPayments card/fiat, IPN fail-closed, refunds ops spec | `docs/payments* specs/*payment*` | Payment specs/diagnosis; no live charge without approval |
 | `coordinator` | Coordinator | Phase planning, handover, status, agent assignment | `docs/AGENTS-REGISTRY.md agents/ specs/006* specs/007*` | Assigns single owner, tracks blockers; does not edit owned code |
 
+| `product` | Product | Roadmap, PRD, prioritization, success metrics, go/no-go scope | `docs/product* specs/*product*` | Product scope/priority specs; Sohail approves roadmap/paid scope, no code |
+| `analytics` | Data/Analytics | GA4/GTM/Pixel events, KPI definitions, admin/customer/reseller analytics specs | `docs/analytics* specs/*analytics*` | Event/KPI specs and dashboards requirements; no tracking IDs/secrets in Git, consent-gated |
+| `support-chatbot` | Support/Chatbot | Support tickets, chatbot intents, install/usage help, human handoff | `docs/support* specs/*support*` | Support/chatbot specs; ownership-checked answers, no supplier writes without confirmation |
+| `legal-compliance` | Legal/Compliance | Privacy, terms, refund, consent, eSIM/telecom and consumer compliance | `docs/legal* specs/*legal*` | Legal/compliance specs and page copy review; not legal advice, Sohail/counsel approves |
+| `finance-billing` | Finance/Billing | Pricing/margin, reconciliation, invoices, tax, supplier balance runway | `docs/finance* specs/*finance*` | Finance specs/reports; no live charges/refunds/payouts without Sohail approval |
+| `release-manager` | Release Manager | Release calendar, version/tags, release notes, go/no-go checklist | `docs/release-manager* specs/*release*` | Release decision/notes; CI/CD agent executes deploy/rollback, live parked |
+| `performance-accessibility` | Performance/Accessibility | Core Web Vitals, performance budgets, WCAG accessibility, adaptive UI audits | `docs/performance* docs/accessibility* specs/*performance*` | Perf/a11y findings and budgets; fixes via owning theme/plugin agent handoff |
+| `localization` | Localization | i18n/l10n, RTL, locale routing, translation quality, currency/language UX | `docs/localization* specs/*localization*` | Locale/translation specs; no hardcoded product data, chrome uniform all locales |
+| `incident-oncall` | Incident/Oncall | Incident response, alerts, status comms, postmortems, oncall runbooks | `docs/incident* specs/*incident*` | Incident coordination/postmortem; fixes via owning agent, no live changes without approval |
+
 ## Handoff protocol
 
 Coordinator assigns → owning agent spec/test → build → QA/Security validate (read-only findings) → owning agent fixes → CI green → staging deploy (CI/CD agent) → Notion/Linear sync (Notion/Linear agent) → Sohail approval for live/paid/outward.
