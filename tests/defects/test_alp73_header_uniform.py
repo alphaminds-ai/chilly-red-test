@@ -13,5 +13,15 @@ if '.chilly-header{display:block' not in css: fails.append('header not display:b
 if "setProperty('display','none','important')" not in js: fails.append('guard does not force-hide legacy selects inline-important')
 if 'chilly-currency-select' not in js or 'chilly-language-select' not in js: fails.append('guard missing legacy select selectors')
 if 'MutationObserver' not in js: fails.append('guard does not observe late legacy injection')
+# Reopen 2026-12-17 home screenshot: nav + duplicate USD select overlapped pills,
+# logo/hero cropped. Header must be correct in CSS alone (pre-JS / legacy injection):
+for token in ['html,body{overflow-x:clip!important}',
+              'body.chilly-premium .chilly-header{max-width:100vw!important;overflow:clip!important}',
+              'body.chilly-premium .chilly-header select{display:none!important}',
+              'body.chilly-premium .chilly-header__inner{box-sizing:border-box!important;max-width:100%!important}',
+              '@media(max-width:1024px){body.chilly-premium .chilly-nav{display:none!important}}']:
+    if token not in css: fails.append(f'missing reopen guard {token}')
+# currency pill must stay reachable at 320 (was display:none)
+if '.chilly-currency-pill{display:none!important}' in css: fails.append('currency pill hidden at 320')
 print('FAIL',fails) if fails else print('alp73 header uniform PASS')
 sys.exit(1 if fails else 0)
