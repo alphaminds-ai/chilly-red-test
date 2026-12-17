@@ -21,18 +21,11 @@ $chilly_chip_groups = array(
 		array( __( 'eSIM deals', 'chilly-premium' ), '/esim-deals/' ),
 		array( __( 'Long-validity eSIM', 'chilly-premium' ), '/long-validity-esim/' ),
 	),
-	__( 'Regional', 'chilly-premium' ) => array(
-		array( __( 'Europe eSIM', 'chilly-premium' ), '/europe-esim/' ),
-		array( __( 'Asia eSIM', 'chilly-premium' ), '/asia-esim/' ),
-		array( __( 'Middle East eSIM', 'chilly-premium' ), '/middle-east-esim/' ),
-		array( __( 'Global eSIM', 'chilly-premium' ), '/global-esim/' ),
-	),
 	__( 'Plans by IP', 'chilly-premium' ) => array(
 		array( __( 'Local IP eSIM', 'chilly-premium' ), '/local-ip-esim/' ),
 		array( __( 'UAE IP eSIM', 'chilly-premium' ), '/uae-ip-esim/' ),
 		array( __( 'USA IP eSIM', 'chilly-premium' ), '/usa-ip-esim/' ),
 		array( __( 'UK IP eSIM', 'chilly-premium' ), '/uk-ip-esim/' ),
-		array( __( 'eSIM for hotspot', 'chilly-premium' ), '/esim-for-hotspot/' ),
 	),
 	__( 'Budget', 'chilly-premium' ) => array(
 		array( __( 'eSIM under $10', 'chilly-premium' ), '/esim-under-10/' ),

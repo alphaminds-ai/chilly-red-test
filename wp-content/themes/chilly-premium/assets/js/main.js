@@ -174,20 +174,21 @@
 			try { new google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'chilly-google-translate'); } catch (err) { /* blocked/offline: picker + cookie still persist */ }
 		};
 		var d = document.createElement('div');
-		d.id = 'chilly-google-translate'; d.className = 'chilly-translate-box';
+		d.hidden = true; d.id = 'chilly-google-translate'; d.className = 'chilly-translate-box';
 		d.setAttribute('aria-hidden', 'true');
 		d.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden';
 		document.body.appendChild(d);
 		var s = document.createElement('script');
 		s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-		s.async = true; document.head.appendChild(s);
+		s.async = true; s.onerror = function () { window.__chillyTranslateLoaded = false; d.remove(); }; document.head.appendChild(s);
 	}
-	window.__chillyLoadTranslate = loadGoogleTranslate;
+	function loadChillyTranslate() { loadGoogleTranslate(); }
+	window.__chillyLoadTranslate = loadChillyTranslate;
 	function applyLanguage(value) {
 		if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(value)) return; // allowlist: no cookie/combo injection
 		document.documentElement.lang = value;
 		document.cookie = 'googtrans=/en/' + value + ';path=/;max-age=31536000;SameSite=Lax';
-		loadGoogleTranslate();
+		loadChillyTranslate();
 		var tries = 0, timer = window.setInterval(function () {
 			var combo = document.querySelector('.goog-te-combo');
 			if (combo) { combo.value = value; combo.dispatchEvent(new Event('change', { bubbles: true })); window.clearInterval(timer); }
@@ -204,6 +205,7 @@
 			else { var span = btn.querySelector('span'); if (span) span.textContent = value.split('-')[0].toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
 		}
 		if (kind === 'language') applyLanguage(value);
+		if (kind === 'currency' && !data.sel) { var u = new URL(window.location.href); u.searchParams.set('chilly_cur_set', value); window.location.href = u.toString(); return; }
 		document.dispatchEvent(new CustomEvent('chilly:' + kind + '-change', { detail: { value: value, label: label } }));
 		closePickers();
 	}
@@ -211,6 +213,7 @@
 		var wasOpen = btn.getAttribute('aria-expanded') === 'true';
 		closePickers(); if (wasOpen) return;
 		if (kind === 'language') loadGoogleTranslate();
+		if (kind === 'language') loadChillyTranslate();
 		var data = pickerOptions(kind), menu = document.createElement('div');
 		menu.className = 'chilly-picker-menu'; menu.setAttribute('role', 'menu');
 		menu.setAttribute('aria-label', kind === 'currency' ? 'Choose currency' : 'Choose language');
@@ -231,6 +234,19 @@
 		var first = menu.querySelector('[aria-checked="true"]') || menu.firstChild;
 		if (first) first.focus({ preventScroll: true });
 	}
+	function restorePicker(kind) { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } }
+	function syncPickerInitial() {
+		['currency', 'language'].forEach(function (kind) {
+			var data = pickerOptions(kind), stored = restorePicker(kind);
+			var current = stored || (kind === 'currency' ? 'USD' : 'en');
+			if (data.sel && data.sel.value !== current) data.sel.value = current;
+			document.querySelectorAll(kind === 'currency' ? '[data-chilly-currency]' : '[data-chilly-language]').forEach(function (btn) {
+				if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = current; }
+				else { var span = btn.querySelector('span'); if (span) span.textContent = current.split('-')[0].toUpperCase(); }
+			});
+		});
+	}
+	syncPickerInitial();
 	[['currency', '[data-chilly-currency]'], ['language', '[data-chilly-language]']].forEach(function (pair) {
 		document.querySelectorAll(pair[1]).forEach(function (btn) {
 			btn.setAttribute('data-chilly-picker', pair[0]);
