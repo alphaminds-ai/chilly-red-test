@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Validate autonomous loop wiring: registry, gitlab ci, spec, guardrails."""
+"""Validate autonomous loop wiring: registry, GitHub Actions, spec, guardrails."""
 import pathlib,sys
 r=pathlib.Path(__file__).resolve().parent.parent
-checks={".gitlab-ci.yml": ["deploy-staging","qa-playwright","secret-sast-sca"], "specs/013-autonomous-devsecops-gitlab-loop.md":["dry-run"], "docs/DEVSECOPS-AUTONOMOUS-LOOP.md":["25 agents"]}
+checks={".github/workflows/deploy.yml": ["FTPS"], ".github/workflows/security.yml": ["Semgrep"], "specs/013-autonomous-devsecops-github-loop.md":["dry-run"], "docs/DEVSECOPS-AUTONOMOUS-LOOP.md":["25 agents"]}
 bad=[]
 for f,keys in checks.items():
  t=(r/f).read_text() if (r/f).exists() else ""

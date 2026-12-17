@@ -40,4 +40,4 @@ Runbook docs/RUNBOOK-HANDOVER.md, release docs/RELEASE.md, rotation docs/SECRET-
 SPEC-009 (Gemini 001-006): specs/009-checkout-routing-guards.md, guards in chilly-premium-ui includes/guards.php + cpui.js checkout guard (staging only, live parked, dry-run ON).
 
 ## Autonomous DevSecOps (2026-12-17)
-GitLab `.gitlab-ci.yml` mirror + GitHub Actions, 25-agent loop SPEC-013, docs/DEVSECOPS-AUTONOMOUS-LOOP.md. Live parked, dry-run ON.
+GitHub Actions, 25-agent loop SPEC-013, docs/DEVSECOPS-AUTONOMOUS-LOOP.md. Live parked, dry-run ON.
