@@ -15,6 +15,15 @@ $chilly_logged_in = is_user_logged_in();
 $chilly_cart_n    = function_exists( 'chilly_premium_cart_count' ) ? chilly_premium_cart_count() : 0;
 $chilly_cart_url  = function_exists( 'chilly_premium_cart_url' ) ? chilly_premium_cart_url() : home_url( '/cart/' );
 $chilly_acct_url  = function_exists( 'chilly_premium_account_url' ) ? chilly_premium_account_url() : home_url( '/my-account/' );
+// ALP-69: server-side active route for bottom nav + More drawer (no-JS correct;
+// theme JS keeps it in sync). Home is exact-match, others prefix-match so
+// /destinations/<country>/ keeps eSIM active.
+$chilly_req_path  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '/';
+$chilly_req_path  = '/' . trim( $chilly_req_path, '/' );
+$chilly_is_active = static function ( $chilly_url ) use ( $chilly_req_path ) {
+	$chilly_path = '/' . trim( (string) wp_parse_url( $chilly_url, PHP_URL_PATH ), '/' );
+	return '/' === $chilly_path ? '/' === $chilly_req_path : ( $chilly_req_path === $chilly_path || 0 === strpos( $chilly_req_path, $chilly_path . '/' ) );
+};
 $chilly_nav       = array(
 	array( __( 'Destinations', 'chilly-premium' ), home_url( '/destinations/' ) ),
 	array( __( 'Guides', 'chilly-premium' ), home_url( '/guides/' ) ),
@@ -74,7 +83,7 @@ $chilly_nav       = array(
 		</div>
 	</div>
 
-	<div class="chilly-mobile-menu" id="chilly-mobile-menu" data-chilly-mobile-menu hidden>
+	<div class="chilly-mobile-menu" id="chilly-more-drawer" data-chilly-mobile-menu hidden>
 		<nav aria-label="<?php esc_attr_e( 'Mobile', 'chilly-premium' ); ?>">
 			<?php
 			if ( has_nav_menu( 'mobile' ) || has_nav_menu( 'primary' ) ) {
@@ -88,33 +97,33 @@ $chilly_nav       = array(
 			} else {
 				echo '<ul class="chilly-mobile-menu__list">';
 				foreach ( $chilly_nav as $chilly_item ) {
-					printf( '<li><a href="%s">%s</a></li>', esc_url( $chilly_item[1] ), esc_html( $chilly_item[0] ) );
+					printf( '<li><a href="%s"%s>%s</a></li>', esc_url( $chilly_item[1] ), $chilly_is_active( $chilly_item[1] ) ? ' aria-current="page"' : '', esc_html( $chilly_item[0] ) );
 				}
 				echo '</ul>';
 			}
 			?>
 			<ul class="chilly-mobile-menu__list chilly-mobile-menu__list--secondary">
-				<li><a href="<?php echo esc_url( $chilly_acct_url ); ?>"><?php echo $chilly_logged_in ? esc_html__( 'My account', 'chilly-premium' ) : esc_html__( 'Log in / Register', 'chilly-premium' ); ?></a></li>
-				<li><a href="<?php echo esc_url( $chilly_cart_url ); ?>"><?php esc_html_e( 'Cart', 'chilly-premium' ); ?></a></li>
+				<li><a href="<?php echo esc_url( $chilly_acct_url ); ?>"<?php echo $chilly_is_active( $chilly_acct_url ) ? ' aria-current="page"' : ''; ?>><?php echo $chilly_logged_in ? esc_html__( 'My account', 'chilly-premium' ) : esc_html__( 'Log in / Register', 'chilly-premium' ); ?></a></li>
+				<li><a href="<?php echo esc_url( $chilly_cart_url ); ?>"<?php echo $chilly_is_active( $chilly_cart_url ) ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Cart', 'chilly-premium' ); ?></a></li>
 			</ul>
 		</nav>
 	</div>
 </header>
 
 <nav class="chilly-bottom-nav" aria-label="<?php esc_attr_e( 'Quick navigation', 'chilly-premium' ); ?>">
-	<a class="chilly-bottom-nav__item" href="<?php echo esc_url( home_url( '/' ) ); ?>">
+	<a class="chilly-bottom-nav__item<?php echo $chilly_is_active( home_url( '/' ) ) ? ' is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/' ) ); ?>"<?php echo $chilly_is_active( home_url( '/' ) ) ? ' aria-current="page"' : ''; ?>>
 		<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
 		<span><?php esc_html_e( 'Home', 'chilly-premium' ); ?></span>
 	</a>
-	<a class="chilly-bottom-nav__item" href="<?php echo esc_url( home_url( '/destinations/' ) ); ?>">
+	<a class="chilly-bottom-nav__item<?php echo $chilly_is_active( home_url( '/destinations/' ) ) ? ' is-active' : ''; ?>" href="<?php echo esc_url( home_url( '/destinations/' ) ); ?>"<?php echo $chilly_is_active( home_url( '/destinations/' ) ) ? ' aria-current="page"' : ''; ?>>
 		<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>
 		<span><?php esc_html_e( 'eSIM', 'chilly-premium' ); ?></span>
 	</a>
-	<a class="chilly-bottom-nav__item" href="<?php echo esc_url( $chilly_acct_url ); ?>">
+	<a class="chilly-bottom-nav__item<?php echo $chilly_is_active( $chilly_acct_url ) ? ' is-active' : ''; ?>" href="<?php echo esc_url( $chilly_acct_url ); ?>"<?php echo $chilly_is_active( $chilly_acct_url ) ? ' aria-current="page"' : ''; ?>>
 		<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
 		<span><?php echo $chilly_logged_in ? esc_html__( 'Account', 'chilly-premium' ) : esc_html__( 'Login', 'chilly-premium' ); ?></span>
 	</a>
-	<button class="chilly-bottom-nav__item" type="button" data-chilly-menu-toggle aria-expanded="false" aria-controls="chilly-mobile-menu">
+	<button class="chilly-bottom-nav__item" type="button" data-chilly-menu-toggle aria-expanded="false" aria-controls="chilly-more-drawer">
 		<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
 		<span><?php esc_html_e( 'More', 'chilly-premium' ); ?></span>
 	</button>
