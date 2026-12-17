@@ -214,6 +214,56 @@ function chilly_premium_fallback_destinations( $atts ) {
 	return ob_get_clean();
 }
 
+/* ------------------------------------------------- currency (ALP-67) */
+
+/** Allowlisted currency codes (picker fallback list; server is authority). */
+function chilly_premium_currency_codes() {
+	return array( 'USD', 'AED', 'EUR', 'GBP', 'INR', 'SAR', 'PKR', 'PHP', 'THB', 'JPY', 'KRW', 'SGD', 'HKD', 'CNY', 'TWD', 'MYR', 'IDR', 'VND' );
+}
+function chilly_premium_valid_currency( $code ) {
+	return is_string( $code ) && in_array( $code, chilly_premium_currency_codes(), true );
+}
+
+/**
+ * Invalid currency params must not propagate into add-to-cart hrefs
+ * (QA 2026-12-18: ?chilly_cur_set=ZZQ9 reflected in href query strings).
+ * Strip invalid chilly_currency/chilly_cur_set via redirect before render.
+ */
+add_action( 'template_redirect', 'chilly_premium_sanitise_currency_params', 0 );
+function chilly_premium_sanitise_currency_params() {
+	if ( is_admin() || ! isset( $_SERVER['REQUEST_URI'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		return;
+	}
+	$bad = false;
+	foreach ( array( 'chilly_currency', 'chilly_cur_set' ) as $key ) {
+		if ( isset( $_GET[ $key ] ) && ! chilly_premium_valid_currency( sanitize_text_field( wp_unslash( $_GET[ $key ] ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$bad = true;
+		}
+	}
+	if ( ! $bad ) {
+		return;
+	}
+	$url = remove_query_arg( array( 'chilly_currency', 'chilly_cur_set' ) );
+	wp_safe_redirect( $url ? $url : home_url( '/' ), 302 );
+	exit;
+}
+
+/**
+ * Drop any server-rendered legacy currency select (duplicate control);
+ * the JS guard removes the JS-injected one. Picker is the one control.
+ */
+add_action( 'template_redirect', 'chilly_premium_strip_legacy_currency_select', 1 );
+function chilly_premium_strip_legacy_currency_select() {
+	if ( is_admin() ) {
+		return;
+	}
+	ob_start(
+		static function ( $html ) {
+			return preg_replace( '#<select[^>]*class="[^"]*chilly-currency-select[^"]*"[^>]*>.*?</select>#is', '', $html );
+		}
+	);
+}
+
 function chilly_premium_fallback_currency() {
 	$code = function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'USD';
 	return '<span class="chilly-currency-code">' . esc_html( $code ) . '</span>';

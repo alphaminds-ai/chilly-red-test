@@ -95,6 +95,37 @@ function cpui_destination_categories( $limit = 0 ) {
 }
 
 /**
+ * ALP-67: convert a category from-price through the product price path.
+ * Formatting the raw DB _price with wc_price() only swaps the currency
+ * symbol (3.50 $ -> 3.50 EUR); WC_Product::get_price() is the path plan
+ * cards use and carries the numeric conversion (12.08 -> 11.30 EUR).
+ * The cheapest product is re-read so its converted price is shown; when
+ * it cannot be loaded the raw minimum is kept rather than invented.
+ *
+ * @param object $row term_id/min_price/product_id row.
+ */
+function cpui_converted_from_price( $row ) {
+	$raw = (float) $row->min_price;
+	if ( ! empty( $row->product_id ) && function_exists( 'wc_get_product' ) ) {
+		$product = wc_get_product( (int) $row->product_id );
+		if ( $product && method_exists( $product, 'get_price' ) ) {
+			$converted = $product->get_price();
+			if ( is_numeric( $converted ) && (float) $converted > 0 ) {
+				// get_price() converts the product's own price; scale the
+				// category minimum by the same rate when the sampled
+				// product is not itself the minimum.
+				$own = $product->get_price( 'edit' ); // unfiltered base price
+				if ( is_numeric( $own ) && (float) $own > 0 && abs( (float) $own - $raw ) > 0.001 ) {
+					return round( $raw * ( (float) $converted / (float) $own ), 2 );
+				}
+				return (float) $converted;
+			}
+		}
+	}
+	return $raw;
+}
+
+/**
  * Minimum published-product price per product_cat term, in one query
  * (the catalogue has thousands of products; per-category queries
  * would be far too slow). Native posts/postmeta/term tables only.
@@ -113,7 +144,8 @@ function cpui_category_from_prices() {
 	global $wpdb;
 	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- single read-only aggregate over native tables.
 	$rows = $wpdb->get_results(
-		"SELECT tt.term_id AS term_id, MIN(CAST(pm.meta_value AS DECIMAL(12,2))) AS min_price
+		"SELECT tt.term_id AS term_id, MIN(CAST(pm.meta_value AS DECIMAL(12,2))) AS min_price,
+		        MIN(p.ID) AS product_id
 		 FROM {$wpdb->term_taxonomy} tt
 		 INNER JOIN {$wpdb->term_relationships} tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
 		 INNER JOIN {$wpdb->posts} p ON p.ID = tr.object_id
@@ -127,7 +159,7 @@ function cpui_category_from_prices() {
 	// phpcs:enable
 	if ( is_array( $rows ) ) {
 		foreach ( $rows as $row ) {
-			$cache[ (int) $row->term_id ] = (float) $row->min_price;
+			$cache[ (int) $row->term_id ] = cpui_converted_from_price( $row );
 		}
 	}
 	return $cache;

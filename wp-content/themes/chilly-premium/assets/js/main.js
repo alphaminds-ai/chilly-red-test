@@ -197,7 +197,9 @@
 	}
 	function applyPickerChoice(kind, value, label, btn) {
 		var cfg = PICKERS[kind], data = pickerOptions(kind);
-		if (data.sel) { data.sel.value = value; data.sel.dispatchEvent(new Event('change', { bubbles: true })); }
+		/* ALP-67 allowlist: only known currency codes may navigate/persist. */
+		if (kind === 'currency' && PICKERS.currency.fallback.indexOf(value) < 0) { closePickers(); return; }
+		if (kind !== 'currency' && data.sel) { data.sel.value = value; data.sel.dispatchEvent(new Event('change', { bubbles: true })); }
 		try { window.localStorage.setItem(cfg.key, value); } catch (e) {}
 		document.cookie = cfg.key + '=' + encodeURIComponent(value) + ';path=/;max-age=31536000;SameSite=Lax';
 		if (btn) {
@@ -205,7 +207,9 @@
 			else { var span = btn.querySelector('span'); if (span) span.textContent = value.split('-')[0].toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
 		}
 		if (kind === 'language') applyLanguage(value);
-		if (kind === 'currency' && !data.sel) { var u = new URL(window.location.href); u.searchParams.set('chilly_cur_set', value); window.location.href = u.toString(); return; }
+		/* ALP-67: server conversion is the only numeric path; legacy select
+		   is removed, so always navigate with both conversion params. */
+		if (kind === 'currency') { var u = new URL(window.location.href); u.searchParams.set('chilly_currency', value); u.searchParams.set('chilly_cur_set', value); window.location.href = u.toString(); return; }
 		document.dispatchEvent(new CustomEvent('chilly:' + kind + '-change', { detail: { value: value, label: label } }));
 		closePickers();
 	}
@@ -238,6 +242,7 @@
 	function syncPickerInitial() {
 		['currency', 'language'].forEach(function (kind) {
 			var data = pickerOptions(kind), stored = restorePicker(kind);
+			if (kind === 'currency') { var m = document.cookie.match(/(?:^|; )chilly_currency=([A-Z]{3})/); var q = new URLSearchParams(window.location.search).get('chilly_cur_set'); var srv = (q && PICKERS.currency.fallback.indexOf(q) >= 0) ? q : (m && PICKERS.currency.fallback.indexOf(m[1]) >= 0 ? m[1] : null); if (srv) stored = srv; }
 			var current = stored || (kind === 'currency' ? 'USD' : 'en');
 			if (data.sel && data.sel.value !== current) data.sel.value = current;
 			document.querySelectorAll(kind === 'currency' ? '[data-chilly-currency]' : '[data-chilly-language]').forEach(function (btn) {
@@ -272,10 +277,10 @@
 (function(){
   function syncLogo(){var dark=document.documentElement.getAttribute('data-theme')==='dark';document.querySelectorAll('[data-chilly-logo]').forEach(function(img){var want=dark?img.dataset.logoDark:img.dataset.logoLight;if(want&&img.getAttribute('src')!==want)img.setAttribute('src',want);});}
   syncLogo(); new MutationObserver(syncLogo).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  /* Legacy currency/language selects stay in DOM (hidden by CSS): they
-     carry rates + conversion/language handlers the picker menus drive. */
+  /* ALP-67: legacy currency select is REMOVED (duplicate control; picker
+     navigates server conversion). Language select stays hidden (ALP-68). */
   var legacy=['.chilly-header-right','#chilly-aff-share','#chilly-chat','#chilly-chat-btn','#chilly-more-sheet','.chilly-more-sheet','#chilly-mobile-menu:not([data-chilly-mobile-menu])'];
-  function hideLegacySelects(){document.querySelectorAll('select.chilly-currency-select,.chilly-language-select,select.chilly-language-select').forEach(function(el){el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true');el.setAttribute('tabindex','-1');});}
+  function hideLegacySelects(){document.querySelectorAll('select.chilly-currency-select').forEach(function(el){el.remove();});document.querySelectorAll('.chilly-language-select,select.chilly-language-select').forEach(function(el){el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true');el.setAttribute('tabindex','-1');});}
   function clean(){hideLegacySelects();legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
     document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"]').forEach(function(el){el.remove();});
     /* Strip eager legacy Translate only until selector open lazy-loads it (ALP-68). */
