@@ -144,23 +144,55 @@
 		});
 	});
 	/* Currency / language pickers (defect fix 2026-12-17): pills open a
-	   real menu built from the legacy chilly-ui selects (which carry the
-	   currency rates + language handler and stay in DOM, hidden by CSS).
-	   Choosing sets the legacy select + dispatches change so prices /
-	   language actually switch; choice persists cookie+localStorage.
-	   USD / English default. Fallback lists only if legacy absent. */
+	   real menu built from the legacy chilly-ui selects (hidden by CSS).
+	   Choosing sets the legacy select + dispatches change; choice persists
+	   cookie+localStorage. USD / English default. Fallback if legacy absent.
+	   ALP-68: the legacy language select has NO handler anywhere, so the
+	   language picker drives Google Translate itself, lazy-loaded only
+	   when the selector opens (never on page load). */
 	var PICKERS = {
 		currency: { select: 'select.chilly-currency-select', key: 'chilly_currency', fallback: ['USD','AED','EUR','GBP','INR','SAR','PKR','PHP','THB','JPY','KRW','SGD','HKD','CNY','TWD','MYR','IDR','VND'] },
-		language: { select: '.chilly-language-select select, select.chilly-language-select', key: 'chilly_language', fallback: ['English','العربية','हिन्दी','اردو','简体中文','繁體中文','한국어','日本語','ไทย','Tiếng Việt','Bahasa Indonesia','Bahasa Melayu','Filipino','Français','Deutsch','Español','Português','Русский'] }
+		language: { select: '.chilly-language-select select, select.chilly-language-select', key: 'chilly_language', fallback: [['en','English'],['ar','العربية'],['hi','हिन्दी'],['ur','اردو'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ko','한국어'],['ja','日本語'],['th','ไทย'],['vi','Tiếng Việt'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['tl','Filipino'],['my','မြန်မာ'],['km','ខ្មែរ'],['lo','ລາວ'],['bn','বাংলা'],['ta','தமிழ்'],['te','తెలుగు'],['ml','മലയാളം'],['fr','Français'],['de','Deutsch'],['es','Español'],['pt','Português'],['ru','Русский']] }
 	};
 	function pickerOptions(kind) {
 		var cfg = PICKERS[kind], sel = document.querySelector(cfg.select);
 		if (sel && sel.options.length) return { sel: sel, opts: Array.prototype.map.call(sel.options, function (o) { return { value: o.value, label: o.textContent.trim() }; }) };
-		return { sel: null, opts: cfg.fallback.map(function (v) { return { value: v, label: v }; }) };
+		return { sel: null, opts: cfg.fallback.map(function (v) { return Array.isArray(v) ? { value: v[0], label: v[1] } : { value: v, label: v }; }) };
 	}
 	function closePickers() {
 		document.querySelectorAll('.chilly-picker-menu').forEach(function (m) { m.remove(); });
 		document.querySelectorAll('[data-chilly-picker]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+	}
+	/* ALP-68 Google Translate, lazy-load ONLY on language selector open.
+	   Fixed https URL, loaded once; our picker menu is the visible
+	   selector, the widget combo stays off-screen and is driven on
+	   choice. Exposed for the delegated guard fallback below. */
+	function loadGoogleTranslate() {
+		if (window.__chillyTranslateLoaded) return;
+		window.__chillyTranslateLoaded = true;
+		window.googleTranslateElementInit = function () {
+			try { new google.translate.TranslateElement({ pageLanguage: 'en', autoDisplay: false }, 'chilly-google-translate'); } catch (err) { /* blocked/offline: picker + cookie still persist */ }
+		};
+		var d = document.createElement('div');
+		d.id = 'chilly-google-translate'; d.className = 'chilly-translate-box';
+		d.setAttribute('aria-hidden', 'true');
+		d.style.cssText = 'position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden';
+		document.body.appendChild(d);
+		var s = document.createElement('script');
+		s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+		s.async = true; document.head.appendChild(s);
+	}
+	window.__chillyLoadTranslate = loadGoogleTranslate;
+	function applyLanguage(value) {
+		if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(value)) return; // allowlist: no cookie/combo injection
+		document.documentElement.lang = value;
+		document.cookie = 'googtrans=/en/' + value + ';path=/;max-age=31536000;SameSite=Lax';
+		loadGoogleTranslate();
+		var tries = 0, timer = window.setInterval(function () {
+			var combo = document.querySelector('.goog-te-combo');
+			if (combo) { combo.value = value; combo.dispatchEvent(new Event('change', { bubbles: true })); window.clearInterval(timer); }
+			else if (++tries > 25) window.clearInterval(timer); // ~5s; cookie persists if widget blocked
+		}, 200);
 	}
 	function applyPickerChoice(kind, value, label, btn) {
 		var cfg = PICKERS[kind], data = pickerOptions(kind);
@@ -169,14 +201,16 @@
 		document.cookie = cfg.key + '=' + encodeURIComponent(value) + ';path=/;max-age=31536000;SameSite=Lax';
 		if (btn) {
 			if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = value; else btn.textContent = value; }
-			else { var span = btn.querySelector('span'); if (span) span.textContent = label.slice(0, 2).toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
+			else { var span = btn.querySelector('span'); if (span) span.textContent = value.split('-')[0].toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
 		}
+		if (kind === 'language') applyLanguage(value);
 		document.dispatchEvent(new CustomEvent('chilly:' + kind + '-change', { detail: { value: value, label: label } }));
 		closePickers();
 	}
 	function openPicker(kind, btn) {
 		var wasOpen = btn.getAttribute('aria-expanded') === 'true';
 		closePickers(); if (wasOpen) return;
+		if (kind === 'language') loadGoogleTranslate();
 		var data = pickerOptions(kind), menu = document.createElement('div');
 		menu.className = 'chilly-picker-menu'; menu.setAttribute('role', 'menu');
 		menu.setAttribute('aria-label', kind === 'currency' ? 'Choose currency' : 'Choose language');
@@ -226,12 +260,13 @@
      carry rates + conversion/language handlers the picker menus drive. */
   var legacy=['.chilly-header-right','#chilly-aff-share','#chilly-chat','#chilly-chat-btn','#chilly-more-sheet','.chilly-more-sheet','#chilly-mobile-menu:not([data-chilly-mobile-menu])'];
   function clean(){legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
-    document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"],script[src*="translate.google.com"]').forEach(function(el){el.remove();});}
+    document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"]').forEach(function(el){el.remove();});
+    /* Strip eager legacy Translate only until selector open lazy-loads it (ALP-68). */
+    if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"]').forEach(function(el){el.remove();});}
   clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800);
-  document.addEventListener('click',function(e){var b=e.target.closest('[data-chilly-language]');if(!b||window.__chillyTranslateLoaded)return;if(document.querySelector('.chilly-language-select'))return;window.__chillyTranslateLoaded=true;
-    window.googleTranslateElementInit=function(){try{new google.translate.TranslateElement({pageLanguage:'en',autoDisplay:false},'chilly-google-translate');}catch(err){}};
-    var d=document.createElement('div');d.id='chilly-google-translate';d.className='chilly-translate-box';document.body.appendChild(d);
-    var s=document.createElement('script');s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';s.async=true;document.head.appendChild(s);});
+  /* Delegated fallback for language buttons added after picker binding;
+     picker buttons stopPropagation and lazy-load in openPicker instead. */
+  document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-chilly-language]')&&window.__chillyLoadTranslate)window.__chillyLoadTranslate();});
 })();
 
 /* ALP-50 plan-card select + checkout fallback (theme-owned, idempotent).
