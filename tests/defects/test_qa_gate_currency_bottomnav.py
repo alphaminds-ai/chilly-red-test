@@ -15,7 +15,7 @@ fails = []
 for token in ['bottom-nav-missing-mobile', 'bottom-nav-no-active-state',
               'bottom-nav-wrong-active', 'bottom-nav-dummy', 'select-no-effect',
               'toggle-no-effect', 'isNavigationRequest', 'navCount',
-              'ERR_ABORTED']:
+              'ERR_ABORTED', 'resourceType']:
     if token not in gate:
         fails.append(f'qa_gate missing {token}')
 # Selects must be exercised from Node (navigation-tolerant), not only in-page.
