@@ -243,7 +243,7 @@ function chilly_premium_account_url() {
 }
 
 /* ------------------------------------------------- local avatars only */
-/* Sohail approved: Gravatar disabled, local initials SVG, no gravatar.com. */
+/* Sohail approved: Gravatar disabled, local initials SVG, no external avatar host. */
 add_filter( 'pre_option_show_avatars', '__return_zero' );
 add_filter( 'get_avatar', 'chilly_premium_local_avatar', 10, 5 );
 add_filter( 'get_avatar_url', 'chilly_premium_local_avatar_url', 10, 3 );
