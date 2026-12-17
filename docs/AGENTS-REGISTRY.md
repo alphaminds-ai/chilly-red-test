@@ -66,3 +66,8 @@ Regular updates: GitHub branch/trailer/PR/CHANGELOG/CI evidence every change; Li
 ## Architect added (SPEC-018, 2026-12-17) — 25 active agents
 | `architect` | Architect | System architecture, integration/plumbing/wiring, ADRs/contracts, integration gate + sign-off | `docs/architecture* docs/ARCHITECTURE* specs/018* tests/integration/architecture*` | Design/contract/integration tests + PR wiring review only; lane agents implement, QA gates, Coordinator assigns |
 Active 25: previous 24 (SPEC-016) + architect. Every approved story: product documents, architect designs integration, lane agent implements, qa-playwright tests, pentest security, architect+QA integration validation, cicd-devsecops deploys staging, notion-linear tracks. See `docs/ARCHITECTURE-INTEGRATION.md`.
+
+## Scrum Master + SDLC Management added (SPEC-019, 2026-12-17) — 27 active agents
+| `scrum-master` | Scrum Master | Sprint flow/ceremonies, refinement/DoR, WIP, impediment removal, review/retro, flow metrics | `docs/scrum* specs/019*` | Flow only; product priority, coordinator assignment, notion-linear sync unchanged |
+| `sdlc-management` | SDLC Management | Lifecycle gates G0-G8, traceability, change control, lifecycle audit, release readiness | `docs/sdlc* docs/SCRUM-SDLC* specs/019*` | Gates/audit only; architect/QA/pentest/cicd gates unchanged |
+Active 27: previous 25 (SPEC-018) + scrum-master + sdlc-management. See `docs/SCRUM-SDLC-OPERATING-MODEL.md`.

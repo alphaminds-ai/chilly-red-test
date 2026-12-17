@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- SPEC-019 scrum-master + sdlc-management agents added (27 active): sprint flow/ceremonies/impediments + SDLC gates G0-G8/traceability/change control (docs/SCRUM-SDLC-OPERATING-MODEL.md). Live parked, dry-run ON.
 - SPEC-018 architect agent added (25 active): integration/plumbing/wiring owner, architecture gate+sign-off, Batch1 story implement/test/integration responsibility matrix (docs/ARCHITECTURE-INTEGRATION.md). Live parked, dry-run ON.
 - SPEC-017 batch1 Sohail decision 2026-12-17: approve 01 offline install (US-C12, plugin-build+pentest), approve 02 scheduled activation research-only (US-C13, supplier-api+product), defer 03/04/05, reject 06; Linear ALP-33/ALP-34, ALP-32 updated.
 - SPEC-017 product+gemini continuous story loop: daily ideas, backlog batch 2026-12-17 (6 ideas awaiting Sohail), Notion/dashboard activity, Linear only post-approval.

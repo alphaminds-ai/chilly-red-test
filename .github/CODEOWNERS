@@ -82,3 +82,12 @@
 /docs/architecture* @sohail-adnan
 # Agent: architect
 /specs/018* @sohail-adnan
+
+# Agent: scrum-master
+/docs/scrum* @sohail-adnan
+# Agent: sdlc-management
+/docs/sdlc* @sohail-adnan
+# Agent: sdlc-management
+/docs/SCRUM-SDLC* @sohail-adnan
+# Agent: scrum-master
+/specs/019* @sohail-adnan

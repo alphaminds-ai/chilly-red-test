@@ -34,3 +34,5 @@ All agents continuously work their lane and update activity in Linear and/or Not
 - [Catalog Data](catalog-data.md) / [WordPress Platform](wordpress-platform.md) — added SPEC-016; merged aliases user-stories/browser-github/release-manager/finance-billing (no new work). 24 active agents (SPEC-016).
 
 - [Architect](architect.md) — architecture/integration/plumbing/wiring, integration gate+sign-off (SPEC-018). 25 active agents.
+
+- [Scrum Master](scrum-master.md) / [SDLC Management](sdlc-management.md) — sprint flow + lifecycle gates/traceability (SPEC-019). 27 active agents.

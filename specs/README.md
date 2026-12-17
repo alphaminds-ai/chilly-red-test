@@ -24,3 +24,5 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 - `specs/017-product-story-gemini-loop.md` — product (incl. merged user-stories) + gemini daily proactive stories, Notion/dashboard, batched Sohail approval per story
 
 - `specs/018-architect-integration-ownership.md` — architect agent, integration ownership, story RACI
+
+- `specs/019-scrum-sdlc-management.md` — scrum-master + sdlc-management agents, flow vs lifecycle gates
