@@ -91,3 +91,12 @@
 /docs/SCRUM-SDLC* @sohail-adnan
 # Agent: scrum-master
 /specs/019* @sohail-adnan
+
+# Agent: database-admin
+/docs/database* @sohail-adnan
+# Agent: database-admin
+/docs/DATABASE-ADMIN* @sohail-adnan
+# Agent: database-admin
+/specs/020* @sohail-adnan
+# Agent: database-admin
+/tests/database/ @sohail-adnan

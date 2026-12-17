@@ -36,3 +36,5 @@ All agents continuously work their lane and update activity in Linear and/or Not
 - [Architect](architect.md) — architecture/integration/plumbing/wiring, integration gate+sign-off (SPEC-018). 25 active agents.
 
 - [Scrum Master](scrum-master.md) / [SDLC Management](sdlc-management.md) — sprint flow + lifecycle gates/traceability (SPEC-019). 27 active agents.
+
+- [Database Admin](database-admin.md) — schema/migrations/indexes/query/integrity/backup-restore/access review (SPEC-020). 28 active agents.

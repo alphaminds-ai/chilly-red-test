@@ -34,7 +34,7 @@ Specs/stories Git source of truth, Notion mirror, Linear issues/projects/status 
 Runbook docs/RUNBOOK-HANDOVER.md, release docs/RELEASE.md, rotation docs/SECRET-ROTATION.md, rollback docs/ROLLBACK-DRILL.md, spec specs/006-devsecops-handover.md. Actions SHA-pinned, SBOM/provenance artifacts, ZAP DAST staging-only, rollback/release workflows (browser sync .github/workflows/*, MCP 403).
 
 ## Permanent agents
-25 permanent agents, single owner per file/task, stay in lane, Git trailer `Agent: <slug>`: docs/AGENTS-REGISTRY.md, agents/, specs/007-agent-registry.md.
+28 permanent agents, single owner per file/task, stay in lane, Git trailer `Agent: <slug>`: docs/AGENTS-REGISTRY.md, agents/, specs/007-agent-registry.md.
 
 ## Checkout/routing guards
 SPEC-009 (Gemini 001-006): specs/009-checkout-routing-guards.md, guards in chilly-premium-ui includes/guards.php + cpui.js checkout guard (staging only, live parked, dry-run ON).

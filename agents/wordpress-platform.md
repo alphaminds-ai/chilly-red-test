@@ -1,6 +1,6 @@
 # Agent: WordPress Platform (`wordpress-platform`)
 
-- **Responsibility:** WP core, hosting/DirectAdmin MCP, DB, cron, backups/restore, PHP/MySQL, multisite platform
+- **Responsibility:** WP core, hosting/DirectAdmin MCP, cron, backup scheduling mechanics, PHP, multisite platform (schema/migrations/indexes/query/integrity/restore verification: database-admin, SPEC-020)
 - **Owned paths:** `docs/platform* specs/*platform*`
 - **Boundary:** Platform ops/specs staging only; no theme/plugin features, no live changes
 - **Git:** branch `agent/wordpress-platform/<task>`, trailer `Agent: wordpress-platform`, PR `[wordpress-platform] ...`, Linear label `agent:wordpress-platform`

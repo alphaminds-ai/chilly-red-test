@@ -71,3 +71,7 @@ Active 25: previous 24 (SPEC-016) + architect. Every approved story: product doc
 | `scrum-master` | Scrum Master | Sprint flow/ceremonies, refinement/DoR, WIP, impediment removal, review/retro, flow metrics | `docs/scrum* specs/019*` | Flow only; product priority, coordinator assignment, notion-linear sync unchanged |
 | `sdlc-management` | SDLC Management | Lifecycle gates G0-G8, traceability, change control, lifecycle audit, release readiness | `docs/sdlc* docs/SCRUM-SDLC* specs/019*` | Gates/audit only; architect/QA/pentest/cicd gates unchanged |
 Active 27: previous 25 (SPEC-018) + scrum-master + sdlc-management. See `docs/SCRUM-SDLC-OPERATING-MODEL.md`.
+
+## Database Admin added (SPEC-020, 2026-12-17) — 28 active agents
+| `database-admin` | Database Admin | Schema/migrations/indexes/query performance/integrity, backup-restore verification, retention, DB least-privilege access review | `docs/database* docs/DATABASE-ADMIN* specs/020* tests/database/` | Data-layer design/review/evidence only; wordpress-platform hosting/WP/cron, catalog-data content, architect contracts, lane agents implement |
+Active 28: previous 27 (SPEC-019) + database-admin. See `docs/DATABASE-ADMIN-OPERATING-MODEL.md`.
