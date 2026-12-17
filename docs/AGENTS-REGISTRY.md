@@ -51,3 +51,7 @@ Individual charters: `agents/<slug>.md`. Spec: `specs/007-agent-registry.md`. Va
 
 ## Continuous work + activity updates (SPEC-014, Sohail 2026-12-17)
 All agents continuously work their lane and update activity in Linear and/or Notion + dashboard at start/stage/blocker/done (evidence links, progress, blocker, next step). QA continuously tests all aspects incl. manual dark/light. Tracker checks 30m, Coordinator reassigns idle/blocked 2h. No silent work/idle, no Done without QA evidence.
+
+| `defect-hunter` | Defect Hunter | Continuous bug hunt, dedupe, Linear bug, failing-test PR, retest (SPEC-015) | `tests/defects/ docs/DEFECT-STRATEGY.md scripts/defect_intake.py` | No product-code fixes; developer lane fixes |
+
+26 permanent agents (defect-hunter added 2026-12-17).

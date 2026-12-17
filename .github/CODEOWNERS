@@ -64,3 +64,8 @@
 /docs/incident* @sohail-adnan
 # Agent: gemini
 /docs/gemini* @sohail-adnan
+
+# Agent: defect-hunter
+/tests/defects/ @sohail-adnan
+/docs/DEFECT-STRATEGY.md @sohail-adnan
+/scripts/defect_intake.py @sohail-adnan
