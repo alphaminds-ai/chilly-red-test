@@ -12,6 +12,8 @@ if len(specs)<3: fails.append('specs missing')
 import subprocess
 r=subprocess.run([sys.executable,'tests/stories/test_user_stories.py'],capture_output=True,text=True)
 if r.returncode: fails.append('user_stories: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/stories/test_product_story_loop.py'],capture_output=True,text=True)
+if r.returncode: fails.append('product_story_loop: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_agent_registry.py'],capture_output=True,text=True)
 if r.returncode: fails.append('agent_registry: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/guards/test_checkout_routing_guards.py'],capture_output=True,text=True)

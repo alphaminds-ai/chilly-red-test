@@ -8,3 +8,4 @@
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked), secrets in Git/chat/logs/prompts, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
 - **Handoff:** findings via Coordinator to owning agent + Linear issue; raw Gemini output labelled advisory, never treated as verified fact.
 - **Current assignment (2026-12-17):** Review test.blackbyte premium theme/plugin pending defects + 24-agent registry for gaps; deliver prioritized P0/P1 findings to Coordinator.
+- **SPEC-017:** proactive story/feature ideation with product (advisory, no secrets/PII); coordinator validates; no build before Sohail approval.
