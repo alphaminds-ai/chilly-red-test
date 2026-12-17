@@ -287,6 +287,12 @@ add_action( 'template_redirect', function () {
 		$html = preg_replace( '#<link[^>]+rel=["\']preload["\'][^>]+chilly-ui/chilly-hero[^>]*>#i', '', $html );
 		$html = preg_replace( '#<link[^>]+href=["\']https://fonts\.(googleapis|gstatic)\.com[^"\']*["\'][^>]*>#i', '', $html );
 		$html = preg_replace( '#https?://[^"\']*gravatar\.com[^"\']*#i', '', $html );
+		// ALP-67: drop the legacy currency <select> server-side. It was
+		// inline display:inline-block!important and only hidden after
+		// CSS/JS ran (duplicate USD control). Conversion is server-side
+		// via ?chilly_currency=<code>; the header pill picker (fallback
+		// list + chilly_currency navigation) is the single control.
+		$html = preg_replace( '#<select\\b[^>]*\\bclass=(["\'])[^"\']*\\bchilly-currency-select\\b[^"\']*\\1[^>]*>.*?</select>#is', '', $html );
 		// ALP-50 flag 404: legacy JS builds flag URLs at runtime as
 		// BASE+"/flags/"+cc+".svg" with BASE=".../plugins/chilly-ui"
 		// (escaped slashes), where no flags are bundled. Point that base
