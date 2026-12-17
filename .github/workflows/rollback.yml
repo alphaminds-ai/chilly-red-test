@@ -1,0 +1,86 @@
+name: Rollback staging
+
+# Manual staging rollback only. Live is parked: no live rollback job.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to redeploy to staging (for example v0.1.0)'
+        required: true
+        type: string
+      confirmation:
+        description: 'Type ROLLBACK-STAGING to confirm'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    name: Roll back staging to tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://test.blackbyte.net
+    steps:
+      - name: Validate confirmation and tag
+        env:
+          CONFIRMATION: ${{ inputs.confirmation }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$CONFIRMATION" != 'ROLLBACK-STAGING' ]; then
+            echo '::error::Confirmation must be ROLLBACK-STAGING'
+            exit 1
+          fi
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.-]+)?$'; then
+            echo '::error::Tag must look like v1.2.3'
+            exit 1
+          fi
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Check out requested tag
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          git fetch --tags --force
+          git rev-parse --verify "refs/tags/${TAG}^{commit}"
+          git checkout --detach "refs/tags/${TAG}"
+          git log -1 --oneline
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.2'
+          coverage: none
+      - name: Pre-rollback gates
+        run: |
+          find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          python3 scripts/check_assets.py
+      - name: Redeploy wp-content to staging via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          local-dir: ./wp-content/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './public_html/test.blackbyte.net/wp-content/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/*.map
+      - name: Smoke check staging (follow redirects)
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 60 https://test.blackbyte.net/ -o /tmp/home.html
+          grep -qi 'chilly' /tmp/home.html
+          echo 'Staging rollback smoke check passed.'
