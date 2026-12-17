@@ -19,7 +19,7 @@
 		root.setAttribute('data-theme', theme);
 		root.setAttribute('data-chilly-theme', theme); // legacy staging plugins key dark CSS off this attr (SPEC-012)
 		if (persist) {
-			try { window.localStorage.setItem(STORAGE_KEY, theme); } catch (e) { /* private mode */ }
+			try { window.localStorage.setItem(STORAGE_KEY, theme); window.localStorage.setItem('chilly_theme_manual', theme); document.cookie='chilly_theme_manual='+theme+';path=/;max-age=31536000;SameSite=Lax'; } catch (e) { /* private mode */ }
 		}
 		document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
 			var dark = theme === 'dark';
@@ -31,7 +31,7 @@
 		document.dispatchEvent(new CustomEvent('chilly:theme-change', { detail: { theme: theme } }));
 	}
 	// Sync toggle state with the pre-paint bootstrap in functions.php.
-	applyTheme(currentTheme(), false);
+	applyTheme(currentTheme(), true);
 	document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
 		btn.addEventListener('click', function () {
 			applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);

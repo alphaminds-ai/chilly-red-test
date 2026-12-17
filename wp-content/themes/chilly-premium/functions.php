@@ -68,8 +68,8 @@ add_action( 'wp_head', 'chilly_premium_theme_bootstrap', 0 );
 function chilly_premium_theme_bootstrap() {
 	?>
 	<script id="chilly-premium-theme-bootstrap">
-	(function(){try{var t=window.localStorage.getItem('chilly-theme');
-	var v=t==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',v);document.documentElement.setAttribute('data-chilly-theme',v);}
+	(function(){try{var t=window.localStorage.getItem('chilly-theme')||window.localStorage.getItem('chilly_theme_manual');
+	var v=t==='dark'?'dark':'light';document.documentElement.setAttribute('data-theme',v);document.documentElement.setAttribute('data-chilly-theme',v);try{window.localStorage.setItem('chilly_theme_manual',v);}catch(e){}}
 	catch(e){document.documentElement.setAttribute('data-theme','light');document.documentElement.setAttribute('data-chilly-theme','light');}})();
 	</script>
 	<meta name="theme-color" content="#FBFCFE" media="(prefers-color-scheme: light)">

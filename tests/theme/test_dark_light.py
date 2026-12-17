@@ -24,5 +24,7 @@ reg = (root/"docs/AGENTS-REGISTRY.md").read_text()
 if reg.count("custom.playwright-mcp") < 2: fails.append("registry missing Playwright MCP for qa+uiux")
 for rel in ("wp-content/themes/chilly-premium/functions.php","wp-content/themes/chilly-premium/assets/js/main.js","wp-content/plugins/chilly-premium-ui/assets/js/cpui.js"):
     if "data-chilly-theme" not in (root/rel).read_text(): fails.append(f"{rel} does not sync legacy data-chilly-theme (mixed dark/light on staging)")
+for rel in ("wp-content/themes/chilly-premium/functions.php","wp-content/themes/chilly-premium/assets/js/main.js"):
+    if "chilly_theme_manual" not in (root/rel).read_text(): fails.append(f"{rel} does not sync legacy chilly_theme_manual key")
 print("FAIL", fails) if fails else print("dark/light pass: SPEC-012 T-THEME-1..4")
 sys.exit(1 if fails else 0)

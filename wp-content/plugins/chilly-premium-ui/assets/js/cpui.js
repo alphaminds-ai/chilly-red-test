@@ -209,7 +209,7 @@
           var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
           document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
           document.documentElement.setAttribute('data-chilly-theme', dark ? 'dark' : 'light');
-          try { window.localStorage.setItem('chilly-theme', dark ? 'dark' : 'light'); } catch (e) {}
+          try { var v=dark?'dark':'light'; window.localStorage.setItem('chilly-theme', v); window.localStorage.setItem('chilly_theme_manual', v); document.cookie='chilly_theme_manual='+v+';path=/;max-age=31536000;SameSite=Lax'; } catch (e) {}
         } else {
           document.dispatchEvent(new CustomEvent(eventName));
         }
