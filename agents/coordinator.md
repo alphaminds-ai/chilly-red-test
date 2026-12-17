@@ -12,3 +12,10 @@
 
 
 > SPEC-022 Software Factory: Factory Director. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access verified (2026-12-17 audit)
+- **GitHub** MCP `chilly-red-test` (branch/PR/CI/merge evidence; workflow edits browser-only, MCP 403), **Linear** + **Notion** connectors (assignment/status/mirror), **Software Factories dashboard** activity via Coordinator/artifact actions.
+- **Gemini** `custom.google-gemini` advisory second opinion only (no secrets/PII; Coordinator validates facts).
+- **Via owning agent only (no direct grant):** Playwright/Stitch/Figma (ui-ux-design/qa-playwright), WordPress MCP `custom.chilly-wordpress-mcp` + da2mcp `custom.da2mcp` staging checks (wordpress-platform/backend/theme-build).
+- **Skills/coverage:** registry/handoff/merge-gate; relevant Muse skill `web_app_build_verification` for Done evidence. Gap: no direct deploy/hosting/supplier/payment access — route via cicd-devsecops/wordpress-platform/supplier-api/payments.
+- **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.

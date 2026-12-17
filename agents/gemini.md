@@ -12,3 +12,7 @@
 
 
 > SPEC-022 Software Factory: Independent Reviewer. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access audit (2026-12-17)
+- **Available:** Google Gemini API via `custom.google-gemini` helper `~/workspace/custom-connectors/custom.google-gemini/bin/client.py` (list-models + text generation; credential in registered connection, never in Git/chat/logs); access re-verified 2026-12-17 by read-only `list-models` returning model list. GitHub/Linear/Notion connectors for filing advisory findings.
+- **Gaps:** advisory text only — no browsing/grounding guarantee, no repo/filesystem access of its own (Coordinator supplies redacted excerpts), no code execution/deploy/supplier/payment access; output can be wrong/stale and must be validated against vendor facts/repo before action; no secrets/PII/full ICCID-IMSI/wholesale margins in prompts; model choice/quota/cost limits are whatever the registered API key allows — check `list-models` rather than assuming a model.

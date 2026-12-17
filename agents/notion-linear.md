@@ -12,3 +12,7 @@
 
 
 > SPEC-022 Software Factory: Factory Tracker. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access audit (2026-12-17)
+- **Available:** Notion + Linear connectors (connected; Linear read tools verified 2026-12-17 per `docs/NOTION-LINEAR-PIPELINE.md`, write scope may prompt for approval); GitHub connector for PR/CI evidence links; Git is source of truth, Notion/Linear are mirror/tracker only.
+- **Gaps:** no GitHub Actions → Notion/Linear automation (Actions must not call them until Sohail approves a scoped integration + secret storage); no paid Notion/Linear/GitHub add-ons without Sohail approval; 30-min tracker cadence (SPEC-014) depends on Coordinator/cron scheduling — this charter alone does not run a background job, stale-agent chasing is only as fresh as the last scheduled run; dashboard activity updates go via Coordinator/artifact actions, no direct dashboard write tool in this lane.

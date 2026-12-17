@@ -12,3 +12,11 @@
 
 
 > SPEC-022 Software Factory: Experience Designer. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access verified (2026-12-17 audit)
+- **Google Stitch** `custom.google-stitch` + **Playwright MCP** `custom.playwright-mcp`: verified/limits as in Tool access lines above (Stitch `list_projects` OK, 0 projects, create/delete blocked; Playwright isolated, no credentials/orders).
+- **Figma** connector is connected in Muse, but no Chilly Figma file/project access is recorded in this charter — do not claim verified Figma project access until a file is assigned and checked.
+- **GitHub** MCP `chilly-red-test` (design docs/specs/PR; workflows browser-only, MCP 403), **Linear** + **Notion** connectors, **Software Factories dashboard** activity via Coordinator/artifact actions; **Gemini** `custom.google-gemini` advisory design review (no secrets/PII).
+- **No direct grant:** WordPress MCP, da2mcp — staging implementation evidence via theme-build/backend/qa-playwright.
+- **Skills/coverage:** screens/tokens/Saily-like UX; relevant Muse skill `web_app_build_verification`. Gaps: `docs/design/` export path does not exist yet in repo; Stitch create/delete blocked; Figma project unverified (above).
+- **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.

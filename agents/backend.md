@@ -12,3 +12,10 @@
 
 
 > SPEC-022 Software Factory: Backend Engineer; absorbs plugin-build. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access verified (2026-12-17 audit)
+- **GitHub** MCP `chilly-red-test` (backend branch/PR/CI evidence; workflows browser-only, MCP 403), **Linear** + **Notion** connectors, **Software Factories dashboard** activity via Coordinator/artifact actions.
+- **WordPress MCP** `custom.chilly-wordpress-mcp` for staging WP/Woo/MCP-ability checks via Coordinator assignment; **da2mcp** `custom.da2mcp` read/staging checks only via Coordinator/wordpress-platform (hosting/cron infra not owned here).
+- **Gemini** `custom.google-gemini` advisory API/backend gap review (no secrets/PII). Playwright/Stitch/Figma: no direct grant — journey/design evidence via qa-playwright/ui-ux-design. Supplier/payment behaviour via supplier-api/payments mocks, dry-run only.
+- **Skills/coverage:** REST/AJAX/MCP handlers, webhooks/IPN, jobs, idempotency/rate-limit controls + absorbed `plugin-build` sub-skill; relevant Muse skills `web_app_build_verification`, `chilly-cicd` (CI evidence only). Gap: `tests/backend/` currently README only — no backend test harness recorded yet.
+- **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.

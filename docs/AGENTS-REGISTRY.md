@@ -87,3 +87,5 @@ Active 22: coordinator, product, scrum-master, sdlc-management, architect, ui-ux
 See specs/022-software-factory-reconsolidation.md + docs/SOFTWARE-FACTORY-OPERATING-MODEL.md. Regular updates GitHub/Linear/Notion/dashboard, highest-severity pickup (SPEC-014).
 
 SPEC-023 OWASP capability: pentest-security (Security Engineer) owns OWASP Top10/ASVS/WSTG/API/CI-CD coverage matrix + production authorization gates (docs/OWASP-CAPABILITY-PLAN.md); no separate agent, 22 active unchanged; live parked passive only.
+
+SPEC-024 coverage audit: 22/22 charters Tools & access + gaps, docs/AGENT-COVERAGE-AUDIT-2026-12-17.md.

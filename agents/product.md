@@ -11,3 +11,10 @@
 
 
 > SPEC-022 Software Factory: Product Owner. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access verified (2026-12-17 audit)
+- **GitHub** MCP `chilly-red-test` (product docs/specs/PR evidence; workflows browser-only, MCP 403), **Linear** connector (issues only after Sohail approval, SPEC-017), **Notion** connector + **Software Factories dashboard** (story loop/activity via Coordinator/artifact actions).
+- **Gemini** `custom.google-gemini` advisory for SPEC-017 ideation/scoring (no secrets/PII; output never verified fact, Sohail approves scope).
+- **No direct grant:** Playwright/Stitch/Figma, WordPress MCP, da2mcp — request evidence via ui-ux-design/qa-playwright/architect/backend. Analytics/catalogue facts via data-engineering, not direct GA/supplier access.
+- **Skills/coverage:** roadmap/PRD/GWT/prioritization + absorbed `user-stories` sub-skill. Gap: no direct customer-analytics, pricing/supplier, or design tooling recorded.
+- **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.

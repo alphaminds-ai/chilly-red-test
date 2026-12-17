@@ -12,3 +12,11 @@
 
 
 > SPEC-022 Software Factory: Solution Architect. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access verified (2026-12-17 audit)
+- **GitHub** MCP `chilly-red-test` (ADR/contract/PR wiring review, CI evidence; workflows browser-only, MCP 403), **Linear** + **Notion** connectors, **Software Factories dashboard** activity via Coordinator/artifact actions.
+- **Gemini** `custom.google-gemini` advisory architecture/API gap review only (no secrets/PII; Coordinator/architect validates).
+- **WordPress MCP** `custom.chilly-wordpress-mcp` + **da2mcp** `custom.da2mcp`: read/staging contract checks via Coordinator assignment only (hosting changes via wordpress-platform/cicd-devsecops).
+- **Evidence via owning agent (no direct grant):** Playwright (qa-playwright), Stitch/Figma (ui-ux-design). No direct supplier/payment/mail access — contracts/mocks via supplier-api/payments/support-chatbot.
+- **Skills/coverage:** ADR/interface/data-flow/failure-mode + integration gate; relevant Muse skill `web_app_build_verification`. Gap: integration tests limited to `tests/integration/architecture*`; no service-mesh/APM/tracing tool recorded.
+- **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.

@@ -13,3 +13,15 @@
 
 
 > SPEC-022 Software Factory: Quality Engineer; absorbs performance-accessibility. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## Tools & access verified (2026-12-17, Sohail query)
+- **Playwright MCP** `custom.playwright-mcp` @playwright/mcp 0.0.87, Chromium headless+headed Xvfb installed, status verified; helper client.py qa-url/status/list-tools, proxy relay first. Allowlisted navigate/snapshot/screenshot/resize/dark-light/console/network/click-type/hover/select/tabs/wait; guarded evaluate/fill/drag approval; blocked unsafe/file-upload/drop. Isolated profile, no credentials/orders.
+- **QA gate** `scripts/qa_gate.mjs` + `tests/e2e/`, `tests/run.py`, Node 24/Python 3.12; widths 320-1440 light/dark manual toggle assert.
+- **GitHub** MCP chilly-red-test (branch/PR/CI evidence; workflows browser-only MCP 403), **Linear** + **Notion** connectors (bug filing/status/mirror), **Software Factories dashboard** activity update via Coordinator/artifact actions.
+- **WordPress MCP** `custom.chilly-wordpress-mcp` + **da2mcp** read/staging checks via Coordinator assignment only; **Gemini** advisory second opinion (no secrets/PII).
+- **Gaps (Gemini way-out):** logged-in matrix needs throwaway staging test account (self-register, delete after — no Sohail credentials); qa_gate pages exclude destination detail (ALP-50 escape) — add `/destination/*` + plan-card/checkout journey; no real-device/Lighthouse (Chrome DevTools MCP not installed, optional); supplier APIs mock/dry-run only.
+
+## Audit addendum (2026-12-17)
+- **Verified in repo:** `scripts/qa_gate.mjs` pages are `/ /destinations/ /checkout/ /my-account/ /support/` at widths 320/360/390/412/768/1024/1440, light+dark via `chilly-theme` localStorage + `data-theme` assert, console/network/broken-image/overflow/Gravatar checks; `tests/run.py` pass locally. **Skill:** `web_app_build_verification` (mobile/tablet/desktop light/dark delivery gate) + `chilly-cicd` QA step.
+- **Truthful limits:** Playwright npm package is **not in repo** (no `package.json`/lockfile) — CI installs it `--no-save` and the CI QA job runs only if repo var `QA_BASE_URL` is set, otherwise QA is not gating; local `qa_gate.mjs` needs that install first. Playwright MCP claims above stand per connector doc (verified 2026-12-16/17); GitHub/Linear/Notion/Gemini connectors listed connected — prove with harmless read before first use; "dashboard activity update" is via Coordinator/artifact actions, not a direct QA-owned tool. WordPress MCP points at parked chilly.red, so staging WP checks via MCP are not available yet.
+- **Gaps & way-outs (reaffirmed):** add `/destination/*` detail + plan-card/checkout journey to qa_gate (ALP-50 escape class); logged-in matrix needs self-registered throwaway staging accounts (delete after, no Sohail credentials); no real-device/Lighthouse (Chrome DevTools MCP not installed — optional install only with approval); supplier/payment flows mock/dry-run only. Absorbs `performance-accessibility` (SPEC-022) but perf/a11y tooling beyond Playwright snapshot/console is not installed — do not claim Core Web Vitals/WCAG audit coverage until a tool + evidence exist.
