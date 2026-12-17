@@ -59,11 +59,15 @@ if r.returncode: fails.append('alp72: '+r.stdout[-500:])
 for _t in ['tests/agents/test_qa_gate_playwright_api.py','tests/analytics/test_analytics_config.py','tests/api/test_supplier_rate_mapping.py','tests/security/test_security_gate.py','tests/defects/test_forced_guardrails.py']:
     r=subprocess.run([sys.executable,_t],capture_output=True,text=True)
     if r.returncode: fails.append(_t+': '+r.stdout[-500:])
-for _t in ['test_alp69_bottom_nav_server','test_defect_intake','test_defect_gate_wiring','test_currency_price_conversion','test_alp68_language_lazy_translate','test_alp71_footer_region_404','test_alp73_header_uniform','test_lane2_reopened','test_qa_gate_currency_bottomnav']:
+for _t in ['test_alp69_bottom_nav_server','test_defect_intake','test_defect_gate_wiring','test_currency_price_conversion','test_alp68_language_lazy_translate','test_alp71_footer_region_404','test_alp73_header_uniform','test_search_destination_routing','test_lane2_reopened','test_qa_gate_currency_bottomnav']:
     r=subprocess.run([sys.executable,f'tests/defects/{_t}.py'],capture_output=True,text=True)
     if r.returncode: fails.append(_t+': '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_guardrails_all_agents.py'],capture_output=True,text=True)
 if r.returncode: fails.append('guardrails_all_agents: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_uiux_responsive_raci.py'],capture_output=True,text=True)
+if r.returncode: fails.append('uiux_raci: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_visual_inspection_gate.py'],capture_output=True,text=True)
+if r.returncode: fails.append('visual_inspection_gate: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')

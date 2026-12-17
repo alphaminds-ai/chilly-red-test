@@ -69,10 +69,45 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       if(!login.found||!login.submit)bad.push('login-form-missing');
       else{ if(!login.inMain)bad.push('login-form-outside-main'); if(!login.aboveFooter)bad.push('login-form-below-footer'); }
     }
+
+    // SPEC-037 forced: duplicate controls/IDs, header crop/overflow/overlap (390+1440)
+    if(w===390||w===1440){
+      const hdr=await page.evaluate(()=>{
+        const out=[]; const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.display!=='none'&&c.visibility!=='hidden'};
+        const label=e=>(e.getAttribute('aria-label')||e.textContent||e.name||e.id||e.className||'').trim().replace(/\s+/g,' ').slice(0,40);
+        const ids={}; document.querySelectorAll('[id]').forEach(e=>{if(vis(e))ids[e.id]=(ids[e.id]||0)+1});
+        Object.entries(ids).filter(([,n])=>n>1).forEach(([id])=>out.push('duplicate-id:'+id));
+        const header=document.querySelector('header,.site-header,[class*="header"]');
+        if(!header)out.push('header-missing');
+        else{
+          const hr=header.getBoundingClientRect();
+          if(hr.left<-1||hr.right>innerWidth+1||hr.width>innerWidth+1)out.push('header-overflow:'+Math.round(hr.left)+','+Math.round(hr.right)+'>'+innerWidth);
+          const controls=[...header.querySelectorAll('a,button,select,input,[role="button"]')].filter(vis);
+          const kinds={currency:[],language:[],theme:[]};
+          controls.forEach(e=>{const t=(label(e)+' '+(e.className||'')+' '+(e.name||'')+' '+(e.id||'')).toLowerCase();
+            if(/currency|\busd\b|\baed\b|\beur\b/.test(t))kinds.currency.push(e);
+            if(/language|translate|\ben\b|flag/.test(t))kinds.language.push(e);
+            if(/theme|dark|light/.test(t))kinds.theme.push(e);});
+          Object.entries(kinds).forEach(([k,v])=>{if(v.length>1)out.push('duplicate-control:'+k+'x'+v.length+':'+v.map(label).join('/'))});
+          controls.forEach(e=>{const r=e.getBoundingClientRect();
+            if(r.left<-1||r.right>innerWidth+1)out.push('header-overflow:control:'+label(e));});
+          for(let i=0;i<controls.length;i++)for(let j=i+1;j<controls.length;j++){
+            const a=controls[i].getBoundingClientRect(),b=controls[j].getBoundingClientRect();
+            const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left), oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);
+            if(ox>4&&oy>4&&!controls[i].contains(controls[j])&&!controls[j].contains(controls[i]))
+              out.push('header-overlap:'+label(controls[i])+'<>'+label(controls[j]));}
+          const logo=header.querySelector('img,svg');
+          if(logo&&vis(logo)){const r=logo.getBoundingClientRect();
+            if(r.left<-1||r.right>innerWidth+1||r.height<8)out.push('header-overflow:logo-cropped');}
+        }
+        return out;
+      }).catch(e=>['header-guard-error:'+e.message]);
+      hdr.forEach(s=>bad.push(s));
+    }
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       // Sweep the intended page, not wherever a journey (plan-card -> checkout) landed.
-      if(new URL(page.url()).pathname!==p){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
       const sweep=await page.evaluate(()=>{
         const out=[];
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
@@ -145,6 +180,20 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     }
   }catch(e){bad.push('goto:'+e.message)}
   const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
+  await ctx.close();
+}
+// SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
+for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]){
+  const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
+  const page=await ctx.newPage();
+  try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
+    await page.waitForTimeout(1200);
+    const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
+    if(!expect.test(page.url()))fails.push(`search-journey:${q} wrong-url:${page.url()}`);
+    if(q==='UAE'&&!txt.includes('united arab emirates'))fails.push('search-journey:UAE destination-not-visible');
+    if(q==='United'&&!(txt.includes('united arab emirates')&&txt.includes('united kingdom')&&txt.includes('united states')))fails.push('search-journey:United missing-united-destinations');
+    if(q==='India'&&!(txt.includes('india')||txt.includes('no destinations match')))fails.push('search-journey:India neither-destination-nor-honest-nomatch');
+  }catch(e){fails.push('search-journey:'+q+':'+e.message)}
   await ctx.close();
 }
 await pwBrowser.close();
