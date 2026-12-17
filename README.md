@@ -26,3 +26,6 @@ Security stage: Gitleaks, Semgrep SAST, Trivy SCA/IaC, ZAP DAST staging-only, SB
 
 ## User stories
 P0/P1 stories customer/reseller/affiliate/admin/supplier-ops with acceptance criteria mapped to tests: specs/004-user-stories.md
+
+## Notion + Linear
+Specs/stories Git source of truth, Notion mirror, Linear issues/projects/status sync at stage changes, no secrets. See docs/NOTION-LINEAR-PIPELINE.md, specs/005-notion-linear-pipeline.md.

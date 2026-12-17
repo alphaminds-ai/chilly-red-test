@@ -5,3 +5,4 @@
 - Initial GitHub CI/CD structure, premium theme/UI source, FTP deploy workflow.
 
 - OWASP DevSecOps checklist/spec/security gate/SBOM/provenance/DAST staging (test repo only, live parked).
+- Notion+Linear pipeline (SPEC-005): Git specs/stories source of truth, Notion mirror, Linear issues/status sync, no secrets (test repo only, live parked).

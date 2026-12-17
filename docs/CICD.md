@@ -25,3 +25,6 @@ README/CHANGELOG updated, version bumped, staging QA pass screenshots, defect li
 
 ## OWASP DevSecOps stage
 See docs/OWASP-DEVSECOPS-CHECKLIST.md — security.yml (Gitleaks/Semgrep/Trivy/actionlint/zizmor/SBOM, ZAP DAST staging scheduled), security_gate in CI. Browser adds workflow files (MCP 403).
+
+## Notion + Linear status sync
+Stage-change sync only: Linear issue/project status + evidence links, Notion spec/story mirror + release note. Git/CI is source of truth. No secrets. See docs/NOTION-LINEAR-PIPELINE.md.
