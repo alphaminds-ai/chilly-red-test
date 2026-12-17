@@ -9,3 +9,6 @@
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
 
 - **Continuous loop (SPEC-014):** 2h loop reassign idle/blocked agents, ensure QA matrix + all-agent activity updates in Linear/Notion/dashboard, merge only green+QA evidence.
+
+
+> SPEC-022 Software Factory: Factory Director. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

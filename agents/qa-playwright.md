@@ -10,3 +10,6 @@
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
 
 - **Continuous QA (SPEC-014, Sohail 2026-12-17):** continuously test ALL aspects (manual dark/light toggle+contrast+screenshot diff, responsive, functional, API, data, security, perf/a11y, SEO/i18n/mail/payments dry-run) per PR/deploy, 2h rotating slice, daily full, weekly DAST. File deduped Linear bugs same cycle, update Linear/Notion/dashboard activity+evidence, retest fixes before Done.
+
+
+> SPEC-022 Software Factory: Quality Engineer; absorbs performance-accessibility. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

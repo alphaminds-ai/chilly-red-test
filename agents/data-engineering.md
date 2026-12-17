@@ -1,0 +1,2 @@
+# Data Engineer (`data-engineering`) — Station 4 Data
+SPEC-022: absorbs `analytics` + `catalog-data`. Owns analytics events/KPI definitions (consent-gated, no IDs/secrets in Git), catalog/destination/price/partner-feed data quality, data validation tests. Boundaries: database-admin schema, backend implementation, product metrics approval. Git/Linear/Notion/dashboard updates per SPEC-014/022; coins validated Done only.

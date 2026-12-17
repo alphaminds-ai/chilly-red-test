@@ -9,3 +9,6 @@
 - **Handoff:** findings via Coordinator to owning agent + Linear issue; raw Gemini output labelled advisory, never treated as verified fact.
 - **Current assignment (2026-12-17):** Review test.blackbyte premium theme/plugin pending defects + 24-agent registry for gaps; deliver prioritized P0/P1 findings to Coordinator.
 - **SPEC-017:** proactive story/feature ideation with product (advisory, no secrets/PII); coordinator validates; no build before Sohail approval.
+
+
+> SPEC-022 Software Factory: Independent Reviewer. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

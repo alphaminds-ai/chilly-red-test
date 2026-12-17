@@ -7,3 +7,6 @@
 - **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked/deprecated), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
+
+
+> SPEC-022 Software Factory: Customer Operations; absorbs mail-role-email. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

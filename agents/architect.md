@@ -9,3 +9,6 @@
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked/deprecated), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval, inventing supplier capability/prices.
 - **Handoff:** cross-lane via Coordinator + Linear issue to owning agent; architect reviews PR wiring, not feature internals.
 - **Continuous (SPEC-014/018):** update Linear/Notion/dashboard activity at start/stage/blocker/done; proactively pick highest-severity ready architecture/integration issue in lane.
+
+
+> SPEC-022 Software Factory: Solution Architect. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

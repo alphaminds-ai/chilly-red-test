@@ -8,3 +8,6 @@
 - **Cadence (SPEC-019/014):** per-PR traceability check (Linear ID + spec ID + test IDs + CI/QA evidence), weekly lifecycle audit, gate checklist before Done/release proposal; update Linear/Notion/dashboard activity at start/stage/blocker/done; proactively pick highest-severity ready gate/audit issue.
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked), secrets in Git/chat/logs, spend (dry-run ON), paid/destructive/outward without Sohail approval, marking Done without QA+architect evidence.
 - **Handoff:** gate failures to owning agent via Coordinator + Linear with exact missing evidence.
+
+
+> SPEC-022 Software Factory: Lifecycle Manager; absorbs tdd-sdd process. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.

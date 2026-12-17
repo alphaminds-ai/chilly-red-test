@@ -8,3 +8,6 @@
 - **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
 - **Forbidden:** other lanes, live changes, secrets, spend/dry-run OFF, paid/destructive/outward without Sohail.
 - **Handoff:** Coordinator + Linear to owning agent.
+
+
+> SPEC-022 alias: merged into `data-engineering` (Software Factory). No new work under `catalog-data`; skill retained as sub-skill of `data-engineering`.
