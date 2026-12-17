@@ -1,0 +1,26 @@
+// Playwright QA gate: adaptive, uniform, no leaking. Usage QA_BASE_URL=https://test.blackbyte.net node scripts/qa_gate.mjs
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+const base=(process.env.QA_BASE_URL||'').replace(/\/$/,''); if(!base){console.error('QA_BASE_URL required');process.exit(1)}
+const pages=['/','/destinations/','/checkout/','/my-account/','/support/'];
+const widths=[320,360,390,412,768,1024,1440]; const fails=[];
+fs.mkdirSync('qa-screenshots',{recursive:true});
+const browser=await chromium.launch();
+for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
+  const ctx=await browser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
+  const page=await ctx.newPage(); const bad=[];
+  page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
+  page.on('requestfailed',r=>bad.push('failed:'+r.url()));
+  page.on('response',r=>{if(r.status()>=400)bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
+  try{ await page.goto(base+p,{waitUntil:'networkidle',timeout:30000});
+    const check=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth+1,
+      broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
+    if(check.overflow)bad.push('horizontal-overflow');
+    check.broken.forEach(b=>bad.push('broken-img:'+b));
+  }catch(e){bad.push('goto:'+e.message)}
+  if(bad.length){fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
+  await ctx.close();
+}
+await browser.close();
+if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
+console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');

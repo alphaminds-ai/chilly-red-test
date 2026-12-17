@@ -1,0 +1,24 @@
+# CI/CD — Staging
+
+Flow: **Build → Test → Validation → Fix → Test → Validated → Next step.** No direct live edits. Single owner per file/release.
+
+## Pipeline
+- `ci.yml` (push main + PR): PHP lint, secret scan, asset/Gravatar check, zip artifacts + SHA256SUMS, Playwright QA gate when `QA_BASE_URL` var set. Least-privilege `permissions: contents: read`, concurrency cancel-in-progress, timeouts, `persist-credentials: false`.
+- `deploy.yml`: FTPS only, secrets referenced never echoed, preflight checks secret names present, artifact hash logged, smoke test after deploy. Auto on main + manual dry-run.
+- QA gate (`scripts/qa_gate.mjs`): widths 320/360/390/412/768/1024/1440, light/dark, broken images (naturalWidth), console errors, failed/aborted requests, HTTP>=400, horizontal overflow/seeping, zero gravatar.com, external-domain review.
+
+## Secrets / variables (GitHub Settings → Secrets and variables → Actions)
+Secrets: `FTP_HOST`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (encrypted, masked, never in code/chat/logs). Variable: `QA_BASE_URL=https://test.blackbyte.net`.
+FTP user is scoped to wp-content only; `FTP_SERVER_DIR=./` because FTP root already is wp-content. FTPS required — plain FTP forbidden.
+
+## Branch protection (repo Settings → Branches, enable)
+Require PR before merge to `main`, require CI status checks, require 1 approval, dismiss stale approvals, require conversation resolution, block force-push/deletion, require linear history. CODEOWNERS review for `.github/`, theme, plugins.
+
+## Environments
+Staging environment protection: staging — auto-deploy on push to main after CI, manual dispatch with dry-run option.
+
+## Rollback
+Keep previous artifact zip + SHA256SUMS (14 days) and server backup before deploy. Rollback = redeploy previous artifact via FTPS / restore backup, purge Cloudflare, smoke test. Never `dangerous-clean-slate`.
+
+## Release checklist
+README/CHANGELOG updated, version bumped, staging QA pass screenshots, defect list closed, Sohail approval for live, dry-run first, smoke test, monitor.
