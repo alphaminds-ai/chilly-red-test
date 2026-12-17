@@ -48,6 +48,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_autonomous_overnight.py'],ca
 if r.returncode: fails.append('autonomous_overnight: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_currency_language_bottomnav.py'],capture_output=True,text=True)
 if r.returncode: fails.append('currency_language_bottomnav: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_alp68_language_selector.py'],capture_output=True,text=True)
+if r.returncode: fails.append('alp68_language: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
