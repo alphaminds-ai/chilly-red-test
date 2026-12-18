@@ -18,7 +18,7 @@ seven-stage mapping appended to `docs/AGENTS-REGISTRY.md` and
 `docs/SOFTWARE-FACTORY-OPERATING-MODEL.md`; wired validator
 `tests/agents/test_seven_stage_assembly_line.py`; CI stage mapping
 (`ci.yml` Stage 01-03 gate + Stage 04/05 steps, `deploy.yml` Stage 06,
-`seven-stage-ops.yml` Stage 07 schedule/workflow_run, stable required
+`seven-stage-ops.yml` Stage 07 schedule/dispatch, stable required
 job names, per-stage artifacts, deduplicated failure incident ticket).
 Out: Muse Code subscription/API key (not approved — adaptation to the
 current Muse factory, dispatcher fix per SPEC-055/SPEC-057); live deploy
