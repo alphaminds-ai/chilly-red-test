@@ -34,6 +34,10 @@ const elapsed=()=>Math.round((Date.now()-gateStart)/1000)+'s';
 const progress=m=>console.log('QA-GATE ['+elapsed()+'] '+m);
 const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout '+ms+'ms')),ms))]);
 progress('start base='+base+' deadline='+Math.round(gateDeadlineMs/1000)+'s');
+// Hard watchdog: even if a single await never settles (e.g. page.evaluate
+// destroyed by a navigation it triggered), fail loudly at the deadline
+// instead of being cancelled silently by the CI job timeout.
+setTimeout(()=>{console.error('QA GATE FAILED\nqa-gate-watchdog-deadline-exceeded after '+elapsed());process.exit(1)},gateDeadlineMs);
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch({timeout:60000});
@@ -44,6 +48,8 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   const ctx=await withTimeout(pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme}),30000,'newContext');
   const page=await withTimeout(ctx.newPage(),30000,'newPage'); const bad=[];
   page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
+  const rawEvaluate=page.evaluate.bind(page);
+  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),30000,'evaluate');
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -73,7 +79,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       // gives pre-scroll coords (centre y=951 in a 900px viewport) and the
       // click lands off-card. Wait for scroll to settle + verify the hit
       // point is inside the card before clicking.
-      if(j.cards&&(w===390||w===1440)){
+      if(j.cards&&(w===390||w===1440)){ progress('plan-card journey start '+scheme+' '+w);
         const plan=await page.evaluate(()=>{const cards=[...document.querySelectorAll('.chilly-plan-card')];
           const radios=cards.map(c=>c.querySelector('input[name="chilly-plan"]'));
           const idx=radios.findIndex(r=>r&&!r.checked); if(idx<0)return null;
@@ -106,6 +112,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
             for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(()=>'');
               if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(500); }
             if(priceNum&&!txt.includes(priceNum))bad.push('checkout-plan-mismatch:tapped='+plan.name+' '+plan.price); } } } }
+    progress('page checks done, sweep next '+scheme+' '+w+' '+p);
     // ALP-72/SPEC-035 guest My Account: unified login form inside main, above footer.
     if(p==='/my-account/'&&(w===390||w===1440)){
       const login=await page.evaluate(()=>{const main=document.querySelector('main'),footer=document.querySelector('footer');
@@ -238,6 +245,8 @@ for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emir
   const ctx=await withTimeout(pwBrowser.newContext({viewport:{width:390,height:844}}),30000,'newContext');
   const page=await withTimeout(ctx.newPage(),30000,'newPage');
   page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
+  const rawEvaluate=page.evaluate.bind(page);
+  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),30000,'evaluate');
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
