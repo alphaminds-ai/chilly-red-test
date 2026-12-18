@@ -21,8 +21,8 @@ for m in re.finditer(r"\$subject\s*=\s*([^;]+);", s):
 if 'attempts left' in s:
     fails.append('verify response still reveals attempts left')
 ver = re.search(r'Version:\s*([0-9.]+)', s)
-if not ver or tuple(map(int, ver.group(1).split('.'))) <= (2, 4, 4):
-    fails.append('plugin version not bumped above 2.4.4')
+if not ver or tuple(map(int, ver.group(1).split('.'))) <= (2, 4, 5):
+    fails.append('plugin version not bumped above 2.4.5 (fix loop)')
 
 php = shutil.which('php')
 if not php:
@@ -120,6 +120,7 @@ function wp_send_json_error($data = null, $status = 400) { throw new CSLDie('jso
 class FakeWPDB {
     public $locks = [];   // name => owner ('self'|'other')
     public $fail_mode = false;
+    public $on_get_lock = null; // one-shot interleaving hook (race tests)
     public function prepare($q, ...$args) {
         foreach ($args as $a) {
             $rep = is_int($a) ? (string)$a : "'" . str_replace("'", "''", (string)$a) . "'";
@@ -130,6 +131,7 @@ class FakeWPDB {
     public function get_var($q) {
         if ($this->fail_mode) return null;
         if (preg_match("/GET_LOCK\('([^']+)'/", $q, $m)) {
+            if ($this->on_get_lock) { $cb = $this->on_get_lock; $this->on_get_lock = null; $cb(); }
             $owner = $this->locks[$m[1]] ?? null;
             if ($owner === 'other') return 0;
             $this->locks[$m[1]] = 'self'; return 1;
@@ -151,7 +153,7 @@ function reset_state() {
     $GLOBALS['now'] = $GLOBALS['base'];
     $GLOBALS['transients'] = []; $GLOBALS['mail'] = []; $GLOBALS['mail_fail'] = false;
     $GLOBALS['users'] = []; $GLOBALS['users_by_id'] = []; $GLOBALS['next_uid'] = 100;
-    $GLOBALS['wpdb']->locks = []; $GLOBALS['wpdb']->fail_mode = false;
+    $GLOBALS['wpdb']->locks = []; $GLOBALS['wpdb']->fail_mode = false; $GLOBALS['wpdb']->on_get_lock = null;
     $_SERVER['REMOTE_ADDR'] = '203.0.113.7'; $_POST = [];
     file_put_contents($GLOBALS['logfile'], '');
 }
@@ -279,13 +281,36 @@ check('email+IP cap 3/15m blocks 4th', !ajax_send('ivan@example.test')['ok']);
 reset_state();
 for ($i = 0; $i < 5; $i++) { check("ip send $i ok", ajax_send("user$i@example.test")['ok']); $GLOBALS['now'] += 21; }
 check('IP cap 5/15m blocks 6th distinct email', !ajax_send('user9@example.test')['ok']);
+/* 5b. Per-email cooldown cannot be bypassed by rotating IP; email send cap
+   is 3 per rolling hour (3 sends x 5 attempts = 15 wrong/hour maximum),
+   sliding-window so a fixed-window boundary burst is impossible. */
 reset_state();
-for ($i = 0; $i < 6; $i++) {
-    $_SERVER['REMOTE_ADDR'] = '203.0.113.' . (10 + $i);
-    $GLOBALS['now'] += 21; check("judy send $i ok", ajax_send('judy@example.test')['ok']);
-}
+$_SERVER['REMOTE_ADDR'] = '203.0.113.10';
+check('judy send1 ok', ajax_send('judy@example.test')['ok']);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.11'; // rotate IP inside cooldown
+check('rotated-IP resend blocked by per-email cooldown', !ajax_send('judy@example.test')['ok']);
+$GLOBALS['now'] += 21; check('judy send2 after cooldown ok (rotated IP)', ajax_send('judy@example.test')['ok']);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.12'; $GLOBALS['now'] += 21;
+check('judy send3 ok', ajax_send('judy@example.test')['ok']);
 $_SERVER['REMOTE_ADDR'] = '203.0.113.99'; $GLOBALS['now'] += 21;
-check('email cap 6/hr blocks 7th across IPs', !ajax_send('judy@example.test')['ok']);
+check('email cap 3/rolling-hr blocks 4th across IPs', !ajax_send('judy@example.test')['ok']);
+/* Boundary burst: sends were at base, +21, +42. Just before the oldest
+   leaves the rolling hour the cap still binds (a fixed window would have
+   reset and allowed a fresh burst); just after, exactly one slot frees. */
+$GLOBALS['now'] = $GLOBALS['base'] + 3599;
+check('boundary: 4th send still blocked at +3599s', !ajax_send('judy@example.test')['ok']);
+$GLOBALS['now'] = $GLOBALS['base'] + 3601;
+check('boundary: one slot frees at +3601s', ajax_send('judy@example.test')['ok']);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.13';
+check('boundary: immediate rotated-IP send blocked by per-email cooldown', !ajax_send('judy@example.test')['ok']);
+/* Slots then free one-for-one as old sends age out (+3622, +3643), never
+   as a fresh burst of 3: the rolling cap binds again at +3664. */
+$GLOBALS['now'] = $GLOBALS['base'] + 3622;
+check('boundary: second slot frees one-for-one', ajax_send('judy@example.test')['ok']);
+$GLOBALS['now'] = $GLOBALS['base'] + 3643;
+check('boundary: third slot frees one-for-one', ajax_send('judy@example.test')['ok']);
+$GLOBALS['now'] = $GLOBALS['base'] + 3664; $_SERVER['REMOTE_ADDR'] = '203.0.113.14';
+check('boundary: rolling cap binds again, no burst', !ajax_send('judy@example.test')['ok']);
 
 /* 6. Enumeration: uniform verify errors; privileged not burned/revealed */
 reset_state(); ajax_send('kate@example.test'); $c = last_code();
@@ -302,18 +327,23 @@ check('privileged send sends no mail/code', count($GLOBALS['mail']) === 0);
 $e_priv = ajax_verify('admin@example.test', '123456');
 check('privileged verify error uniform', $e_priv['msg'] === $e_nocode['msg']);
 
-/* 7. Fail cap must not delete correct code; success clears fail bucket */
+/* 7. Correct holder: within the 15/hr budget the correct code is never
+   deleted/refused by the fail bucket and success clears it. (At a full
+   15 the bounded policy is test 10: uniform refusal, pair preserved.) */
 reset_state();
-for ($round = 0; $round < 3; $round++) {
-    $_SERVER['REMOTE_ADDR'] = '203.0.113.' . (30 + $round); // rotate IP: email+IP cap is 3/15m
+for ($round = 0; $round < 2; $round++) {
+    $_SERVER['REMOTE_ADDR'] = '203.0.113.' . (30 + $round); // rotate IP
     check("leo send $round ok", ajax_send('leo@example.test')['ok']); $c = last_code();
-    for ($i = 0; $i < 5; $i++) ajax_verify('leo@example.test', wrong_of($c));
+    for ($i = 0; $i < 5; $i++) ajax_verify('leo@example.test', wrong_of($c)); // 10 wrong banked
     $GLOBALS['now'] += 21;
 }
-$_SERVER['REMOTE_ADDR'] = '203.0.113.40'; check('leo fresh send ok', ajax_send('leo@example.test')['ok']); $c = last_code(); // 15 fails banked
-check('correct code succeeds despite 15-fail bucket', ajax_verify('leo@example.test', $c)['ok']);
-$GLOBALS['now'] += 21; $_SERVER['REMOTE_ADDR'] = '203.0.113.41'; check('leo next send ok', ajax_send('leo@example.test')['ok']); $c = last_code();
-check('success cleared fail bucket (next code usable)', ajax_verify('leo@example.test', $c)['ok']);
+$_SERVER['REMOTE_ADDR'] = '203.0.113.40'; check('leo third send ok', ajax_send('leo@example.test')['ok']); $c = last_code();
+check('correct code succeeds with 10-fail bucket', ajax_verify('leo@example.test', $c)['ok']);
+check('success cleared fail bucket',
+      get_transient('csl_code_fail_' . hash('sha256', 'leo@example.test')) === false);
+$GLOBALS['now'] = $GLOBALS['base'] + 3601; $_SERVER['REMOTE_ADDR'] = '203.0.113.41';
+check('leo send after rolling window ok', ajax_send('leo@example.test')['ok']); $c = last_code();
+check('next code usable after window', ajax_verify('leo@example.test', $c)['ok']);
 
 /* 8. Mail failure rolls back code */
 reset_state(); $GLOBALS['mail_fail'] = true;
@@ -321,6 +351,7 @@ $r = ajax_send('mia@example.test'); $c = last_code();
 check('mail failure reported', !$r['ok']);
 $GLOBALS['mail_fail'] = false;
 check('code from failed mail is invalid', $c === null || !ajax_verify('mia@example.test', $c)['ok']);
+check('mail failure rolled back cooldown+send caps (immediate retry ok)', ajax_send('mia@example.test')['ok']);
 
 /* 9. Redacted audit log: events present, no code/email/IP raw */
 reset_state(); ajax_send('nina@example.test'); $c = last_code();
@@ -335,6 +366,92 @@ check('audit log has no raw IP', !str_contains($log, '203.0.113.7'));
 check('audit log has hashed identifier', (bool)preg_match('/[a-f0-9]{16,}/', $log));
 $GLOBALS['wpdb']->fail_mode = true; ajax_send('nina@example.test'); $GLOBALS['wpdb']->fail_mode = false;
 check('audit log has lock-unavailable event', str_contains(file_get_contents($GLOBALS['logfile']), 'lock'));
+
+/* 10. Real <=15 wrong guesses checked per rolling hour per email, sustained
+   incl. rotated IPs and code-life carryover. 15 wrong are checked; the 16th
+   is refused BEFORE the match check (no attempt burned, pair not deleted),
+   uniformly. Correct holder at a full bucket is bounded-refused the same
+   way, and succeeds once the oldest wrong leaves the window while the
+   code is still inside its 10-minute life. */
+reset_state();
+$send_at = function ($t, $ip) {
+    $GLOBALS['now'] = $GLOBALS['base'] + $t; $_SERVER['REMOTE_ADDR'] = $ip;
+    return ajax_send('victim@example.test');
+};
+check('victim send1 ok', $send_at(0, '203.0.113.50')['ok']); $c = last_code();
+$GLOBALS['now'] = $GLOBALS['base'] + 590;
+for ($i = 0; $i < 5; $i++) ajax_verify('victim@example.test', wrong_of($c)); // wrong 1-5
+check('victim send2 ok (rotated IP)', $send_at(611, '203.0.113.51')['ok']); $c = last_code();
+$GLOBALS['now'] = $GLOBALS['base'] + 1201;
+for ($i = 0; $i < 5; $i++) ajax_verify('victim@example.test', wrong_of($c)); // wrong 6-10
+check('victim send3 ok (rotated IP)', $send_at(1222, '203.0.113.52')['ok']); $c = last_code();
+$GLOBALS['now'] = $GLOBALS['base'] + 1812;
+for ($i = 0; $i < 5; $i++) ajax_verify('victim@example.test', wrong_of($c)); // wrong 11-15
+check('victim 4th send blocked inside rolling hour', !$send_at(1833, '203.0.113.53')['ok']);
+/* Carryover: first send ages out at +3600, so a 4th code can be issued at
+   +3601 while all 15 wrong (oldest +590) are still inside the hour. */
+check('victim carryover send ok at +3601', $send_at(3601, '203.0.113.54')['ok']); $c4 = last_code();
+$ctx4 = get_transient('csl_code_' . hash('sha256', 'victim@example.test'));
+check('carryover code active with 0 attempts', is_array($ctx4) && (int)$ctx4['attempts'] === 0);
+$v16 = ajax_verify('victim@example.test', wrong_of($c4)); // would be 16th wrong
+check('16th wrong guess refused uniformly', !$v16['ok'] && $v16['msg'] === $e_nocode['msg']);
+$ctx4 = get_transient('csl_code_' . hash('sha256', 'victim@example.test'));
+check('16th wrong not checked: no attempt burned, pair preserved',
+      is_array($ctx4) && (int)$ctx4['attempts'] === 0);
+check('correct holder bounded-refused at full bucket (not deleted)',
+      !ajax_verify('victim@example.test', $c4)['ok']);
+$ctx4 = get_transient('csl_code_' . hash('sha256', 'victim@example.test'));
+check('correct refusal did not delete pair or burn attempt',
+      is_array($ctx4) && (int)$ctx4['attempts'] === 0);
+/* Oldest wrong (+590) leaves the rolling hour at +4190; code4 issued +3601
+   expires +4201, so the holder can still use it at +4191. */
+$GLOBALS['now'] = $GLOBALS['base'] + 4191;
+check('correct holder succeeds after oldest wrong ages out, inside code life',
+      ajax_verify('victim@example.test', $c4)['ok']);
+
+/* 11. Stale magic race: a resend completing while magic_consume waits for
+   the email lock must not have its fresh pair deleted by the stale token. */
+reset_state();
+check('race send1 ok', ajax_send('race@example.test')['ok']); $t1 = last_token();
+$GLOBALS['now'] += 21; // past per-email cooldown
+$resend = null;
+$GLOBALS['wpdb']->on_get_lock = function () use (&$resend) {
+    // Interleaving: the resend (another request) completes between the
+    // magic peek and the under-lock re-read.
+    $resend = ajax_send('race@example.test');
+};
+$stale = magic_consume($t1);
+check('resend during magic lock wait ok', is_array($resend) && $resend['ok']);
+check('stale magic token refused', !$stale['ok']);
+$c_new = last_code();
+check('new code pair preserved after stale magic race',
+      $c_new !== null && ajax_verify('race@example.test', $c_new)['ok']);
+/* Superseded-but-present token: old token transient restored after resend
+   (pointer-eviction shape) must fail without deleting the fresh pair. */
+reset_state();
+ajax_send('race2@example.test'); $t1 = last_token();
+$GLOBALS['now'] += 21; ajax_send('race2@example.test'); $c_new = last_code();
+set_transient('csl_magic_' . hash('sha256', $t1),
+    ['email' => 'race2@example.test', 'link_uid' => 0,
+     'issued_at' => $GLOBALS['now'], 'expires_at' => $GLOBALS['now'] + 600], 600);
+check('superseded magic token refused', !magic_consume($t1)['ok']);
+check('fresh pair preserved after superseded magic token',
+      ajax_verify('race2@example.test', $c_new)['ok']);
+
+/* 12. Legacy fixed-window buckets (<=2.4.5) migrate conservatively: a
+   pre-upgrade burst gains no fresh budget. */
+reset_state();
+set_transient('csl_magic_rate_email_' . hash('sha256', 'legacy@example.test'),
+    ['count' => 3, 'expires_at' => $GLOBALS['now'] + 3600], 3600);
+check('legacy send bucket at cap blocks send', !ajax_send('legacy@example.test')['ok']);
+reset_state(); ajax_send('legacy2@example.test'); $c = last_code();
+set_transient('csl_code_fail_' . hash('sha256', 'legacy2@example.test'),
+    ['count' => 15, 'expires_at' => $GLOBALS['now'] + 3600], 3600);
+check('legacy fail bucket at cap refuses verify', !ajax_verify('legacy2@example.test', $c)['ok']);
+check('legacy fail refusal preserved pair',
+      is_array(get_transient('csl_code_' . hash('sha256', 'legacy2@example.test'))));
+delete_transient('csl_code_fail_' . hash('sha256', 'legacy2@example.test'));
+check('correct code usable once bucket clears', ajax_verify('legacy2@example.test', $c)['ok']);
 
 if ($FAIL) { echo "FAIL " . implode('; ', $FAIL) . "\n"; exit(1); }
 echo "PASS login-code behavioural security harness\n";
