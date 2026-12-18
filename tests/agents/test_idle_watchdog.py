@@ -43,6 +43,17 @@ for name,state,expect in [
    wake=[w["lane"] for w in json.loads(r.stdout)["wake"]]
    if wake!=expect: fails.append(f"watchdog {name}: {wake} != {expect}")
   except Exception as e: fails.append(f"watchdog {name} {r.stdout} {r.stderr} {e}")
+# CONWIP: decision cards excluded from active WIP (SPEC-043/055)
+checks+=1
+sys.path.insert(0,str(root/"scripts"))
+try:
+ import conwip_check
+ act=[{"number":i,"title":"[decision] x","labels":["status:in-progress"]} for i in range(10)]+[{"number":100+i,"title":"work","labels":["status:in-progress","station:build"]} for i in range(3)]
+ out=conwip_check.check(act)
+ if out["active_work"]!=3 or out["decision_cards_excluded"]!=10 or out["breaches"]: fails.append(f"conwip decision-exclude {out}")
+ out2=conwip_check.check([{"number":i,"title":"work","labels":["status:in-progress"]} for i in range(10)])
+ if not out2["breaches"]: fails.append("conwip breach not detected")
+except Exception as e: fails.append(f"conwip_check {e}")
 skill=pathlib.Path.home()/"workspace/custom-skills/chilly-cicd/SKILL.md"
 checks+=1
 if not skill.exists() or "SPEC-033" not in skill.read_text(): fails.append("skill missing SPEC-033")
