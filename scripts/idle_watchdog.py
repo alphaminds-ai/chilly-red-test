@@ -9,10 +9,11 @@ PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build"
 BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
 VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
 DORMANT={"gemini"}  # SPEC-056 dormant, never wake
+KNOWN=set("coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear gemini reverse-engineering pull-dispatcher".split())
 def derived_wip(lanes,now):
  # SPEC-055 fix 2026-12-18: wip_build is DERIVED from active build leases,
  # never the stored static value (stale 3 starved BUILD lanes for hours).
- return sum(1 for slug,v in lanes.items() if slug in BUILD and v.get("lease_until",0)>now)
+ return sum(1 for slug,v in lanes.items() if slug in BUILD and slug not in VALIDATION and v.get("lease_until",0)>now)  # ui-ux validation slice exempt+uncounted, never wip 4
 def path():
  return pathlib.Path(os.environ.get("CHILLY_HEARTBEAT",pathlib.Path.home()/"workspace/chilly-factory/heartbeat.json"))
 def load():
@@ -42,7 +43,8 @@ def check(now):
  wake.sort(key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
  # SPEC-055: validation cap (3 parallel slices) is separate from Build WIP/lease
  # cap; a full build lease pool must never starve In Review validators.
- val=[w for w in wake if w["lane"] in VALIDATION][:3]
+ val_leases=sum(1 for slug,v in lanes.items() if slug in VALIDATION and v.get("lease_until",0)>now)
+ val=[w for w in wake if w["lane"] in VALIDATION][:max(0,3-val_leases)]
  nonval_leases=sum(1 for slug,v in lanes.items() if slug not in VALIDATION and v.get("lease_until",0)>now)
  other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
@@ -56,11 +58,14 @@ def main():
  a=ap.parse_args(); now=time.time()
  if a.cmd=="check":
   out=check(a.now)
+  d0=load()
+  if d0.get("wip_build")!=out["wip_build"]: d0["wip_build"]=out["wip_build"]; save(d0)
   if a.mark_wake and out["wake"]:
    d=load()
    for w in out["wake"]: d["lanes"][w["lane"]]["last_wake"]=a.now
    save(d)
   print(json.dumps(out)); return 0
+ if a.slug not in KNOWN: print(json.dumps({"error":f"unknown lane {a.slug}"})); return 2
  d=load(); lane=d.setdefault("lanes",{}).setdefault(a.slug,{})
  if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(d["lanes"],now)>=3:
   print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(d["lanes"],now)})); return 2
