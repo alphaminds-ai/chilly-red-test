@@ -16,3 +16,6 @@
 ## Tools & access audit (2026-12-17)
 - **Available:** Notion + Linear connectors (connected; Linear read tools verified 2026-12-17 per `docs/NOTION-LINEAR-PIPELINE.md`, write scope may prompt for approval); GitHub connector for PR/CI evidence links; Git is source of truth, Notion/Linear are mirror/tracker only.
 - **Gaps:** no GitHub Actions → Notion/Linear automation (Actions must not call them until Sohail approves a scoped integration + secret storage); no paid Notion/Linear/GitHub add-ons without Sohail approval; 30-min tracker cadence (SPEC-014) depends on Coordinator/cron scheduling — this charter alone does not run a background job, stale-agent chasing is only as fresh as the last scheduled run; dashboard activity updates go via Coordinator/artifact actions, no direct dashboard write tool in this lane.
+
+## GitHub cutover (2026-12-18)
+Factory Tracker now tracks in private `alphaminds-ai/chilly-red-test` GitHub Issues + Project Chilly Software Factory #1 + repo docs/evidence. Linear/Notion read-only retention until 2027-01-17; never create/update factory work there. Dashboard refresh every 10 minutes from GitHub. GitHub CLI first, connector second, browser last. Live parked, dry-run ON.
