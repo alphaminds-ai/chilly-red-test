@@ -14,7 +14,7 @@ fails = []
 for needle in ("ALP-59", "plan-card-nondefault-not-selected",
                "plan-card-centre-offcard", "checkout-plan-mismatch",
                "findIndex(r=>r&&!r.checked)", "mouse.click(pt.x,pt.y)",
-               "smooth-scroll settle"):
+               "smooth-scroll settle", "checkout navigation poll"):
     if needle not in qa:
         fails.append(f"qa_gate missing ALP-59 guard: {needle}")
 # Must not regress to clicking only the (pre-selected) first card via DOM.
