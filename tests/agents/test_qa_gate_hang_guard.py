@@ -10,6 +10,8 @@ checks = {
  'launch timeout': 'chromium.launch({timeout:60000})' in s,
  'global deadline': 'QA_GATE_DEADLINE_MS' in s and 'qa-gate-deadline-exceeded' in s,
  'close timeout': "withTimeout(ctx.close()" in s,
+ 'evaluate timeout': 'rawEvaluate' in s and "withTimeout(rawEvaluate" in s,
+ 'watchdog': 'qa-gate-watchdog-deadline-exceeded' in s,
  'checks not weakened': 'QA GATE PASS' in s and 'horizontal-overflow' in s and 'SKIP-LOGGED-IN' in s,
 }
 bad = [k for k, v in checks.items() if not v]
