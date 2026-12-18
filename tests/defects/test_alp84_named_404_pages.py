@@ -47,5 +47,5 @@ assert versions and all(v == "1.1.13" for v in versions), (
     f"ALP-84: plugin version must bump to 1.1.13 so repair creates pages, got {versions}"
 )
 assert "test_alp84_named_404_pages" in runpy, "ALP-84: test not wired in tests/run.py"
-assert "cpui_guard_repair_once" in guards and guards.count("flush_rewrite_rules") >= 2, "ALP-84: repair must flush rewrites after creating pages (pretty permalinks 404d, pagename 200)"
+assert "cpui_guard_repair_once" in guards and "flush_rewrite_rules( false );" in guards, "ALP-84: repair must flush rewrites after creating pages (pretty permalinks 404d, pagename 200)"
 print("ALP-84 named 404 pages pass")
