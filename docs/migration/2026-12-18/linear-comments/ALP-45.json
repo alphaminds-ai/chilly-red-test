@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-45",
+  "github_issue_number": 128,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/128",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-45/high46-e03payments-payments-cryptocard-wallet-recovery-us-005",
+  "title": "[High46 E03][payments] Payments: crypto/card-wallet recovery (US-005)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "ecb5d008-c99f-4c02-8311-4e6bf9e3ce22",
+      "body": "Idle-lane pickup 2026-12-17 20:50 Asia/Dubai — payments US-005 readiness (staging only, live parked, dry-run ON, NO charge/spend). Readiness only; no new build slice until WIP <3.\n\nNext ready work (payments owner, validators pentest-security + qa-playwright):\n- [ ] IPN fail-closed matrix documented/tested with synthetic payloads only: bad signature, amount mismatch, currency mismatch, replayed payment-id, unknown order — all must reject + log, no provisioning.\n- [ ] Idempotency: duplicate IPN / double-submit = single order state transition, evidence from staging test or unit test IDs.\n- [ ] Recovery UX states (US-005): failed/expired/underpaid payment shows honest retry state, cart preserved, no duplicate charge path; crypto vs card-via-wallet only when enabled, disabled gateway never selectable.\n- [ ] Dry-run proof: checkout in dry-run creates no real NOWPayments charge and no supplier provisioning; screenshot/log evidence, no keys/secrets in comment.\n- [ ] Refund/void path documented as manual + Sohail-approved only; no payout automation.\nBlocker: controlled real paid order still needs Sohail approval to lift dry-run — INTERNAL readiness proceeds, live money does not. Not a Sohail blocker for this checklist.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:07.443Z",
+      "updatedAt": "2026-12-17T16:52:07.319Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "linear_id": "ALP-88",
+  "github_issue_number": 171,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/171",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-88/defect-hunteralp-74-p2-support-page-no-formfaqchat-home-admin",
+  "title": "[defect-hunter][ALP-74 P2] Support page no form/FAQ/chat; home Admin Analytics guest link (staging)",
+  "expected_comments_count_from_2026_12_18_export": 13,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 13,
+  "comments": [
+    {
+      "id": "28bd24b8-b418-42ef-b2cc-f9ef655669d1",
+      "body": "QV verdict ALP-88 (independent Quality+Security, 2026-12-18 09:12 Asia/Dubai, staging test.blackbyte.net only, live parked, dry-run ON, no login/form submission): PASS, non-blocking partial caveats. State not moved by validator.\n\nPlaywright CLI independent run (16 PNG + results.json in workspace/chilly-factory/qv-alp88-2026-12-18-0912-evidence/): / /guides/ /support/ /contact/ x 390/1440 x light/dark = 16/16 HTTP 200, theme correct, pageerrors 0, overflow none, broken imgs 0. Guest adminLink=0, Admin Analytics text absent, supplierLink=0 everywhere. Support+contact: form=1 (subject+body, mailto:support@chilly.red, not submitted), FAQ=5 accordions toggle works, no unbacked support-chat claim; sitewide Chilly Assistant chat widget present in guest DOM. Screenshots inspected support-390-light, support-1440-dark, home-390-dark, guides-1440-light: aligned, no crop/overlap, Help-pages list clean of admin links.\n\nSecurity guest GET: /admin-analytics/ and /supplier-ops/ return 200 gated pages only (requires administrator account, no data leak); /wp-admin/ 302 to login. Residual low: 200+title confirms route existence.\n\nWired test tests/defects/test_alp88_support_guest_admin.py in tests/run.py: green PASS exit 0; red verified (support-route.php removed in /tmp copy -> FAIL exit 1). Static assertions; behavioral proof is Playwright above. PR#62 merge/CI not re-verified (gh unauthenticated here); staging behavior matches claimed deploy.\n\nCaveats: mailto-only form (no server ticket), gated-200 existence disclosure, guides still lists Affiliate Dashboard/Cart/Checkout to guests (out of scope). Evidence: workspace/chilly-factory/qv-alp88-2026-12-18-0912.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:35:29.115Z",
+      "updatedAt": "2026-12-18T05:35:29.060Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "842335bc-b0eb-4cbb-8d68-292d972c3882",
+      "body": "Build lane 2026-12-18 08:42 Dubai (state not moved, not Done): PR #62 merged test-only 1e5022e, CI green run 50231145530, deploy staging 50231853172 success, plugin 1.1.24. Fix: guides help-pages list hides admin-analytics/supplier-ops from guests/non-admins; includes/support-route.php guarantees FAQ+mailto form on /support/ and /contact/ and strips unbacked support-chat claim; contact companion page. TDD test_alp88_support_guest_admin.py red->green wired tests/run.py. Playwright CLI smoke 16/16 (/, /guides/, /support/, /contact/ x 390/1440 x light/dark): adminLink=0 everywhere, support/contact form=1 faq=5 faqWorks, chatClaim=false, overflow/broken/unsafe/pageerrors 0. Evidence ~/workspace/chilly-factory/alp87-88-fix-2026-12-18-0842.md + evidence dir. Ready for QV. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:26:27.700Z",
+      "updatedAt": "2026-12-18T05:26:27.685Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2a5362c8-c88f-40ba-a268-0f1dc1446a9e",
+      "body": "**QA retest 2026-12-18 08:00 Dubai — FAIL, reproduced 2x.** Guest Admin Analytics link on / and /guides/ 8/8 (target gated, no data); /support/ forms/textarea/details/chatEls 0 while chat claim present, 5 role mailtos; /contact/ 404 8/8. Next: capability-gate page list, support form/FAQ or remove chat claim, /contact/ 200/redirect, wired test. Evidence: ~/workspace/chilly-factory/defect-hunter-2026-12-18-0800-qa.md + defect-hunter-2026-12-18-0800-qa-evidence/ (results.json, PNGs, playwright.log). No state move by QA.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:16:37.729Z",
+      "updatedAt": "2026-12-18T04:16:37.713Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4bd7fc9f-0a3a-4c5c-b114-3e8e2a71a0c4",
+      "body": "Defect-hunter 08:00 Security lane retest 2026-12-18 Dubai: FAIL (gate PASS, disclosure/support FAIL, reproduced 2x Playwright CLI 390/1440 light/dark guest staging only). Guest Admin Analytics link home+guides all combos; guest /admin-analytics/ 200 gate, no revenue/customer data - disclosure only low severity. /support/ forms0/textarea0/details0/chat0; /contact/ 404. Headers/dup IDs/inline/unsafe/http all clean. Evidence ~/workspace/chilly-factory/defect-hunter-2026-12-18-0800-security.md + -evidence/. Blocker: ungated page list + unrendered support + no contact -> Gemini way-out (not consulted; capability-gate links, 403/redirect guests, render form/FAQ, contact redirect, wired guest-DOM test) -> support-chatbot+theme-build -> Build pull, re-QV. No Done/state move.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:10:33.925Z",
+      "updatedAt": "2026-12-18T04:10:33.889Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "89d801c9-398d-4e76-a48c-b62d24560beb",
+      "body": "QV 2026-12-18 ~07:52-08:01 Dubai: **FAIL-known confirmed current staging (build-ready red test, not a revalidation pass).** Evidence: `~/workspace/chilly-factory/qv-alp86-87-88-2026-12-18-0742.md` + evidence dir. Guest Playwright 390+1440 x light+dark: home + /guides/ expose visible Admin Analytics link -> /admin-analytics/ 4/4; guest /admin-analytics/ 200 gate 'requires an administrator account', no data leaked (link disclosure only, authz holds). /support/ 200, 5 role mailtos, forms/textarea/details/chat = 0 while page claims support chat. /contact/ 404 4/4.\n\nRed test for Build: guest home+guides zero admin hrefs; support form/FAQ present, chat claim backed or removed; /contact/ 200 or redirect to /support/; guest /admin-analytics/ ideally 403/redirect. Wire into CI, re-QV. No state moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:05:12.615Z",
+      "updatedAt": "2026-12-18T04:05:12.599Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "470787b8-8573-45f1-a849-dabcbcffe508",
+      "body": "Watchdog wake 2026-12-18 06:47 Dubai (support-chatbot leased 30m, idle 6.6h, WIP build 3/3 so no build pulled). Local root cause: page-support.html renders only [chilly_premium_support_faq]; theme fallback maps it to __return_empty_string (functions.php:159) and no repo plugin registers it (only chilly-premium-ui present). Footer fallback chatbot launcher exists (footer.php:95-112, support link + support@chilly.red). Admin analytics shortcode is manage_options-gated (shortcodes.php:738-746), so guest exposure is link visibility, not data; pentest validation still required. No wired ALP-88 test in tests/defects/. Next: coordinator/theme-build pull when WIP frees; register FAQ/form natively, hide guest admin links, red->green wired test + Playwright CLI mobile/desktop light/dark. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0647-support-payments.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:49:32.053Z",
+      "updatedAt": "2026-12-18T02:49:31.977Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5b67f79e-56b7-4a36-b592-d1cef61eb492",
+      "body": "QV retest 2026-12-18 ~06:04-06:06 Dubai — **FAIL** (staging test.blackbyte.net only, live parked, dry-run ON, passive, no form submission, no state moved).\n\nPlaywright CLI fresh guest contexts, 390+1440 x light+dark, data-theme asserted 12/12, pageerrors 0. Evidence: `~/workspace/chilly-factory/qv-alp88-2026-12-18-0542.md` + `qv-alp88-2026-12-18-0542-evidence/` (12 PNG visually inspected, results.json, logs).\n\n- **Blocker:** Home as guest still shows a visible **Admin Analytics** link -> /admin-analytics/ in 4/4 combos, in the home \"Help pages\" auto-generated link list (with Affiliate Dashboard/Cart/Checkout/My account). Exclude admin/internal pages from guest lists or gate by capability; audit the whole list. /admin-analytics/ itself not visited (passive).\n- **Support improved:** /support/ 200 4/4 with clear email route — visible mailto support@/contact@/billing@/partners@/privacy@chilly.red with purposes, order-number + never-send-secrets guidance, response times.\n- **Support gaps:** still 0 forms / 0 textarea / no FAQ / no chat element, yet page claims \"reach us through the support chat on this site\" — ship chat or remove claim.\n- **/contact/ still 404** themed 4/4 (search form only) — redirect to /support/ or create page.\n\nPASS gate unchanged: zero guest Admin Analytics links 4/4 + complete support route + /contact/ resolves. FAIL queues for build lane (Build full 54/98/99).",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:06:22.167Z",
+      "updatedAt": "2026-12-18T02:06:22.084Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cd5b43a2-bdc7-4549-9bbb-e94fa4ccfdb5",
+      "body": "# ALP-88 pentest-security validator slice — 2026-12-18 06:06 Asia/Dubai\nWatchdog wake: pentest-security idle 3113s on ALP-59 (already Done, not re-picked). Lease 30m taken. Picked ALP-88 from In Review (defects/In Review first): ALP-67 High already QA+Security PASS 05:47 + defect PASS 06:02 (Done HOLD coordinator), ALP-83 High HOLD awaiting build fix; ALP-88 explicitly names pentest to validate guest admin exposure, no pentest verdict yet. CONWIP 9/9, build WIP 3/3 — no new build pulled. Staging test.blackbyte.net only, live parked, dry-run ON, guest/no credentials.\nEvidence: alp88-sec-2026-12-18-0606-evidence/{home,support,admin-analytics}.html + headers.\n- GET / 200 (456,664 B): guest-visible link https://test.blackbyte.net/admin-analytics/ \"Admin Analytics\" CONFIRMED.\n- GET /support/ 200: textarea 0, details/FAQ 0 (forms 1 = chrome search) — support defect unchanged.\n- GET /admin-analytics/ as guest: 200, no redirect, body \"Admin analytics requires an administrator account. Sign in\"; revenue 0, customers 0, no analytics data in guest HTML. Security headers present (CSP, HSTS, X-Frame-Options, nosniff).\nVerdict: FAIL on ALP-88 acceptance (no admin links guest-visible; support form/FAQ absent), but security severity is link/route disclosure only — authorization gate on the page itself holds for guests, no data exposure found. Fix owner theme-build/support-chatbot when a build slot frees: hide admin link for non-admins (and ideally 403/redirect guests on /admin-analytics/), add support form/FAQ, wired test asserting guest home has no /admin-analytics/ href. Not Done, no state moved by this lane.\n",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:06:06.233Z",
+      "updatedAt": "2026-12-18T02:06:06.168Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7ffcba2d-cde6-4dd5-9860-7b21190415fc",
+      "body": "Tracker enforcement 2026-12-18 02:42 Asia/Dubai: validator FAIL 02:37 (watchdog-2026-12-18-0237-defect-hunter-alp88.md — /support/ no form/FAQ/chat, /contact/ 404, guest Admin Analytics link, no wired test). Parked In Review -> Todo, needs Build slot (Build 3/3 ALP-54/59/67, CONWIP 9/9). Not Done. Next Build pull defect-first after ALP-84.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:45:38.856Z",
+      "updatedAt": "2026-12-17T22:45:38.836Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d3619061-5b77-423a-9c0a-25b494cf572d",
+      "body": "[defect-hunter validator 2026-12-18 02:37 Asia/Dubai] FAIL — staging test.blackbyte.net only, Playwright CLI guest 390+1440 x light/dark emulation.\n\n/support/ 200: forms 0, textarea 0, FAQ/details 0, chat elements 0, mailto 5 (email-only; page claims support chat but none renders). /contact/ 404. Home guest: Admin Analytics link visible 1/1 in all 4 combos. OverflowX false; console errors 0 home/support; pageerror 1/load (pre-existing addEventListener null). Wired ALP-88 test: none (grep alp88/admin-analytics in tests = 0 hits).\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0237-defect-hunter-alp88.md + watchdog-2026-12-18-0237-defect-hunter-alp88-evidence/ (9 PNG + results.json). Unchanged from 23:26 audit. Next owner: build lane when WIP slot frees — render support form/FAQ/chat, hide Admin Analytics from guests, add wired test, re-validate. State not moved; coordinator gates Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:40:42.921Z",
+      "updatedAt": "2026-12-17T22:40:42.880Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7d066aff-c79d-41a7-8f3a-b0d59a4c8cfc",
+      "body": "[defect-hunter watchdog 02:37 Dubai] Allocated In Review validator slice, lease 30m. Reason: ALP-83/85 already HOLD with named missing gates, ALP-67 returned to Build for null-guard; ALP-88 is Quality 83/85/88 with no validator verdict yet. Scope: staging test.blackbyte.net only, live parked, dry-run ON; verify support route/form/FAQ and guest-visible Admin Analytics link, Playwright CLI 390/1440 light/dark, evidence file, verdict PASS/FAIL/HOLD. No Done move by validator; coordinator gates Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:37:18.475Z",
+      "updatedAt": "2026-12-17T22:37:18.448Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "621a06d5-50ea-4fc0-a4d8-1de6167d9e3a",
+      "body": "Tracker 02:20 Dubai: pulled Todo->In Review defect-first (Quality 3/3 ALP-83/85/88, CONWIP9/9). Validator next cycle; Done only red-to-green+Playwright+QA/Security.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:20:36.337Z",
+      "updatedAt": "2026-12-17T22:20:36.324Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9e90f40e-e4d2-4f76-a60d-bede6c56b567",
+      "body": "[support-chatbot watchdog 23:26 Dubai, lease 30m] Slice done, audit only (WIP 26 In Progress >> cap 3, no build start). Verified staging /support/ 200 email-only: 0 textarea, 0 FAQ/details, no chat; /contact/ 404; home guest HTML has Admin Analytics link. Root cause: [chilly_premium_support] FAQ+mailto form exists (shortcodes.php:450-497) but staging page does not render it; theme page-support.html calls unregistered [chilly_premium_support_faq]. Guest /admin-analytics/ is manage_options-gated, no DEMO figures leaked — defect is guest-visible link, not data. Fix when WIP frees: render support shortcode/fix template name, hide admin links from guests, red->green test + Playwright CLI. Evidence: workspace/chilly-factory/watchdog-2026-12-17-2326/support-chatbot.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:30:03.744Z",
+      "updatedAt": "2026-12-17T19:30:03.417Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "linear_id": "ALP-29",
+  "github_issue_number": 112,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/112",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-29/spec-008-w1-2-gemini-advisory-review-of-wave-exit-evidence-coordinator",
+  "title": "[SPEC-008 W1-2] Gemini advisory review of wave exit evidence + coordinator validation",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 4,
+  "comments": [
+    {
+      "id": "873b365d-d80a-4ada-a111-c05b61ff1d28",
+      "body": "Watchdog wake 2026-12-18 12:53 Dubai (gemini, idle 21,068s): spawn withheld — recheck shows active leases 4/3 over the max-3 guard (payments ALP-62 to ~13:00, qa-playwright ALP-8 to ~13:10, data-engineering ALP-58 + defect-hunter ALP-85 to ~13:18 Dubai) and build WIP 3/3, idle 22 payload/recheck. Linear queue: no gemini defect or Urgent/High ready slice; only In Review is ALP-105 with no gemini validator role; gemini queue is ALP-29 + ALP-32 (both Medium Todo). Wave exit not ready (ALP-28 gate, ALP-85 defect, ALP-58/60/75/90 In Progress, ALP-105 In Review), so ALP-29 is queued for the next free lease for a refreshed blocker way-out slice, advisory only. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1253-gemini-alp29.md. Not Done, not blocked-external. Live chilly.red parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:54:40.642Z",
+      "updatedAt": "2026-12-18T08:54:40.577Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "19aeb6c1-7a55-4a8f-981f-d28952fc0f75",
+      "body": "Watchdog wake 2026-12-18 06:54 Dubai (gemini idle 23,962s, payload idle_count 21, wip_build 3/3). Leased gemini 30m via idle_watchdog.py. Wave has not exited: ALP-28 gate NO-GO unchanged (p95 2.803s FAIL, CI checks unverified), ALP-98 In Review with validator already leased, ALP-84/85/86 In Progress, ALP-102/103 Todo behind full build. Exit review not ready; blocker way-out slice done instead. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0654-gemini-alp29.md. Key way-outs: ALP-102 first pull when build slot frees (root cause proven, cpui.js dispatch with no listener), ALP-103 same cart surface behind it, ALP-98 verdict-first (replace translate mechanism if round-2 fails again, no third cookie patch), ALP-85 keep as sole staging probe lane until timing baseline repeatable, land ALP-84/86 header/link fixes before ALP-102 pull, ALP-88/77 single native slice with legal content queued for Sohail morning. ALP-29 triggers only when ALP-28 flips from NO-GO with linked evidence. No build pulled, live parked, dry-run ON, advisory only, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:55:23.306Z",
+      "updatedAt": "2026-12-18T02:55:23.054Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f249be5f-b225-4eea-b1b5-dea10584c128",
+      "body": "[watchdog 23:34 Dubai, gemini lane] Advisory slice done (Gemini gemini-3.5-flash-lite on sanitized summary, coordinator-corrected). Verdict: ALP-28 NO-GO wave exit / GO staging-continue stands; ALP-29 Backlog→In Progress (not Done; re-run at green exit evidence after G1-G4). Gaps ranked: G1 checkout persist no 10x QA, G2 My eSIMs soft-404 no logged-in evidence, ALP-67 fix+purge+retest, G3 CI/Security not re-verified, rollback FTPS never executed, G4 duplicates, ALP-9/10 no deferral. Internal owners: qa-playwright, theme/backend, cicd, notion-linear. Sohail morning queue (SPEC-032): analytics IDs, supplier inputs/token, controlled paid order/dry-run off, legal sign-off. Evidence: chilly-factory/watchdog-2026-12-17-2334/gemini.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:37:36.452Z",
+      "updatedAt": "2026-12-17T19:37:36.413Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4986a061-e954-4d47-b18c-a8fc7e0fcd1d",
+      "body": "Sohail rule applied 2026-12-17: no blocker visible as dead end. Gemini (gemini-3-flash-preview) assigned all blockers, Coordinator-validated way-outs in docs/GEMINI-BLOCKER-WAYOUTS-2026-12-17.md (chilly-red-test).\n\nWay-outs: duplicates keep lower ID close higher (notion-linear); analytics disabled blank-ID ready, no dummy IDs (analytics); supplier replicas draft blank price + intake validator, chase existing threads (supplier-api); Stitch Figma/HTML meanwhile (ui-ux-design); DKIM BonoHost/SMTP option (mail-role-email); legal draft in Git no placeholder publish (legal-compliance); throwaway staging QA account (qa-playwright); plan-card TDD fix (plugin-build); Actions browser sync verify (browser-github); dry-run stays ON $0 proof (payments); NOWPayments await ticket reply honest copy (payments); GitHub free CODEOWNERS/PR process, Pro optional (cicd-devsecops); dark/light manual-toggle failing test SPEC-012/014 (qa+ui-ux).\n\nBatched owner decisions only: Stitch unblock, analytics IDs, legal sign-off, later one controlled paid order, optional GitHub Pro. Agents proceed otherwise. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:27:03.295Z",
+      "updatedAt": "2026-12-17T14:27:03.281Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

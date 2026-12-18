@@ -1,0 +1,254 @@
+{
+  "linear_id": "ALP-86",
+  "github_issue_number": 169,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/169",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-86/defect-hunteralp-74-p2-seo-pages-non-uniform-headerfooter-theme-attr",
+  "title": "[defect-hunter][ALP-74 P2] SEO pages non-uniform header/footer, theme attr missing, broken logo (staging)",
+  "expected_comments_count_from_2026_12_18_export": 16,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 16,
+  "comments": [
+    {
+      "id": "94f1920c-ae32-4a4c-b390-99a62ab7df1f",
+      "body": "Independent final re-QV round 5 (2026-12-18 11:05 Asia/Dubai, Quality 1/3): **PASS — coordinator may mark Done** (validator did not move state).\n\nStaging test.blackbyte.net + test repo only, live parked, dry-run ON. PR #75 merged d783e64; CI 50244655042, Security 50244655023, Deploy staging 50244654913 all success.\n\n- Round-4 residual fixed: /es/ 1440 light+dark Log in 87x44 (was 87x66), cart 38x38 (was 40x40), pills 38px — exact parity with home/SEO/local-ip; all controls border-box. Screenshots visually inspected (es-1440 light/dark, es-390-dark, home-1440-light, seo-390-dark): normal aligned pill, no tall oval/crop/overlap.\n- Matrix /, /es/, /esim-deals/, /local-ip-esim/ x 390/1440 x light/dark (16): HTTP 200, data-theme correct, overflow/broken/console/pageerrors/HTTP>=400 all zero; uniform shell singletons (1 header/footer/bottom-nav, legacy 0, dup IDs 0, visible selects 0), identical header/footer hrefs.\n- Pickers real clicks: currency USD->EUR on /es/ + home; language Español on local-ip/home->/es//SEO->/es/esim-deals/, ES/es.svg + aria correct.\n- Wired test red->green from fetched sources: test@main vs guards@da52be2 FAIL exit 1 (login 66/cart 40 parity), vs guards@main PASS exit 0; wired tests/run.py:64.\n\nEvidence: workspace/chilly-factory/qv-alp86-r5-2026-12-18-1000.md + qv-alp86-r5-2026-12-18-1000-evidence/ (21 PNG + results.json). No residuals.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:11:54.755Z",
+      "updatedAt": "2026-12-18T07:11:54.704Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1edf828f-6893-4266-a691-3390346c67cf",
+      "body": "ALP-86 fix5 header control height parity (Build lane theme-build, 2026-12-18 10:42 Asia/Dubai). QV round 4 only residual fixed; NOT marked Done, independent re-QV required.\n\nRoot cause (staging computed-style probe): injected shell CSS mirrors theme main.css but legacy locale documents load no theme assets, so theme global *{box-sizing:border-box} is absent on /es/; anchor controls computed content-box (Log in 44+20+2=66px, cart 38+2=40px, header 73px; button pills stayed 38px).\n\nFix: one shell-scoped rule at top of cpui-seo-shell in guards.php - box-sizing:border-box for injected shell descendants only (header/bottom-nav/drawer/picker/footer), page content untouched. chilly-premium-ui 1.1.31 (main had taken 1.1.30 for ALP-105, preserved via merge-resolve). Wired parity assertion appended to tests/defects/test_alp86_seo_uniform_shell.py (already wired tests/run.py): red vs main guards FAIL login 66/cart 40 exit 1, green vs fixed PASS login 44/cart 38/pill 38 exit 0.\n\nPR #75 https://github.com/sohail-adnan/chilly-red-test/pull/75 head b791677, CI run 50243812919 success (lint/secret/TDD/OWASP + QA gate), mergeable clean, merged d783e64. Main Deploy staging run 50244654913 success; main CI 50244655042 + Security 50244655023 in progress at smoke time.\n\nStaging smoke /es/ 1440 light+dark (Playwright, screenshots visually inspected): HTTP 200, data-theme correct, lang es, Log in 87x44, cart 38x38, pills 38, header 69 (shell standard, was 73), overflow/broken/pageerrors/console all 0; home comparison login 87x44 cart 38x38 exact parity.\n\nEvidence: ~/workspace/chilly-factory/alp86-fix5-2026-12-18-1000.md + alp86-fix5-2026-12-18-1000-evidence/ (4 PNG + results.json). Validators qa-playwright+pentest-security+defect-hunter shift-left. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:04:24.571Z",
+      "updatedAt": "2026-12-18T07:04:24.534Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5c105582-d26a-4e27-ae93-b4b931d7c482",
+      "body": "Independent re-QV round 4 (2026-12-18 10:36 Asia/Dubai, Quality validator): FAIL-partial — all round-3 residuals fixed on staging, one visual residual remains. Report: ~/workspace/chilly-factory/qv-alp86-r4-2026-12-18-1000.md, evidence qv-alp86-r4-2026-12-18-1000-evidence/ (21 PNG + results.json, run log EXIT 0, screenshots visually inspected).\n\nPASS: matrix /, /es/, /esim-deals/, /local-ip-esim/ x 390/1440 x light/dark all 200, data-theme=requested (incl /es/ dark), overflow/broken/pageerrors/console/HTTP>=400 all 0. Exactly 1 uniform header/footer/bottom-nav, legacy loc-header/loc-footer 0, visible selects 0, duplicate controls/IDs 0, order currency>theme>language>cart>login, header hrefs + footer legal links identical all pages. Currency picker EUR end-to-end on /es/ and home; language Español end-to-end: local-ip aria now Change language (Español) FIXED, home Español lands uniform /es/ FIXED, SEO -> /es/esim-deals/. Wired test red->green independently re-run: test@main vs guards@93a9fea FAIL exit 1 (legacy footer not replaced), vs guards@main PASS exit 0; wired tests/run.py:62.\n\nRESIDUAL (only one): /es/ 1440 light+dark Log in button 87x66px vs 87x44px on home/SEO/local-ip (pills 38px) — tall red oval, header visibly taller; cart 40x40 vs 38x38. Builder visual note confirmed and localised to locale home desktop. Fix shell CSS parity + wired assertion, re-QV /es/ 1440. State NOT moved to Done by validator; live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:42:29.023Z",
+      "updatedAt": "2026-12-18T06:42:28.961Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d4a19180-e3bf-4418-aef6-0a9d55028cd5",
+      "body": "ALP-86 round3 fix4 (Build lane theme-build, 2026-12-18 10:19 Asia/Dubai) — QV r3 residuals only, staging/test repo only, live parked, dry-run ON. NOT Done: independent re-QV required.\n\n- Branch agent/theme-build/ALP-86-locale-home-shell updated onto current main: merge-resolve commit a82484f (parents 93a9fea + main 7b5c447), ALP-87/89 preserved, plugin chilly-premium-ui 1.1.29, README/CHANGELOG current.\n- Footer regex fixed: `#<footer>.*?</footer>#is` -> `#<footer\\b[^>]*>.*?</footer>#is` (matches chilly-loc-footer).\n- Functional wired assertions in test_alp86_seo_uniform_shell.py: locale header/footer/bottom-nav transform fixture (patterns extracted from guards.php, applied to locale + SEO fixtures) + local-ip language aria after Espanol (node execution of extracted pill-sync JS). Red: FAIL exit 1 locale footer not replaced vs old guards. Green: PASS exit 0 vs fixed guards.\n- PR #66 mergeable clean, CI run 50239782957 success, merged --require-green, merge commit 7ab0bf7. Deploy staging run 50240440470 success, Security success, main CI cancelled by concurrency (superseded by PR #71 main; PR CI green).\n- Staging smoke /es/ 390/1440 light/dark: 200, data-theme honoured, uniform header/footer/bottom-nav, legacy 0, pill ES/es.svg aria Change language (Espanol), footer legal links uniform, overflow/broken/pageerrors/console 0. /local-ip-esim/ Espanol click: pill ES/es.svg aria Change language (Espanol), lang es.\n- Evidence: ~/workspace/chilly-factory/alp86-fix4-2026-12-18-1000.md (+ evidence dir, run log). Visual note for re-QV: 1440 Log in button tall/oval in shell CSS (pre-existing, unchanged here).\n\nNext: independent re-QV qa-playwright+pentest-security+defect-hunter, then coordinator Done decision.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:35:15.446Z",
+      "updatedAt": "2026-12-18T06:35:15.420Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "39c667da-b7a8-487c-8b41-6a84864a035f",
+      "body": "QV round 3 (2026-12-18 10:00 Asia/Dubai, independent validator): FAIL-partial. Do not merge PR #66 as-is, not Done.\n\nPASS on staging (current main, NOT PR code): home visible cart/Log in + order currency>theme>language>cart>login identical to SEO 390/1440 light/dark; currency USD->EUR and language Espanol exercised end-to-end (esim-deals pill ES/es.svg/Espanol aria; local-ip ES/es.svg); pageerrors/console 0, overflow/broken 0. PR diff + wired test red->green independently verified (main guards FAIL exit1, PR guards PASS exit0, wired tests/run.py:62); CI run 50235710003 success on head 93a9fea.\n\nResiduals: (1) PR #66 not deployed, mergeable=False/dirty, version 1.1.27 vs main 1.1.28 — needs branch update + version bump + re-CI + staging deploy + re-QV. (2) /es/ still legacy all combos (data-theme null, no universal controls, visible currency select, bottomNav 0); home Espanol lands there. (3) PR footer regex <footer> will not match staging <footer class=\"chilly-loc-footer\"> — uniform footer not delivered; fix + assert. (4) local-ip aria stale 'English, US' after Espanol on staging; PR label-lookup undeployed and unasserted in test. (5) Test token-only, no functional transform fixture.\n\nEvidence: ~/workspace/chilly-factory/qv-alp86-r3-2026-12-18-1000.md + qv-alp86-r3-2026-12-18-1000-evidence/ (21 PNG + results.json, screenshots visually inspected) + run log EXIT 0. Live parked, dry-run ON, no merge, state not moved.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:19:18.718Z",
+      "updatedAt": "2026-12-18T06:19:18.680Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f96d7ee1-6139-4f2f-818c-deea02f82bdc",
+      "body": "Validator note 2026-12-18 09:06 Dubai: my PASS above is scoped to the Linear acceptance text (uniform header/footer/logo on all SEO pages), which is met. A parallel validator (08:52-09:05) returned FAIL-partial on the stricter identical-to-home gate because home cart/Log in are suppressed. Both agree on facts; coordinator to adjudicate whether home residual blocks Done or becomes a sibling defect. ALP-86 was Todo at my post-check (not moved by me).",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:04:48.752Z",
+      "updatedAt": "2026-12-18T05:04:48.738Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "28e9631d-02f1-4580-8901-1c8e8dc7f783",
+      "body": "QV 2026-12-18 ~08:56-09:05 Dubai (tracker 08:42, independent validator): **PASS** — SEO acceptance met. Staging only, live parked, dry-run ON, Playwright CLI 390+1440 x light+dark, screenshots visually inspected. Evidence: `~/workspace/chilly-factory/qv-alp86-102-103-2026-12-18-0842.md` + evidence dir (28 PNG, results.json).\n\n4 SEO pages x 4/4 combos: 200, data-theme correct, 1 header/footer, logo nw=871 incl /local-ip-esim/, identical visible controls (USD pill, theme toggle, flag/EN pill, cart, Log in at 1440), zero visible selects, pickers open (currency 18; language 28/65/65/13) aria-expanded=true Escape closes, bottom nav 390 fixed grid 22px radius 4 items/icons matching home, legacy nav 0, broken/overflow/unsafe/pageerrors 0, security headers present. Wired test_alp86_seo_uniform_shell re-run PASS; builder PR #55 CI green 50226362807, deploy 50227007251.\n\nResidual sibling defect for coordinator to file/track (not blocking SEO slice): home/product header cart link absent + Log in hidden all widths (legacy staging CSS outside repo), so home visible set != SEO set. No state moved by validator; coordinator decides Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:04:14.821Z",
+      "updatedAt": "2026-12-18T05:04:14.804Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "87ef3e84-2f27-4506-b08a-c78f9bfdefc6",
+      "body": "QV round 2 verdict (independent Quality validator, 2026-12-18 08:52-09:05 Asia/Dubai, staging only, live parked, dry-run ON): FAIL-partial — SEO slice PASS, identical-to-home gate not met. Do not mark Done; state not moved by validator.\n\nPASS reproduced: home+4 SEO x 390/1440 x light/dark 20/20 HTTP 200, data-theme asserted, logo/nav/header href set identical, zero visible selects, overflow/broken/unsafe/mixed 0, pageerrors+console errors 0. 4 SEO pages identical control order currency>toggle>language>cart>login, bottom-nav fixed grid 22px radius 4 items at 390, theme toggle flip/restore 20/20, More drawer open/close 10/10. Currency picker exercised end-to-end all 5 pages (+390 spot): EUR chosen, pill/cookie/storage/hidden-select change, round-trip USD, no pageerrors. Language picker exercised: Espanol navigates /es/<slug>/ (local-ip via googtrans), html lang=es, cookies set, no pageerrors. Wired test test_alp86_seo_uniform_shell.py in tests/run.py runs PASS; PR #55 merged, main de14c50 CI+Security+Deploy staging all success via github_actions.py. Passive security headers uniform (HSTS/CSP/XFO/nosniff/referrer/permissions/noindex).\n\nFAIL items for Build (small): (1) Home visible header lacks cart + Log in at all widths (Log in display:none; cart only legacy .chilly-basket-btn in hidden duplicate legacy control set), so visible set/order is not identical home vs SEO — fix home, do not degrade SEO, extend wired test to home visible controls. (2) Language pill stays EN/US flag + English aria-label after choosing Espanol on all 4 SEO pages — pill must reflect chosen language. Sibling note: home language choice lands on /es/ legacy shell (no data-theme, visible select).\n\nEvidence: ~/workspace/chilly-factory/qv-alp86-r2-2026-12-18-0852.md + qv-alp86-r2-2026-12-18-0852-evidence/ (42 PNG + results.json), Playwright CLI script ~/workspace/tools/playwright-cli/qv-alp86-r2-0852.mjs.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:03:18.617Z",
+      "updatedAt": "2026-12-18T05:03:18.604Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7b0bd327-0d1d-4aca-818a-0d69928980eb",
+      "body": "ALP-86 round 2 build lane (2026-12-18 08:00 Dubai, Build 3/3 defect-first; validators qa-playwright + pentest-security + defect-hunter named at Build start). State not moved by builder.\n\nDelivered: universal header component on the 4 SEO templates (/esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-esim/) identical to home — currency pill, theme toggle, language pill, cart, Log in, same order/hrefs/logo/nav; legacy selects hidden as picker sources (/local-ip-esim/ language source synthesised, lazy Google Translate); floating pill bottom-nav matching home. guards.php shell only, ALP-102/103 files untouched. chilly-premium-ui 1.1.21.\n\nTDD: tests/defects/test_alp86_seo_uniform_shell.py round-2 assertions red→green, wired in tests/run.py. PR #55, CI green (50226362807), merged test-only de14c50 (main moved 3×, rebased preserving ALP-102/103), staging deploy 50227007251 success.\n\nStaging smoke Playwright CLI 390/1440 light/dark, home+4 SEO 20/20 200: SEO visible control set identical all combos, zero visible selects, pickers open (currency 18, language 28/65/65/13) + Escape close, toggle/More work, bottom-nav fixed grid radius 22px at 390, no overflow/broken/unsafe. Screenshots inspected. Evidence: workspace/chilly-factory/alp86-fix2-2026-12-18-0800.md + alp86-fix2-2026-12-18-0800-evidence/.\n\nResidual for QV: home itself suppresses cart/Log in via legacy staging CSS/JS outside repo (DOM identical); SEO pages show them. Picker choice not exercised end-to-end (menu + legacy handler wiring verified). Ready for QV retest; ALP-75 stays Design (no slot). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:52:18.210Z",
+      "updatedAt": "2026-12-18T04:52:18.181Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7ed7dc30-a0d5-494f-814a-5f62543e0a59",
+      "body": "**QA retest 2026-12-18 08:00 Dubai — FAIL (partial), reproduced 2x.** Independent Playwright CLI, 2 passes x 390/1440 x light/dark, staging only. Core fixed: 9/9 pages 200, data-theme correct, 1 header/footer, logo nw=871, broken 0, toggle/More work, overflow/overlap/crop/dummy/pageerrors 0. Still non-uniform header controls by template (main: hidden chilly-language-select only; esim-deals: lang+currency; regional/cheap-unlimited: unclassed lang+currency; local-ip-esim: currency only, no language) and no wired red->green test evidenced. Next: universal header component on 4 SEO templates + wired test + CI, re-QV. Evidence: ~/workspace/chilly-factory/defect-hunter-2026-12-18-0800-qa.md + defect-hunter-2026-12-18-0800-qa-evidence/ (results.json, PNGs, playwright.log). No state move by QA (coordinator owns).",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:16:33.722Z",
+      "updatedAt": "2026-12-18T04:16:33.658Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f35d44c6-1b8f-43c4-8723-b632f485a93e",
+      "body": "Defect-hunter 08:00 Security lane retest 2026-12-18 Dubai: FAIL (security sub-checks PASS, uniformity FAIL, reproduced 2x Playwright CLI 390/1440 light/dark staging only). Headers CSP/HSTS/XFO/nosniff/referrer/permissions/X-Robots present, dup IDs/nonces 0, inline handlers 0, unsafe/http hrefs 0, legacy nav 0, overflow false, pageerrors 0. But header controls still differ: home chilly-language-select only; esim-deals lang+currency; regional/cheap-unlimited unclassed+currency; local-ip-esim currency only/no language. CSP residual unsafe-inline + broad https: noted. Evidence ~/workspace/chilly-factory/defect-hunter-2026-12-18-0800-security.md + -evidence/. Blocker: legacy header controls -> Gemini way-out (not consulted; one universal header + wired identical-control test red->green) -> theme-build+growth-localization -> Build slice then retest. No Done/state move.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:10:30.171Z",
+      "updatedAt": "2026-12-18T04:10:30.135Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0dec175d-c99c-48e8-880f-11b3cb82e8c7",
+      "body": "QV 2026-12-18 ~07:52-08:01 Dubai (tracker 07:42, independent validator): **FAIL-partial — core defect fixed, uniform-header acceptance + wired test not met.** Staging only, live parked, dry-run ON, Playwright CLI 390+1440 x light+dark, data-theme asserted, screenshots inspected. Evidence: `~/workspace/chilly-factory/qv-alp86-87-88-2026-12-18-0742.md` + evidence dir (48 PNG, results.json).\n\nFIXED 9/9 pages x 4/4 combos (home, 4 SEO, 4 controls): 200, data-theme correct, header 6/footer 4 href sets identical to home, .chilly-bottom-nav=1 legacy=0, broken 0, logo nw=871 incl /local-ip-esim/, toggle+More work, overflow/unsafe/pageerrors 0.\n\nSTILL NON-UNIFORM all combos: header controls differ — home/controls chilly-language-select only (USD/toggle/EN pills, no Log in/cart 1440); /esim-deals/ lang+currency selects; /regional-esim/+/cheap-unlimited-esim/ unclassed language+currency selects + Log in/cart; /local-ip-esim/ currency only, NO language control. Bottom-nav styling differs at 390 (home red pill vs SEO plain bar). No wired red->green test found (builder smoke script only).\n\nBuild next slice: one universal header component on 4 SEO templates + wired test asserting control set/hrefs/theme/logo/nav = home, red->green+CI, re-QV. No state moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:05:09.392Z",
+      "updatedAt": "2026-12-18T04:05:09.375Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c55fd7cf-9f86-4b05-aa50-be069c4551ad",
+      "body": "Watchdog 2026-12-18 07:54 Asia/Dubai woke qa-playwright (idle 1067s after ALP-84 QV PASS, idle_count 22, WIP build 3/3). No duplicate spawned: combined ALP-86/87/88 validator from tracker 07:42 is already running (evidence qv-alp86-87-88-2026-12-18-0742-evidence active 07:56-07:59 Dubai) but held no lease. Lease recorded for qa-playwright on ALP-86 until 08:29 Dubai and heartbeat updated. State not moved; validator verdict pending. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:00:07.448Z",
+      "updatedAt": "2026-12-18T04:00:07.416Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "11b62373-8a82-44a6-83c0-3a9ad6ecbd55",
+      "body": "QV retest 2026-12-18 ~05:56 Dubai (tracker spawn, Quality lane): **FAIL — unchanged** after PRs #31/#32. Staging test.blackbyte.net only, live parked, dry-run ON, Playwright CLI fresh contexts 390+1440 x light+dark, theme asserted, screenshots visually inspected. Evidence: workspace/chilly-factory/qv-alp86-2026-12-18-0542.md + qv-alp86-2026-12-18-0542-evidence/ (24 PNG + results.json).\n\nUniform 5/10 per combo. Home + controls (/local-ip/ /guides/ /support/ /destination-plans/) uniform 4/4: data-theme correct, header 6 links, footer 4, .chilly-bottom-nav=1, legacy 0, broken 0, logo nw=871.\n\nFAIL all 4 combos: /esim-deals/, /regional-esim/, /cheap-unlimited-esim/, /local-ip-esim/ — all 200 but data-theme=null, header links 1 (legacy text-Chilly header, native selects, no theme pills), footer links 5-6, theme bottom-nav 0, non-uniform policy slugs (/terms/ /refund-policy/). /regional-esim/ + /cheap-unlimited-esim/ stay light bg in dark. /local-ip-esim/ additionally legacy #chilly-bottom-nav=1 and broken logo img src=\"\" alt 'Chilly.RED - Global Connectivity' nw=0 (screenshot: broken icon + red alt + blank pill). /cheap-esim/ 404 with uniform shell (ALP-84 scope).\nPassive security: unsafe hrefs 0, pageerrors 0.\n\nBuild lane: render SEO template through uniform theme header/footer (data-theme+toggle, logo, 6/4 links, uniform policy slugs, theme nav=1 legacy=0, broken=0) + wired red->green test + CI, then re-QV. Queues behind Build 54/98/99; ALP-83 stays HOLD until this passes. No state moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:59:48.565Z",
+      "updatedAt": "2026-12-18T01:59:48.171Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a8580c05-dee2-4d5f-8454-95275fdd9632",
+      "body": "Tracker verdict 2026-12-18 02:51 Asia/Dubai: FAIL reproduced (qv-2026-12-18-0242.md) — 4 SEO pages data-theme=null, header links 1 vs 6, broken logo src empty on /local-ip-esim/ all 390/1440 light+dark, no wired test; security passive PASS. Parked In Review -> Todo, needs Build slot (Build 3/3, CONWIP 9/9). Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:52:32.579Z",
+      "updatedAt": "2026-12-17T22:52:32.566Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "57a7d0e0-55c3-4e81-9004-0fadcbb7166c",
+      "body": "Tracker pull 2026-12-18 02:45 Asia/Dubai: Quality slot freed by ALP-88 FAIL->Todo; defect-first pull Todo -> In Review (Quality 3/3 ALP-83/85/86, CONWIP 9/9). Validator spawned this cycle, verdict SLA 2h, pickup now. Done only red->green wired test + Playwright 390/1440 light+dark + QA/Security PASS.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:45:48.945Z",
+      "updatedAt": "2026-12-17T22:45:48.926Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

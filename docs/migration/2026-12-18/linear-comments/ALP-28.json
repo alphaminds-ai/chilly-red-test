@@ -1,0 +1,119 @@
+{
+  "linear_id": "ALP-28",
+  "github_issue_number": 111,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/111",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-28/spec-008-w1-2-releaseops-gate-wave-exit-gono-go-actions-verify-seo",
+  "title": "[SPEC-008 W1-2] Release/ops gate: wave exit go/no-go, Actions verify, SEO guard",
+  "expected_comments_count_from_2026_12_18_export": 7,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 7,
+  "comments": [
+    {
+      "id": "f3b49b14-169b-495b-8b00-e7da6b0c4047",
+      "body": "Daily DAST/digest 2026-12-18 09:49 Dubai (SPEC-025/028/032): main 15cd2a4 CI+Security+Deploy staging all success. ZAP baseline staging success, Trivy/Gitleaks/Semgrep/zizmor/Syft SBOM success, local security_gate PASS 0 blocking 2 warnings (unpinned semgrep/zizmor installs). Staging home 200 1.06s, headers HSTS/CSP/nosniff/noindex present. Board: Done28 InReview1 (ALP-102) InProgress7 Todo29 Backlog32. Staging release candidate ready; live parked, dry-run ON. No green+evidence PR auto-merged (#65/#66/#67 CI running, #58 evidence incomplete). Evidence: workspace/chilly-daily-dast-digest/2026-12-18/digest.md + sbom.cdx.json + provenance.json. Morning queue: token Checks/Administration + auto-merge enable, ALP-85 host logs, token rotation.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:00:02.776Z",
+      "updatedAt": "2026-12-18T06:00:02.440Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e8667fc9-4a8b-4c3c-9be9-905f2c99759e",
+      "body": "[cicd-devsecops watchdog 2026-12-18 06:43 Dubai] Leased ALP-28 (High, In Progress, cicd lane) — ALP-85 not re-pulled: coordinator moved it In Review->Todo 06:37 cap enforcement HOLD; 0 In Review in queue. Gate refresh: main a5ba1fe (PR #41 ALP-98 round2 merged 06:45 during slice); open PRs #12/#4/#1 stale; PR41 check-runs/status via GitHub MCP 403 Resource not accessible by integration — CI green NOT verified. Local tests/run.py PASS 47 specs. Staging probe 1x5: all 200, 0 5xx, cached p95 1.148s pass, Woo p95 2.803s FAIL budget 2.5s (/checkout/ 2.803s) — ALP-85 breach reproduced, host logs still missing. Verdict unchanged: wave-exit NO-GO / staging-continue GO. Next: Actions verify with checks permission, host/LiteSpeed logs, qa+pentest validate ALP-98, coordinator stale-PR decision. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0643-cicd-devsecops-alp28.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:46:16.789Z",
+      "updatedAt": "2026-12-18T02:46:16.729Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a671de50-888d-470c-a0d7-09d84994423a",
+      "body": "[cicd-devsecops watchdog 2026-12-18 00:59 Dubai] Leased ALP-28. Open PRs: #22 ALP-67, #12 ALP-71 (stale, issue Done), #4, #1. CI status via GitHub MCP = 403 Resource not accessible by integration (PR22 head 1962253), gh unauthenticated — CI green NOT verified, no merge. Local tests/run.py PASS 47 specs exit0. Merge order green-only: #22 after CI access + QA/Security ALP-67; close #12 superseded; hold #4/#1. Evidence: chilly-factory/watchdog-2026-12-18-0059-cicd-coordinator.md. Live parked, dry-run ON. Agent: cicd-devsecops",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:02:51.322Z",
+      "updatedAt": "2026-12-17T21:02:51.276Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "22b35768-a34a-41d4-b322-3dcdc845a87e",
+      "body": "SPEC-033 watchdog 2026-12-17 23:13 Asia/Dubai: cicd-devsecops leased 30m to ALP-28 (High, In Progress, only ready item in lane). Gate refresh: verdict unchanged NO-GO wave exit / GO staging continue. New blocker ALP-67 reopened 23:08; ALP-72 Done; defect top-10 P1s verified; pentest Low only. Actions status NOT re-verified (gh unauthenticated in worker) — no green claim. Next: ALP-67 fix+purge+retest, defect split approval, G1/G2 evidence, Actions verify via GitHub connector, G4 dedupe. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-17-2313/cicd-devsecops.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:17:24.182Z",
+      "updatedAt": "2026-12-17T19:17:24.146Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "98bd36b0-4a0f-4efe-99f8-9c822c3340c1",
+      "body": "# ALP-28 Wave-exit go/no-go — 2026-12-17 ~22:35 Dubai\nVerdict: NO-GO wave exit / GO staging continue. Live parked, dry-run ON.\n- G1 checkout persist: NO-GO staging 10x QA evidence pending (ALP-11/8)\n- G2 My eSIMs soft-404: NO-GO logged-in/cross-customer staging evidence pending (ALP-12)\n- G3 Semgrep/CI: PARTIAL Semgrep 0 local; latest main a17d171 CI 50127018832 + Security 50127018808 in_progress; prior main CI cancelled, Security+Deploy success 9ffc5eb\n- G4 Linear/Notion: PARTIAL duplicates ALP-5/11,6/12,7/13 unresolved\n- Deploy staging main a17d171 success 50127018963; staging smoke HTTP200 title ok\n- Rollback: local drill hash-match; FTPS rollback.yml manual previous-tag, not executed\n- SEO guard: no catalog-change evidence this wave; no spam/paid dofollow\n- Wave1/2 exit: items queued/blocked (ALP-9 supplier inputs, ALP-10 analytics IDs); v0.1.0 tag not re-verified via CLI\nNext: QA G1/G2 staging, wait main CI/Security green, dedupe G4, unblock ALP-9/10 or defer formally, then re-gate. Controlled paid order separate Sohail approval.\n\nOwner cicd-devsecops lease held. Actions: https://github.com/sohail-adnan/chilly-red-test/actions/runs/50127018963 (deploy success), CI/Security same sha in progress at gate time. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:34:07.820Z",
+      "updatedAt": "2026-12-17T18:34:07.697Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8de9221a-0649-4ca8-815c-e81e540300e2",
+      "body": "SPEC-033 watchdog pickup 2026-12-17 ~22:28 Dubai: cicd-devsecops lane leased (30m), only High cicd-labelled ready/In Progress item, no In Review validators waiting. Next: wave exit go/no-go checklist with GitHub Actions evidence on chilly-red-test staging; live deploy manual-only/parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:29:07.777Z",
+      "updatedAt": "2026-12-17T18:29:07.751Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "597335a7-b7bf-4c2b-b6fa-e321ca6b4ecb",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: cicd-devsecops + sdlc-management. Next: wave exit go/no-go checklist with Actions evidence. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:11.671Z",
+      "updatedAt": "2026-12-17T15:15:11.655Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

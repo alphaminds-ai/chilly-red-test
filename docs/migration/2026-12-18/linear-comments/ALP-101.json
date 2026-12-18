@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-101",
+  "github_issue_number": 184,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/184",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-101/defect-hunter-destination-pageerror-s-is-not-defined-kills",
+  "title": "[defect-hunter] Destination pageerror 's is not defined' kills qty/filter/tab/checkout handlers (staging)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "61b17751-5425-4bd7-bb06-7eaf7e4e6ce4",
+      "body": "Independent QV 2026-12-18 06:42 Dubai (Quality+Security+Defect, staging only, dry-run ON): **PASS**. /destination/united-arab-emirates/ + category redirect x 390/1440 x light/dark 8/8 HTTP 200, pageerrors 0, console 0, data-theme asserted, guard `if(b&&s)` count 1/page. Qty 1->2 (Total: 7.00 $) ->1 and tabs bind 8/8; filter/step controls not rendered on UAE fixed-data (0/0, builder harness covers). Consistent with ALP-95 PR#39 fix. Evidence: workspace/chilly-factory/qv-alp101-102-103-2026-12-18-0642.md + evidence dir (18 PNG, results.json). State not moved — tracker decides Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:49:55.421Z",
+      "updatedAt": "2026-12-18T02:49:55.368Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

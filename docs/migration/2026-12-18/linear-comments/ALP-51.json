@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-51",
+  "github_issue_number": 134,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/134",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-51/high46-e08support-chatbot-chatbot-diagnostics-ticketing-cost-controls",
+  "title": "[High46 E08][support-chatbot] Chatbot, diagnostics, ticketing + cost controls (US-022, US-050, US-066, US-067, US-068, US-069, US-070, US-072)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "1cfd7322-5719-4edd-9b21-f275a5d72f94",
+      "body": "SPEC-033 watchdog 16:14 Dubai: support-chatbot leased on ALP-51 to 16:44 (idle 21 payload / 22 recheck -> 21 after lease, leases 3/3, build WIP 3/3; no duplicate spawn).\n\nQueue check (CLI): lane queue is only ALP-51 High/Backlog + ALP-25 Medium/Backlog; no lane defect, Urgent ready item or ready Todo; sole In Review ALP-105 has no support-chatbot validator label. ALP-51 picked.\n\nReadiness audit: canned chatbot (usage/install/plan/fallback) + FAQ/mailto support exist in chilly-premium-ui, textContent-only, no chatbot network call, no ICCID/QR/wholesale/key exposure found; node --check passed, php -l unavailable in worker; no wired test references either shortcode. Gaps: US-022 diagnostics, US-050/069/070 ticketing, US-066 AI/RAG (needs Sohail server-side key), US-067 owner-checked intents, US-068 write-confirm, US-072 cost controls.\n\nNext: when scrum/architect pull ALP-51 and build WIP frees, failing-test-first wired tests + Playwright CLI light/dark mobile/desktop before any chilly-chatbot-support build. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1614-support-chatbot-alp51.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:15:05.409Z",
+      "updatedAt": "2026-12-18T12:15:05.264Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "3abadca0-8058-44bb-afc3-00c31f5b9fa7",
+      "body": "SPEC-033 idle watchdog 2026-12-18 12:27 Asia/Dubai — support-chatbot wake (payload idle 19,018s on ALP-88, idle 22, leases 2, build WIP 3). Recheck: leases 3/3 (qa-playwright ALP-8 to 12:28, pentest-security ALP-105 to 12:39, cicd-devsecops ALP-85 to 12:43 Dubai), build WIP 3/3, wake [] — no lease taken, no duplicate subagent spawned, internal cap wait (not blocked-external).\n\nQueue audit (Linear CLI): payload issue ALP-88 is Done (completed 09:36 Dubai), stale pointer. Lane-labelled queue is only ALP-51 High/Backlog and ALP-25 Medium/Backlog; no lane defect, no In Review validator item, no ready Todo. ALP-51 queued as next support-chatbot slice at next free lease, behind defects.\n\nRepo readiness: [chilly_premium_support] FAQ + mailto form and canned [chilly_premium_chatbot] exist in wp-content/plugins/chilly-premium-ui/includes/shortcodes.php (single plugin, footer launcher in theme), but no wired test under tests/ references either shortcode — first ALP-51 slice should add that wired test + Playwright CLI check before any new chatbot build. Live chilly.red parked, dry-run ON, no spend/destructive/credentials/outward action. Queued, not Done.\n\nEvidence: workspace/chilly-factory/watchdog-2026-12-18-1227-support-chatbot-alp51.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:28:09.760Z",
+      "updatedAt": "2026-12-18T08:28:09.648Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "57260ad1-c6a4-4f00-b00a-3edad671b9b1",
+      "body": "Idle-lane pickup 2026-12-17 20:50 Asia/Dubai — support-chatbot intents readiness (staging only, live parked, dry-run ON). Readiness/spec only; no new build slice, no external key requested in chat.\n\nNext ready work (owner support-chatbot, validators pentest-security + qa-playwright):\n- [ ] Intent catalogue with AC/test IDs: where-is-QR, usage, install help, top-up, not-working/no-signal (US-022/067), each owner-checked (logged-in user sees only own orders).\n- [ ] Redaction rules (US-068): never expose ICCID/QR/wholesale price/supplier internals in chat, logs or tickets; write actions require explicit confirmation step.\n- [ ] Escalation (US-069/070): human handoff creates ticket with transcript + order context (redacted), admin queue/SLA/macros/CSAT states defined; reseller tickets scoped to own customers (US-050).\n- [ ] Answer-source readiness (US-066): catalog/guides content inventory for citations; no destination/client claims without proof.\n- [ ] Cost controls (US-072): rate limit, cache, model fallback, kill switch — thresholds proposed, no spend.\nBlocker: AI answers need Sohail-provided OpenAI key server-side only (never browser/chat/logs) — that blocks US-066 live model only; intents/ticketing readiness above is unblocked/internal.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:09.167Z",
+      "updatedAt": "2026-12-17T16:52:09.151Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

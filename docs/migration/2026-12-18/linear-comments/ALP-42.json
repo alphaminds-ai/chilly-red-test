@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-42",
+  "github_issue_number": 125,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/125",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-42/product-100-esim-user-stories-chatbotsupporttelemetry-modular-plugins",
+  "title": "[product] 100 eSIM user stories + chatbot/support/telemetry + modular plugins — approval batch",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "86ff4848-590a-44ad-ad51-d06e81e66453",
+      "body": "SPEC-033 watchdog 12:21 Asia/Dubai (product lane): payload idle 22, leases 2, WIP 3, wake product/ALP-58; recheck idle 22, leases 3/3 (ALP-8 qa-playwright, ALP-105 pentest-security, ALP-85 cicd-devsecops), build WIP 3/3, wake []. Spawn withheld — no lease, no duplicate subagent. ALP-58 is data-engineering-owned In Progress, not a product pickup. Product queue: ALP-105 High In Review first but already leased; ALP-42 is the named product-owned High Todo slice for the next free lease (coordinator WIP swap), ahead of contributor slices ALP-63/61/62. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1221-product-alp42.md. Queued, not Done; live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:22:03.527Z",
+      "updatedAt": "2026-12-18T08:22:03.475Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "54a946c3-f447-4f1c-bbdc-e4a555c2fb26",
+      "body": "## Product next work — ready-queue slicing + Want/Wishlist approval batch prep (2026-12-17 evening)\n\nProduct is NOT idle after preparing the 100 stories. Proactive pickup done, WIP cap respected (new slices are **Todo ready-queue, not In Progress**):\n\n### Ready queue created (High46, next in sequence)\n- **ALP-61** [US-003][theme-build] Device eSIM compatibility + carrier-lock check before paying — Todo, parent ALP-44, plugin chilly-customer-dashboard / local device DB\n- **ALP-62** [US-005][payments] Crypto/card-via-wallet only when enabled + failed/expired recovery — Todo, parent ALP-45, plugin chilly-payments-nowpayments / NOWPayments IPN fail-closed\n- **ALP-63** [US-006][pentest-security/backend] Passwordless email-code login, social optional, never wp-admin — Todo, parent ALP-46, plugin chilly-security-auth / WP users+roles\n\nEach has Given/When/Then acceptance, architect gate before In Progress, and QA (qa-playwright) + Security (pentest-security) validators. Complete stays 0 until QA+Security validate.\nActive line unchanged: ALP-59 US-004 In Progress, ALP-58 US-002 In Review, ALP-60 US-001 Todo. Scrum-master pulls ALP-61/62/63 only as WIP frees — no parallel start.\n\n### Next product work (no Sohail ask now)\n1. Continue slicing remaining High46 in story order into Todo ready-queue (one slice per story, epic-parented) so builders never starve; architect pre-gate each.\n2. **Want (34) / Wishlist (20) approval batch preparation:** group by epic/plugin, flag dependencies on High46 + supplier/payment/auth gates, mark any needing Sohail input/access vs internal, and prepare a single quantified approve/reject batch for Sohail — prepared, NOT sent/asked until High46 queue + QA/Security bottleneck clears or Sohail asks.\n3. Keep intake honest: blocked = needs-Sohail (input/access/approval/spend) vs internal handoff failure, labelled as such.\n\nGuardrails: staging test.blackbyte.net only, live chilly.red parked, dry-run ON, no spend/outward/secrets.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:01.665Z",
+      "updatedAt": "2026-12-17T16:52:01.486Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "70c190bd-789a-41ab-a3e4-e553a3c9de3b",
+      "body": "APPROVED by Sohail 2026-12-17: High 46 of 100 eSIM stories only (option A). Want 34 + Wishlist 20 deferred — not approved for build, no build issues created for them.\n\n11 grouped build epics created (priority High, project Chilly test.blackbyte Wave 1-2 P-ALP-1, parent ALP-42, single Factory-22 owner each, story IDs listed):\n- ALP-43 [High46 E01][data-engineering] Catalog search, honest unlimited + sync gate (US-001, US-002, US-084) — https://linear.app/alphaminds/issue/ALP-43/high46-e01data-engineering-catalog-search-honest-unlimited-sync-gate\n- ALP-44 [High46 E02][theme-build] Checkout, device check + customer dashboard identity (US-003, US-004, US-019) — https://linear.app/alphaminds/issue/ALP-44/high46-e02theme-build-checkout-device-check-customer-dashboard\n- ALP-45 [High46 E03][payments] Payments: crypto/card-wallet recovery (US-005) — https://linear.app/alphaminds/issue/ALP-45/high46-e03payments-payments-cryptocard-wallet-recovery-us-005\n- ALP-46 [High46 E04][pentest-security] Auth + OWASP security gates (US-006, US-098) — https://linear.app/alphaminds/issue/ALP-46/high46-e04pentest-security-auth-owasp-security-gates-us-006-us-098\n- ALP-47 [High46 E05][backend] Provisioning, QR/install, refund/replace + ownership (US-007, US-020, US-038, US-039, US-083, US-095) — https://linear.app/alphaminds/issue/ALP-47/high46-e05backend-provisioning-qrinstall-refundreplace-ownership-us\n- ALP-48 [High46 E06][data-engineering] Usage meter, alerts/top-up + own-data analytics (US-009, US-010, US-044, US-060) — https://linear.app/alphaminds/issue/ALP-48/high46-e06data-engineering-usage-meter-alertstop-up-own-data-analytics\n- ALP-49 [High46 E07][backend] Agency + reseller accounts, bulk, markup/wallet (US-026, US-027, US-029, US-041, US-043) — https://linear.app/alphaminds/issue/ALP-49/high46-e07backend-agency-reseller-accounts-bulk-markupwallet-us-026-us\n- ALP-51 [High46 E08][support-chatbot] Chatbot, diagnostics, ticketing + cost controls (US-022, US-050, US-066, US-067, US-068, US-069, US-070, US-072) — https://linear.app/alphaminds/issue/ALP-51/high46-e08support-chatbot-chatbot-diagnostics-ticketing-cost-controls\n- ALP-52 [High46 E09][data-engineering] Admin ops + telemetry KPIs/revenue (US-078, US-079, US-080, US-081) — https://linear.app/alphaminds/issue/ALP-52/high46-e09data-engineering-admin-ops-telemetry-kpisrevenue-us-078-us\n- ALP-53 [High46 E10][backend] Platform core: dry-run sandbox, audit, backup, modular registry, supplier health (US-054, US-082, US-087, US-088, US-100) — https://linear.app/alphaminds/issue/ALP-53/high46-e10backend-platform-core-dry-run-sandbox-audit-backup-modular\n- ALP-54 [High46 E11][supplier-api] Supplier API: unified interface, eSIMAccess/Quadcell/Multibyte + MCP (US-091, US-092, US-093, US-094, US-097) — https://linear.app/alphaminds/issue/ALP-54/high46-e11supplier-api-supplier-api-unified-interface\n\nGit: chilly-red-test commit 84bfbf22caf9f8c47a1afd757cc1ac2ef83e783c — docs/PRODUCT-STORY-BACKLOG.md + specs/004-user-stories.md High46 addendum (approved/deferred ID lists), docs/DECISION-LOG.md DEC-2026-12-17-05, CHANGELOG.md. https://github.com/sohail-adnan/chilly-red-test/commit/84bfbf22caf9f8c47a1afd757cc1ac2ef83e783c\nNotion: progress page comment added same cycle.\nGuardrails: live chilly.red parked, staging only, dry-run ON, no spend/paid order/payout. Gate per story: TDD failing-first, Playwright light/dark, architect sign-off, evidence in epic.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:46:44.858Z",
+      "updatedAt": "2026-12-17T15:46:44.700Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

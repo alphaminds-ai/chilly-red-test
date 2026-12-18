@@ -1,0 +1,89 @@
+{
+  "linear_id": "ALP-102",
+  "github_issue_number": 185,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/185",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-102/defect-hunter-cart-header-currencylanguage-buttons-dead-non-uniform",
+  "title": "[defect-hunter] Cart header currency/language buttons dead, non-uniform header (staging)",
+  "expected_comments_count_from_2026_12_18_export": 5,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 5,
+  "comments": [
+    {
+      "id": "572d838a-0d24-4a23-a757-27db0101e745",
+      "body": "Independent Quality+Security validator 2026-12-18 ~09:55 Asia/Dubai: **PASS**. Evidence workspace/chilly-factory/qv-alp102-2026-12-18-0912.md (+ qv-alp102-2026-12-18-0912-evidence/ 4 PNG + results.json, own Playwright CLI script qv-alp102-0912.mjs).\n\n/cart/ guest staging 390+1440 x light+dark 4/4 HTTP 200: EN span display block/visible 19x14px, button 41x38px all combos (was blank 22px at 390); all 4 screenshots visually inspected, EN legible aligned beside USD/theme, no crop/overflow, errors 0. Currency menu 18 items + language menu 65 items open aria-expanded=true, Escape closes; theme toggle flips with aria-label/aria-pressed following; exactly 1/1/1 controls, dead .cpui-cart-btn 0.\n\nWired test verified on main 15cd2a4: test_alp102 asserts span display rule + 1.1.26 (absent pre-fix in PR #57 diff = red, present = green), wired in tests/run.py. Security: static CSS+version only, no input/auth surface; nosniff/SAMEORIGIN/CSP present, no secret-like strings in cart HTML. Live parked, dry-run ON. State not moved by validator — coordinator may move to Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:57:20.491Z",
+      "updatedAt": "2026-12-18T05:57:20.143Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c4c8d94c-ff0c-496e-aca2-133032cf388a",
+      "body": "Build lane 2026-12-18 09:32 Dubai (defect-first, validators qa-playwright+pentest-security+defect-hunter shift-left): QV FAIL-partial residual fixed — cart language pill blank at 390. Root cause: theme mobile CSS hides .chilly-lang-pill span (home keeps flag), cpui cart fallback has no flag. Fix: guards.php cart-cluster pill span display:inline, EN label visible; chilly-premium-ui 1.1.26. Wired test_alp102 extended red->green. PR #57 CI green run 50234741259, merged 15cd2a4 (ALP-86 round3 + ALP-85 merges preserved), staging deploy 50235371410 success. Playwright CLI /cart/ 390+1440 light/dark 4/4 PASS: EN span 19px/button 41px (was blank 22px), menus 18/65 aria-expanded, theme aria follows, overflow/errors 0; all 4 screenshots inspected. Evidence workspace/chilly-factory/alp102-fix-2026-12-18-0912.md + alp102-fix-2026-12-18-0912-evidence/. State not moved — coordinator to In Review for QV. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:53:27.706Z",
+      "updatedAt": "2026-12-18T05:53:27.685Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e19053a4-ff28-44be-aeec-bf94adfe4b88",
+      "body": "QV 2026-12-18 ~08:56-09:05 Dubai (tracker 08:42, independent validator): **FAIL-partial — functional fixed, uniform styling fails at 390.** Staging only, live parked, dry-run ON, Playwright CLI 390+1440 x light+dark, screenshots visually inspected. Evidence: `~/workspace/chilly-factory/qv-alp86-102-103-2026-12-18-0842.md` + evidence dir (28 PNG, results.json).\n\nPASS parts 4/4 combos: /cart/ 200, data-theme correct, 1x universal currency/language/theme, dead cpui-cart-btn 0, currency menu 18 + language menu 65 open aria-expanded=true Escape closes, theme aria-label/pressed follow state, overflow/errors 0, 1440 visually uniform.\n\nFAIL 390 both schemes: language button is a blank 22x38px pill (span EN display:none width 0, no flag; probe qv-102-probe-0842.mjs), unlike home/SEO flag pill. Blank unlabelled control != universal/uniform acceptance. Wired test_alp102 is in tests/run.py but file absent from sparse local checkout (not independently re-run; CI evidence via PR #55 run 50226362807).\n\nBuild next: show flag/EN in cart language pill at 390 matching SEO shell + wired assertion visible label/flag width>0 at 390, red->green+CI, re-QV. No state moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:04:16.677Z",
+      "updatedAt": "2026-12-18T05:04:16.615Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9fc97449-ae54-4e25-9b14-bfc7a057101f",
+      "body": "Watchdog defect-hunter root-cause slice 2026-12-18 06:51 Dubai (leased, WIP build 3/3 so no build pulled). Root cause: cpui.js:219-221 cart rebuild buttons only dispatch chilly:currency-open / chilly:language-open; nothing listens (grep: only dispatch site + theme README). Theme picker binds only [data-chilly-currency]/[data-chilly-language] at load; rebuilt buttons lack those attrs and aria-haspopup/expanded, hence dead clicks (matches 06:42 QV FAIL 4/4). Theme aria-label hardcoded Switch to dark mode (cpui.js:220). No wired ALP-102 test in tests/defects/. Fix: universal chilly-pill markup + data attrs with delegated picker binding (or chilly:*-open listeners calling openPicker), sync theme aria-label, red->green test, Playwright CLI mobile+desktop light+dark /cart/. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0651-defect-legal.md. Stays Todo for theme-build pull when WIP frees.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:52:28.074Z",
+      "updatedAt": "2026-12-18T02:52:28.049Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "61c271d0-d3a2-4dea-a9d7-33a39c435c41",
+      "body": "Independent QV 2026-12-18 06:42 Dubai (staging only, dry-run ON): **FAIL — reproduced as filed 4/4** (390/1440 x light/dark). /cart/ cpui-cart-currency/-lang red pills: click = no menu, aria-expanded null both. Theme toggles data-theme but aria-label static 'Switch to dark mode'; cart body renders light in dark. Home reference works (aria-expanded=true, 18-item picker menu). Security passive PASS (headers present, unsafe hrefs 0, errors 0). Evidence: workspace/chilly-factory/qv-alp101-102-103-2026-12-18-0642.md. Needs theme-build fix reusing universal header controls; not Done. State not moved.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:49:57.161Z",
+      "updatedAt": "2026-12-18T02:49:57.100Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

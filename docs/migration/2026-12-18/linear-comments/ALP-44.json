@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-44",
+  "github_issue_number": 127,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/127",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-44/high46-e02theme-build-checkout-device-check-customer-dashboard",
+  "title": "[High46 E02][theme-build] Checkout, device check + customer dashboard identity (US-003, US-004, US-019)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "eb06b4f1-d8f0-470e-843f-92ffc1994263",
+      "body": "Scrum Master proactive pickup 2026-12-17 19:55 Asia/Dubai (Sohail directive): moved to In Progress, highest-severity internal-first. Owner per agent label, validator QA/defect-hunter, Architect integration gate, TDD failing-test first. External dependencies stay External tab. Next: owner activity update + PR/CI evidence same cycle; stale >2h chased/reassigned. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:56:27.698Z",
+      "updatedAt": "2026-12-17T15:56:27.681Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

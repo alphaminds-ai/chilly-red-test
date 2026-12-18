@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-39",
+  "github_issue_number": 122,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/122",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-39/spec-020-database-admin-agent-28-active",
+  "title": "[SPEC-020] Database Admin agent (28 active)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "b26ab229-a7a1-4a62-9970-9ead0f1e858d",
+      "body": "Proactive closure 2026-12-17 (Sohail directive). Done: Database Admin SPEC-020 implemented, commit 63cd001, tests pass. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:46.624Z",
+      "updatedAt": "2026-12-17T15:14:46.613Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

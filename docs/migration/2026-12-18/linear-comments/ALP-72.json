@@ -1,0 +1,89 @@
+{
+  "linear_id": "ALP-72",
+  "github_issue_number": 155,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/155",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-72/defect-hunterqa-my-account-login-heading-with-no-login-form-visible",
+  "title": "[defect-hunter][QA] My account Login heading with no login form visible — email-code panel renders after footer (staging)",
+  "expected_comments_count_from_2026_12_18_export": 5,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 5,
+  "comments": [
+    {
+      "id": "a8c53c95-a1a0-40b5-914e-fd5e120fa46c",
+      "body": "REASSESS PASS 2026-12-17 ~23:05 Asia/Dubai (slice C Playwright CLI). Guest /my-account/ 390/1440 light/dark: .csl-wrap inMain=true aboveFooter=true (390 panel y152 email y307; 1440 panel y186 email y315), headings My account + Login/Register, overflow=false. Interactive email fill OK, not submitted/no code sent. Done stands. Evidence ~/workspace/reassess-false-done-2026-12-17/sliceC/REPORT.md + shots/my-account-*.png. Live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:15:37.410Z",
+      "updatedAt": "2026-12-17T19:15:37.170Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e24d1a37-f7ff-4089-9bd1-71ee2d6e5598",
+      "body": "QA PASS staging after PR #18 merge 615ab3d + Deploy staging success. Playwright light/dark x 390/1440: email visible in main above footer (formTop 307-315, footerTop 949-960), headings My account + Login/Register, submit visible, overflow false, console 0. Interactive email fill valid, not submitted/no code sent. Report ~/workspace/qa-login-defect-2026-12-17/REPORT.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:49:20.291Z",
+      "updatedAt": "2026-12-17T18:49:20.262Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8e1d8ec4-6630-4382-b1a6-b7020dc233f7",
+      "body": "[backend] Fix validated on staging 2026-12-17. PR #13 superseded (merge conflict, qa_gate carried other lanes); v2 branch agent/backend/alp72-login-visible-v2 merged to main, Deploy staging success run 50129371980. Guard relocates .csl-wrap panel into main .woocommerce, hides duplicate Login heading, Woo fallback, qa_gate login-form-missing/outside-main/below-footer, plugin 1.1.8, SPEC-035, TDD test_alp72 PASS.\nPlaywright CLI retest guest /my-account/ light/dark x 390/1440: found=true inMain=true panelInMain=true aboveFooter=true overflow=false consoleErr=0 all 4 (pre-fix all 4 inMain=false aboveFooter=false). No code sent/order/spend. Live parked, dry-run ON.\nNext: qa-playwright + defect-hunter + pentest-security parallel validation before Done; close superseded PR #13.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:48:07.234Z",
+      "updatedAt": "2026-12-17T18:48:07.187Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b8542f13-66ae-4dff-af4a-1539d66a887a",
+      "body": "Fix PR #13 https://github.com/sohail-adnan/chilly-red-test/pull/13 commit 93d4f6e, SPEC-035. Local tests/run.py PASS 37 specs, security gate 0 blocking (2 pre-existing warnings). Validators qa-playwright+defect-hunter+pentest-security: retest staging after merge/deploy, light/dark 390/1440, form inside main above footer. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:32:29.607Z",
+      "updatedAt": "2026-12-17T18:32:29.582Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "456890e1-b615-42b0-ba3c-7d90daaa9218",
+      "body": "SPEC-033 watchdog pickup 2026-12-17 ~22:28 Dubai: backend lane leased (30m) for this High defect (highest unclaimed backend/theme defect; ALP-67 already single-owned by theme-build PR #10). Next: reproduce on staging, root-cause login panel rendering after footer, TDD fix slice, QA mobile/desktop light/dark. Live chilly.red parked, dry-run ON, no spend/destructive.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:29:06.121Z",
+      "updatedAt": "2026-12-17T18:29:06.092Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

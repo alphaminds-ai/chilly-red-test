@@ -1,0 +1,104 @@
+{
+  "linear_id": "ALP-30",
+  "github_issue_number": 113,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/113",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-30/spec-014-continuous-qa-activity-tracker-25-agents-darklight-manual",
+  "title": "[SPEC-014] Continuous QA + activity tracker (25 agents, dark/light manual)",
+  "expected_comments_count_from_2026_12_18_export": 6,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 6,
+  "comments": [
+    {
+      "id": "d34839d5-998a-46a6-95ee-d4258abf73dc",
+      "body": "## SPEC-029 — Playwright CLI is now the QA default (Sohail approved 2026-12-17)\n\n**Decision / way of working (supersedes Playwright MCP default):**\n- **Default QA browser = Playwright CLI** `@playwright/cli@0.1.26`, pinned at `~/workspace/tools/playwright-cli` (package.json verified: `\"@playwright/cli\": \"0.1.26\"`). Use first for visual QA / functional / security page checks — saves model tokens vs MCP snapshots.\n- **Playwright MCP** = interactive debugging only.\n- **Chrome DevTools MCP `--slim`** = on demand only, for Lighthouse / perf / network / console.\n- **CI** = Playwright library/scripts (zero model tokens), not MCP.\n- Cloud/phone browser only when Playwright cannot, login/session is needed, or Sohail asks to show the browser.\n\n**Evidence (verified on staging):**\n- Target: staging `test.blackbyte.net` — open / eval / screenshot verified, file-backed snapshot.\n- Artifacts in `~/workspace/tools/playwright-cli/.playwright-cli/`: `page-2026-12-17T17-14-13-911Z.yml` (snapshot), `page-2026-12-17T17-14-17-746Z.png` (screenshot), `console-2026-12-17T17-14-10-724Z.log`.\n\n**Guardrails unchanged:** live `chilly.red` parked/deprecated, provisioning dry-run ON, no live/paid/destructive action. No secrets in this comment.\n\n**Tracker mirrors:** Notion progress page `439f20eb74b08101b6b3ee5941688fc3`; Software Factories dashboard `chilly-devsecops-dashboard` QA/UIUX agent activity. Related: ALP-8 (QA), ALP-30 (tracker), ALP-56 (loop closure — QA In Review pickup now via Playwright CLI by default).\n\n**Blocker / way-out:** None for the tooling switch. Logged-in checkout matrix (this issue) still needs its own run/evidence under the new default; if CLI cannot cover a step, escalate to Playwright MCP (interactive) or cloud browser (login/session) and note why in the evidence comment.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:15:46.121Z",
+      "updatedAt": "2026-12-17T17:15:46.097Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "509dab92-c4fb-4acd-bb0e-318a0d30371b",
+      "body": "Coordinator DevSecOps loop 2026-12-17 20:00 Asia/Dubai (SPEC-013+014). Live parked, dry-run ON, no spend/outward/destructive.\n\nVerified: Linear 51 = 9 Done / 19 In Progress / 20 Backlog / 3 Duplicate / 0 In Review. GitHub chilly-red-test latest 8f46008 SPEC-024, 0 open PRs (direct-to-main gap remains). Staging test.blackbyte.net home 200, /checkout/ 302->/cart/ empty-cart expected. Local tests/run.py PASS 27 specs.\n\nQA rotating slice (functional/data): ae.svg flag still 404 — already deduped in ALP-50, no duplicate filed. Plan-card no-op remains ALP-50 owner backend/theme-build, QA retest before Done. Logged-in matrix still uncovered (ALP-8, needs throwaway staging account).\n\nWIP cap: 19 In Progress is over limit — no new Backlog pickup this cycle. Close/validate first: ALP-50 bug, ALP-14/15 Wave1 core/auth, ALP-43/44/46/53 High46 epics in flight, ALP-8 QA, ALP-41 OWASP, ALP-55 coverage. Next ready when WIP drops: ALP-45 payments, ALP-47 backend provisioning, ALP-48 data usage, ALP-54 supplier-api (all High).\n\nStale chase: ALP-31 defect-hunter untouched since 14:45Z (>1h, reassign/escalate at >2h); ALP-14/15/21/28/32/33/34 since ~15:15Z. All 22 active agents (SPEC-022 roster, supersedes 25) update Linear/Notion/dashboard at stage change; idle lanes pull highest-severity ready issue in lane only after WIP cap clears.\n\nBlockers way-outs: ALP-9 Multibyte, ALP-10 analytics IDs, ALP-22 DKIM — external, internal mock/spec work continues meanwhile. Actions run status for 8f46008 not verifiable via GitHub MCP (no Actions read) — cicd-devsecops to verify in browser UI.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:02:08.838Z",
+      "updatedAt": "2026-12-17T16:02:08.750Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1e83de67-2f60-43de-9aba-e8f64a03a698",
+      "body": "Developer→tester sync 2026-12-17 19:57 Asia/Dubai (Sohail flagged ineffective updates)\n\nLinear verified now: 51 issues — Done 9, In Progress 19, Backlog 20, Duplicate 3, In Review 0.\nDeveloper completed + tester validated/closed: ALP-5 checkout, ALP-6 soft-404, ALP-7 Semgrep/Actions, ALP-35 dashboard More, ALP-36 Architect, ALP-37 Scrum/SDLC, ALP-38 Backend, ALP-39 Database Admin, ALP-40 Software Factory.\nTester active now: ALP-8 QA 98 matrix/logged-in, ALP-30 continuous QA, ALP-31 defect hunt, ALP-50 UAE plan-card/ae.svg defect (fix backend+theme-build, retest QA+defect-hunter).\nGap found: In Review = 0, so developer completions are not visibly handed to tester; dashboard snapshot lagged Linear (ALP-50 Todo vs In Progress, old counts).\nFix applied: dashboard refresh triggered + QA tracker updated; this sync posted Linear + Notion.\nBinding handoff rule: developer finish = move issue In Progress→In Review same cycle with commit/PR/CI/staging evidence + comment naming tester; tester picks In Review first, retests, then Done or back In Progress with defect. No Done without tester evidence. Tracker checks In Review age every 30m, Scrum chases stale >2h.\nLive chilly.red parked, dry-run ON, staging only.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:58:03.737Z",
+      "updatedAt": "2026-12-17T15:58:03.660Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "85b10739-4575-43eb-8142-bda2722beabc",
+      "body": "[notion-linear tracker 19:42 Asia/Dubai SPEC-014] Live parked, dry-run ON, staging only, no spend/outward.\nLinear verified live: 50 issues (9 Done, 13 In Progress, 24 Backlog, 3 Duplicate, 1 Todo) and rising — active lane creating High46 epics ALP-43..54 at 19:44 Dubai from ALP-42 (Sohail approved High46); do not duplicate. Fresh: ALP-41 SPEC-023 OWASP 19:34, ALP-42 19:38-19:44. Wave1 pickups ALP-14/15/21/22/28 + ALP-30/32/33/34 In Progress ~19:15 (27m, within cadence). Roster note: 22 Software Factory agents (SPEC-022) supersedes 25 in title; alias labels still present (plugin-build etc.) — remap pending.\nCHASE stale: ALP-8 qa-playwright + ALP-31 defect-hunter untouched since 18:45 Dubai (~57m, >30m cadence, <2h escalation). QA must post current slice: manual dark/light toggle, logged-in checkout/My eSIMs still uncovered (98/98 guest only).\nDEDUPED QA BUG FILED: ALP-50 (Todo, High) UAE plan-card click no-op/checkout empty + ae.svg 404 — owner backend+theme-build, defect-hunter failing test, QA retest. No prior duplicate in 38-issue check.\nNotion stale: progress page last edited 18:56 Dubai, registry 17:41 — mirror ALP-41/42/43-54 + ALP-50 + 22-agent roster next sync. Dashboard chilly-devsecops-dashboard edited ~19:2x (Kanban/External tabs); agent-activity/QA sections can lag Linear sync (known limitation) — tracker verify next cycle.\nBlockers unchanged: ALP-9 supplier inputs (Multibyte token/rate, Quadcell), ALP-10 analytics IDs/consent, DKIM (ALP-22), security.yml remote exclusion sync. Wave1-2 not complete; G1/G2 Done via ALP-5/6, duplicates ALP-11/12/13 closed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:45:05.211Z",
+      "updatedAt": "2026-12-17T15:45:03.450Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "383808c8-f7fa-4fb7-97dd-322123547feb",
+      "body": "[notion-linear tracker 19:12-19:16 Asia/Dubai SPEC-014] Live parked, dry-run ON, staging only.\nVerified Linear 36 issues ALP-5..40: 9 Done (5,6,7,35,36,37,38,39,40), 2 Duplicate (11->5, 12->6 deduped), In Progress ALP-8/14/15/30/31, rest Backlog incl ALP-9/10 (blocked inputs) + Wave1-2 ALP-13,16-29,32-34. Roster is now 22 Software Factory agents (ALP-40/SPEC-022), superseding 25-agent SPEC-014 title — remap alias labels (plugin-build->backend, tdd-sdd->sdlc, etc.) and update title/dashboard.\nFresh (<10m): closures ALP-7/35-40, ALP-14/15 picked up In Progress — Wave1 closure lane active, do not duplicate.\nStale/chase: ALP-8 qa-playwright + ALP-31 defect-hunter + ALP-30 tracker untouched since 18:45 Dubai (>30m). QA evidence: 98/98 guest matrix 7 widths x light/dark x 7 pages, but logged-in checkout/My eSIMs NOT covered (needs throwaway staging account) and 2 defects outside matrix (UAE plan-card click no-op/cart empty; ae.svg 404) have NO deduped Linear bug yet — defect-hunter file/assign backend+theme, TDD fix, QA retest incl manual dark/light toggle. ALP-7 closed Done but security.yml remote still excludes echoed-request rule per docs/QA-ALP7-ALP8 — cicd-devsecops confirm sync or reopen gap as bug, do not claim full-pack remotely until synced.\nNotion: progress page 18:56 Dubai (current-ish), registry page 17:41 Dubai STALE (pre-22-agent, pre-closures) — notion-linear update registry+progress. Dashboard chilly-devsecops-dashboard refresh syncs issues/Notion/gates but agent-activity/QA/blocker sections can lag snapshot — tracker/coordinator update those sections same cycle.\nBlockers/next: ALP-9 Multibyte rate sheet/apiToken/Quadcell export + Sohail margin rule; ALP-10 GA4/GTM/Pixel/Search Console IDs + consent copy (stay disabled blank); Wave1 ALP-14/15 now critical path, then ALP-21/22, Wave2 ALP-16-19 after Wave1 exit. No spend/live/outward.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:22.886Z",
+      "updatedAt": "2026-12-17T15:15:22.796Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ebba0552-a390-41d0-a01d-461fab489ec5",
+      "body": "[notion-linear tracker 18:42 Asia/Dubai SPEC-014]\nVerified: Linear 28 issues ALP-5..32 — 6 In Progress (ALP-7,8,11,12,30,31), 4 In Review (ALP-5,6,9,10), 18 Backlog, 0 Done. Latest update ALP-32 18:39 Dubai; most Wave issues untouched since ~18:07 (>30m stale). Notion progress page updated 18:31 Dubai; registry page stale 17:41 Dubai (still says 25 agents).\nRoster correction: registry SPEC-016 = 24 active agents (defect-hunter added, merges done), not 25. Chase: catalog-data + wordpress-platform have NO Linear issue/label yet — coordinator assign Wave task or mark idle-with-reason. Retired labels still on issues: browser-github/release-manager (ALP-28), finance-billing (ALP-24), user-stories (ALP-21) — remap to cicd-devsecops/payments/product.\nDedupe still open: ALP-5/11, ALP-6/12, ALP-7/13 — Gemini way-out: keep lower ID canonical, close higher duplicate merging evidence (notion-linear owner).\nQA: ALP-8 In Progress, 98/98 guest matrix incl dark/light done; dark/light fix reported validated staging (QA 95% Review); remaining logged-in matrix (throwaway staging account), plan-card click + flag 404 defects to plugin-build TDD fix then QA retest. Defect-hunter ALP-31 In Progress.\nBlockers w/ way-outs (Gemini doc): analytics IDs (stay disabled blank), Multibyte rates (draft replicas, chase existing thread), Stitch create (Figma meanwhile), DKIM (BonoHost verify), legal sign-off batched. Dashboard chilly-devsecops-dashboard simplify edit running — refresh after it lands. Live parked, dry-run ON, staging only.\nNext: owners update activity/progress/blocker/next-step on their issue within this cycle; coordinator closes duplicates + assigns catalog-data/wordpress-platform; entry gate ALP-5/6/7 to Done before Wave2 backlog pull.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:45:02.268Z",
+      "updatedAt": "2026-12-17T14:45:02.189Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

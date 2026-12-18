@@ -1,0 +1,164 @@
+{
+  "linear_id": "ALP-69",
+  "github_issue_number": 152,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/152",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-69/defect-hunterqa-floating-bottom-menu-dummynot-configured-no-active",
+  "title": "[defect-hunter][QA] Floating bottom menu dummy/not configured — no active state/aria-current, More drawer only (staging)",
+  "expected_comments_count_from_2026_12_18_export": 10,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 10,
+  "comments": [
+    {
+      "id": "88bafd1b-cfe9-475f-bb48-684f7b8557df",
+      "body": "Security sign-off (staging test.blackbyte.net, passive checks, dry-run ON): ALP-69 SIGN-OFF, ALP-71 SIGN-OFF — no unsafe hrefs/open-redirect, footer 4 legal links all 200, HSTS/CSP/frame/nosniff present, security_gate.py exit 0. ALP-83 security checks pass (single bottom-nav) but BLOCK Done: no wired duplicate-nav count test yet. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0051-pentest-security.md. Not moved to Done by this lane.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:56:15.281Z",
+      "updatedAt": "2026-12-17T20:56:15.181Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a4b5e5b3-26c3-40ac-b9b3-232a1efc1e22",
+      "body": "Defect-hunter 2026-12-18 QA PASS 2x: is-active+aria-current correct home/destinations 390 light+dark. Coordinator validate Done gate before Done. Evidence chilly-factory/defect-hunter-2026-12-18-0000-qa.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:14:09.170Z",
+      "updatedAt": "2026-12-17T20:14:08.856Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "43c99c03-da44-49dd-aa3a-b8eea09759ad",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:32.163Z",
+      "updatedAt": "2026-12-17T19:56:32.145Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "223b7961-d4b0-4fd7-9c80-ede48473a13f",
+      "body": "**REOPENED to In Progress — false In-Review audit 2026-12-17 ~23:00 Asia/Dubai (slice B, staging only, live parked, dry-run ON, no code fix)**\n\nPlaywright CLI pinned + matrix mobile390/desktop1440 light/dark home/destinations/my-account, screenshots visually inspected (SPEC-029/034/037/040). Report: `~/workspace/reassess-false-done-2026-12-17/sliceB/REPORT.md`\n\nPasses mobile: Home/eSIM/Login real hrefs, is-active + aria-current=page follows route, no overflow.\n\n**FAIL:**\n- Mobile More drawer geometry broken: drawer [267,-63,374,118]; Destinations link [283,-54,358,-2] entirely above viewport/unreachable, Guides/Support overlap header/language pill, Log in/Register hidden (0,0).\n- Desktop 1440 light+dark: bottom nav IS visible (contradicts \"hidden 1440 by design\") but different implementation — `active` class only, aria-current=null on all routes, eSIM href /all-destinations/ vs mobile /destinations/, More highlights but no drawer appears (vis=false).\n\nEvidence: sliceB/repro-more-390.png, repro-more-1440.png, more-drawer-light-1440.png, home-light-1440.png, results.json. In Review → In Progress; Done only after drawer fully in-viewport mobile + desktop aria-current/More drawer (or nav genuinely hidden desktop) + QA/defect retest.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:08:37.265Z",
+      "updatedAt": "2026-12-17T19:08:37.236Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ca8cfdaf-8ebd-41c6-8ab8-b9a6536c4f0f",
+      "body": "[SPEC-033 watchdog 2026-12-17 23:03 Asia/Dubai] qa-playwright leased 30m, pickup ALP-69: only In Review issue, validator first; independent Playwright CLI retest bottom-nav aria-current/drawer 390+desktop light/dark. Staging test.blackbyte.net only, live chilly.red parked, dry-run ON, no spend/destructive/credentials.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:05:58.334Z",
+      "updatedAt": "2026-12-17T19:05:58.312Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "64c8d704-baba-42d7-8730-2f366e4c8ad5",
+      "body": "[ui-ux-design] Merged PR #11 + #16, staging deploy success (9daa135). Playwright CLI 390x844 staging QA PASS: light / Home is-active+aria-current=page, More aria-expanded=true drawer visible links Destinations/Guides/Support/Log in-Register real paths; dark /destinations/ eSIM is-active+aria-current=page, drawer Destinations aria-current=page, no overflow, dark bg rgb(11,18,32). Root cause: legacy inline JS removed .chilly-mobile-menu drawer; renamed chilly-more-drawer. Residual: legacy JS also strips Cart link from drawer secondary list; duplicate drawer list class cosmetic. Moving In Review — Done only after independent qa-playwright/defect-hunter + pentest-security evidence. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:41:41.449Z",
+      "updatedAt": "2026-12-17T18:41:41.409Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7642b450-bd71-4a72-bea3-917aa3e30640",
+      "body": "theme-build validation 2026-12-17: deduped to PR #10 (bottom-nav aria-current/is-active) + PR #11 (server active, drawer id) + PR #16 (drawer class rename vs legacy .chilly-mobile-menu removal); all CI green, merged (9ffc5eb, a17d171, 9daa135), staging deploy success each. Playwright CLI retest 390px: Home/eSIM/Login active+aria-current=page on /, /destinations/, /my-account/; drawer present, More expanded=true, links Destinations/Guides/Support[current]/Login; checkout empty-cart redirects /cart/; overflow=0 at 320/768/1024/1440 (nav hidden 1440 by design), dark theme nav ok. tests/run.py 36 specs pass, security_gate pass (2 SHA-pin warnings). Residual: More button not highlighted on /support/+/cart/ (drawer item is current), Cart link absent in drawer. Validators qa-playwright+defect-hunter retest before Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:40:05.540Z",
+      "updatedAt": "2026-12-17T18:40:05.509Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a9bf6945-a1f9-4a8d-8871-46a5b497e91a",
+      "body": "**QA validated — Done (2026-12-17, staging `test.blackbyte.net`; live `chilly.red` parked, dry-run ON)**\n\n- PR #10 merged, commit `bb6df4d`, CI success\n- Staging deploy success\n- Playwright CLI retest: mobile 390px light + desktop 1440px dark\n- Cache purge still needed (follow-up; not a code blocker)\n\n**Floating bottom menu:** mobile 390 light — Home shows `is-active` with `aria-current=\"page\"`. Desktop 1440 dark — bottom menu hidden as designed, no horizontal overflow. Acceptance met for active state/aria-current; marking Done.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:31:56.911Z",
+      "updatedAt": "2026-12-17T18:31:56.891Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f56bd4a0-89f6-438b-bda0-5f649ff36848",
+      "body": "[ui-ux-design] Reproduced staging Playwright CLI 390px light+dark: Home/eSIM/Login/More real hrefs, no is-active/aria-current on / or /destinations/; More aria-expanded=true but drawer absent in DOM (server renders it, legacy JS removes #chilly-mobile-menu). PR #10 (theme-build JS active) merged. My slice PR #11 https://github.com/sohail-adnan/chilly-red-test/pull/11 header.php-only, no currency/language files: server-side is-active/aria-current, drawer id chilly-more-drawer, configured mobile/primary menu preserved. TDD failing-first PASS, tests/run.py PASS, security_gate PASS. Live parked, dry-run ON. Status stays In Progress until CI+merge+staging QA; Done only after independent QA+security.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:30:59.126Z",
+      "updatedAt": "2026-12-17T18:30:59.104Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "25b792bb-1bf5-49b5-ac04-8414d044a411",
+      "body": "Scrum allocation 2026-12-17 22:18 Asia/Dubai: execution lane spawned (not assignment only), owner ui-ux-design, heartbeat lease 30m, WIP cap 3 defects first. Validators qa-playwright+defect-hunter+pentest-security parallel at In Review. Staging only, live parked, dry-run ON. Stale governance In Progress chased separately; no Done without QA+security evidence.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:19:24.844Z",
+      "updatedAt": "2026-12-17T18:19:24.800Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

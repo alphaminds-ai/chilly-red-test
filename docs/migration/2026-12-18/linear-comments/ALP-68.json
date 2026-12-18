@@ -1,0 +1,134 @@
+{
+  "linear_id": "ALP-68",
+  "github_issue_number": 151,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/151",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-68/defect-hunterqa-language-selector-not-working-en-pill-click-opens-no",
+  "title": "[defect-hunter][QA] Language selector not working — EN pill click opens no translate box/menu (staging)",
+  "expected_comments_count_from_2026_12_18_export": 8,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 8,
+  "comments": [
+    {
+      "id": "b49e35b6-c431-428b-9392-0f9113fb41fe",
+      "body": "**Audit PASS (core claim) — false-Done reassessment 2026-12-17 ~23:00 Asia/Dubai (slice B, staging only, live parked, dry-run ON)**\n\nPlaywright CLI pinned, mobile390/desktop1440 light/dark, home/destinations/my-account, screenshots inspected. EN pill single, menu 65 items aria-expanded false→true, Translate scripts 0 before open → 1 only after open (lazy), no overflow. Selecting Hindi → /hi/, googtrans=/en/hi, htmlLang=hi, persisted. Report: `~/workspace/reassess-false-done-2026-12-17/sliceB/REPORT.md`\n\nResidual defects (own defect recommended, not reopening Done on menu+lazy claim): /hi/ is bare unstyled page (no Chilly header/theme/bottom-nav/language pill, only flag+currency selects); home pill then reads HI with US flag; hidden chilly-language-select remains in DOM.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:08:43.185Z",
+      "updatedAt": "2026-12-17T19:08:43.150Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ad3a4db1-b609-455b-b02c-dcc0db349e9d",
+      "body": "[growth-localization] Done evidence. PR #14 merged 8fcfa08 (PR CI success incl TDD/OWASP; main Security success, Deploy staging success; main CI b768ca7 incl this merge success). Deployed staging QA Playwright 390/1440 light/dark PASS (1440-dark rerun after staging click timeout): Translate scripts 0 before EN click -> 1 after (lazy-load only on selector open), menu 65 items aria-expanded true, Arabic choice stored ar + googtrans=/en/ar + lang=ar + page translated Arabic, no overflow. Note intermittent unrelated 404 console resource on some loads. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:48:21.686Z",
+      "updatedAt": "2026-12-17T18:48:21.578Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8ce35e64-8a8a-49f2-90b0-9906e9455d9e",
+      "body": "[growth-localization] PR #15 closed superseded by PR #14 (merged 8fcfa08, Deploy staging success, CI TDD/OWASP green on #15 duplicate). Staging QA retest cache-busted 390/1440 light/dark: pre-click translate=0 gravatar=0 failed=0; menu opens aria-expanded=true; Translate loads only on open; choosing Hindi => googtrans=/en/hi, htmlLang=hi, body translated Hindi, persists after reload. Caveats: LiteSpeed stale HTML needs purge (cache-bust used); Google sorry/ORB failed request from VM proxy post-open. Ready qa-playwright+defect-hunter retest; not Done yet.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:39:02.982Z",
+      "updatedAt": "2026-12-17T18:39:02.962Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d67ba355-1053-4b36-961d-d82aeb31eb3c",
+      "body": "[growth-localization] Moved Done -> In Review: PR #14 (Translate lazy-load slice) not yet CI-green/merged/deployed; Done only after deployed-staging QA+security retest per assignment. Will re-Done with evidence or hand to qa-playwright/defect-hunter validators.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:34:08.298Z",
+      "updatedAt": "2026-12-17T18:34:08.229Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7e769365-1308-4a4b-9419-66edcb894896",
+      "body": "[growth-localization] Repro 390/1440 light/dark staging: empty translate box, no menu; pre-click translate=0 gravatar=0 failed=0 preload=0. PR #10 merged+deployed (menu opens cache-busted, 65 items; LiteSpeed stale HTML served old main.js — purge needed). Gap: merged picker never lazy-loads Translate. Follow-up PR #15 https://github.com/sohail-adnan/chilly-red-test/pull/15 lazy-load only on selector open, googtrans/dir/restore, TDD failing-first. CI pending; no Done without staging QA retest post-merge. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:32:31.484Z",
+      "updatedAt": "2026-12-17T18:32:31.068Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "957ed5c4-2a70-482d-9efb-e1b8befa94c5",
+      "body": "**QA validated — Done (2026-12-17, staging `test.blackbyte.net`; live `chilly.red` parked, dry-run ON)**\n\n- PR #10 merged, commit `bb6df4d`, CI success\n- Staging deploy success\n- Playwright CLI retest: mobile 390px light + desktop 1440px dark\n- Cache purge still needed (follow-up; not a code blocker)\n\n**Language selector:** picker menu opens on mobile 390 light with EN / Hindi / Chinese (no dummy no-op pill). Desktop 1440 dark: menu opens, no horizontal overflow. Acceptance met for menu-open with configured options; marking Done.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:31:55.289Z",
+      "updatedAt": "2026-12-17T18:31:55.262Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "edda871a-8f6b-470d-9e01-a29ac78c461a",
+      "body": "[growth-localization] In Review evidence. Repro Playwright CLI staging 390px: EN pill aria-expanded=null/no picker, click -> no menu, empty translate box (staging main.js 10884B no picker; legacy select hidden/handler-less; Translate guard early-returned when legacy select present). PR #10 picker merged meanwhile (CI success). Fix PR #14 https://github.com/sohail-adnan/chilly-red-test/pull/14 language-lines only (no currency/bottom-nav): menu opens, Google Translate lazy-loads only on selector open, choice drives googtrans cookie + .goog-te-combo, persists code, pill from code, code/label fallback, allowlist-validated code. TDD test_alp68_language_selector failing-first 11 fails -> PASS; tests/run.py PASS; security_gate PASS (2 pre-existing WARN). QA Playwright intercept 390/1440 light/dark PASS: translate 0 before click -> 1 after, 65 menu items, Arabic stored ar/googtrans/lang=ar/page translated, no overflow/console errors. Done only after PR14 CI green + merge + staging deploy + QA/security retest on deployed staging. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:31:39.997Z",
+      "updatedAt": "2026-12-17T18:31:39.941Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a6c8a556-4f40-4d0e-8ce1-87bad8316776",
+      "body": "Scrum allocation 2026-12-17 22:18 Asia/Dubai: execution lane spawned (not assignment only), owner growth-localization, heartbeat lease 30m, WIP cap 3 defects first. Validators qa-playwright+defect-hunter+pentest-security parallel at In Review. Staging only, live parked, dry-run ON. Stale governance In Progress chased separately; no Done without QA+security evidence.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:19:18.526Z",
+      "updatedAt": "2026-12-17T18:19:18.496Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

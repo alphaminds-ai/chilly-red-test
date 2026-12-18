@@ -1,0 +1,89 @@
+{
+  "linear_id": "ALP-95",
+  "github_issue_number": 178,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/178",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-95/defect-hunter-console-pageerror-addeventlistener-of-null-x2-every-page",
+  "title": "[defect-hunter] Console pageerror addEventListener of null x2 every page (staging)",
+  "expected_comments_count_from_2026_12_18_export": 5,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 5,
+  "comments": [
+    {
+      "id": "9c1a25c1-a9a0-4f6a-8b83-0c7437721446",
+      "body": "Coordinator 06:37 Dubai: Done. Independent QA/Security/Defect PASS qv-alp67-95-2026-12-18-0633.md 12/12 pageerrors/console 0, currency conversion + nav + UAE controls bind, main 7b3b6b7 CI/Security/Deploy success. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:38.234Z",
+      "updatedAt": "2026-12-18T02:37:38.197Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "81f520e1-fa62-401f-9a3b-bf4db861412c",
+      "body": "**QA PASS / Security PASS / Defect PASS** — UAE `s is not defined` gone, scoped guard count exactly 1/page (was 5 on UAE), UAE qty 1->2 (Total 7.00 $ / 2 eSIMs) ->1 and tab active switch bind in all 4 UAE combos. [data-plan-filter]/[data-step] not rendered on UAE (fixed-data only), covered by builder node harness.\n\nIndependent combined Quality+Security+Defect validator retest 2026-12-18 06:33 Asia/Dubai (staging test.blackbyte.net only, live parked, dry-run ON). Main 7b3b6b7 verified via GitHub CLI: CI success 50209467488, Security success 50209467566, Deploy staging success 50209467584.\n12/12 combos PASS (home/destinations/UAE x 390/1440 x light/dark, data-theme asserted, normal URLs): HTTP 200, pageerrors 0 + console errors 0 all 12 incl. UAE EUR reload, currency pill exactly 1/combo USD->EUR 3.50 $ -> 3.27 EUR (ratio 0.9343; UAE 9.36/9.40 -> 8.74/8.77), bottom nav exactly 1, legacy currency select 0, overflow 0, unsafe hrefs 0, CSP/HSTS/XFO SAMEORIGIN/nosniff/Referrer/Permissions headers present. Screenshots inspected (uae-390-light, uae-1440-dark-eur, home-390-dark-eur) clean.\nEvidence: ~/workspace/chilly-factory/qv-alp67-95-2026-12-18-0633.md + qv-alp67-95-2026-12-18-0633-evidence/ (24 PNG + results.json). State NOT moved — coordinator decides Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:01.938Z",
+      "updatedAt": "2026-12-18T02:37:01.883Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "42ae6ac9-1ced-4536-a57c-fbd42de75707",
+      "body": "Coordinator 06:34 Dubai: Build->In Review (PR#39 merged 7b3b6b7, combined ALP-67+95 validator running). Quality slot swap with ALP-98 returning to Build.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:34:27.208Z",
+      "updatedAt": "2026-12-18T02:34:27.177Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "75e0cd6f-484a-429f-897e-41bc77cd5dfe",
+      "body": "[theme-build] ALP-95 expedite fix landed staging 2026-12-18 06:12 Dubai. Root cause: PR #31 blanket b.addEventListener null-guard also rewrote destination plan forEach handlers ([data-step]/[data-qty]/[data-plan-filter]/[data-tab]) where s only exists inside render()/submitPlan() -> ReferenceError s is not defined x2/combo UAE + controls unbound. Fix: guard scoped to More handler unique context (stopPropagation + s.classList.toggle), theme 1.0.8. TDD tests/defects/test_alp95_destination_s_undefined.py red->green wired tests/run.py (ALP-67 More test still PASS). PR #39 merged test main 7b3b6b7; main CI+Security+Deploy staging all success. Playwright CLI home/destinations/UAE x390/1440 x light/dark 12/12: pageerrors 0, console 0, currency USD->EUR numeric (UAE 3.50/9.36/9.40 $ -> 3.27/8.74/8.77 EUR), bottom nav exactly 1, qty/tab plan controls bind again; screenshots inspected. Evidence ~/workspace/chilly-factory/alp95-fix-2026-12-18-0612.md + alp95-fix-2026-12-18-0612-evidence/ (24 PNG + results.json). Validators named qa-playwright+pentest-security+defect-hunter: independent QV next cycle, also retest ALP-67 console-clean. State not moved/Done by builder. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:32:15.327Z",
+      "updatedAt": "2026-12-18T02:32:15.303Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cd0cd4ac-56ad-4283-813e-e34e0cda6058",
+      "body": "Coordinator 06:11 Dubai pull: Backlog->In Progress Build expedite (Build 98/100/95, CONWIP 8/9 after ALP-99 Done). UAE destination pageerror s is not defined blocks ALP-67 console-clean Done; finishing downstream first. Validators named: qa-playwright+pentest-security+defect-hunter. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:11:57.026Z",
+      "updatedAt": "2026-12-18T02:11:57.007Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}
