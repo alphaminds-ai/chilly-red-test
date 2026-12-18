@@ -61,10 +61,42 @@ add_action( 'wp_enqueue_scripts', 'cpui_cart_checkout_script_budget', 100 );
  * Send the stricter frontend CSP (intersection with the existing host
  * policy). Skips wp-admin, REST and AJAX so admin tooling is untouched.
  */
+/**
+ * Issue 203: Google Translate element fetches
+ * https://translate-pa.googleapis.com at runtime; the host policy
+ * connect-src omits it, so the QA gate fails on every page. Add only
+ * that one host to the existing host policy connect-src (no wildcard)
+ * by rewriting that header, since a second policy can only tighten.
+ */
+function cpui_csp_translate_pa() {
+	foreach ( headers_list() as $sent ) {
+		if ( 0 !== stripos( $sent, 'Content-Security-Policy:' ) ) {
+			continue;
+		}
+		$host_policy = trim( substr( $sent, strlen( 'Content-Security-Policy:' ) ) );
+		if ( false !== strpos( $host_policy, 'translate-pa.googleapis.com' ) ) {
+			return;
+		}
+		if ( false !== strpos( $host_policy, 'connect-src' ) ) {
+			$host_policy = preg_replace(
+				'/connect-src([^;]*)/',
+				'connect-src$1 https://translate-pa.googleapis.com',
+				$host_policy,
+				1
+			);
+		} else {
+			$host_policy .= '; connect-src https://translate-pa.googleapis.com';
+		}
+		header( 'Content-Security-Policy: ' . $host_policy );
+		return;
+	}
+}
+
 function cpui_frontend_csp_tightening() {
 	if ( is_admin() ) {
 		return;
 	}
+	cpui_csp_translate_pa();
 	$policy = implode(
 		'; ',
 		array(
@@ -74,7 +106,7 @@ function cpui_frontend_csp_tightening() {
 			"style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com https://fonts.googleapis.com https://www.gstatic.com",
 			"img-src 'self' data: blob: https:",
 			"font-src 'self' data: https://fonts.gstatic.com",
-			"connect-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com https://translate.googleapis.com https://www.google.com",
+			"connect-src 'self' https://static.cloudflareinsights.com https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com https://translate.googleapis.com https://translate-pa.googleapis.com https://www.google.com",
 			"frame-src 'self' https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com https://www.google.com",
 			"frame-ancestors 'self'",
 			"base-uri 'self'",
@@ -82,6 +114,9 @@ function cpui_frontend_csp_tightening() {
 			"object-src 'none'",
 		)
 	);
-	header( 'Content-Security-Policy: ' . $policy );
+	// Append (replace=false) so browsers enforce the intersection with
+	// the rewritten host policy; late priority so the host policy has
+	// already been sent and can be read via headers_list().
+	header( 'Content-Security-Policy: ' . $policy, false );
 }
-add_action( 'send_headers', 'cpui_frontend_csp_tightening' );
+add_action( 'send_headers', 'cpui_frontend_csp_tightening', 999 );
