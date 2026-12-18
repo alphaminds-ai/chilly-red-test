@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly ALP-85 Checkout Diagnostics
  * Description: Staging-only slow Woo request timing/error log outside docroot.
- * Version: 1.1.0
+ * Version: 1.2.0
  */
 
 if (!defined('ABSPATH')) {
@@ -49,7 +49,30 @@ if (!defined('ABSPATH')) {
         'path' => $path,
     ]);
 
-    register_shutdown_function(function () use ($log, $path, $request_id, $write) {
+    $marks = [];
+    $http_hosts = [];
+    $http_start = [];
+    foreach (['plugins_loaded', 'init', 'wp', 'template_redirect', 'wp_head', 'wp_footer'] as $hook) {
+        add_action($hook, function () use (&$marks, $hook) {
+            $marks[$hook] = round(microtime(true) - (float) $_SERVER['REQUEST_TIME_FLOAT'], 3);
+        }, 9999);
+    }
+    add_filter('pre_http_request', function ($pre, $args, $url) use (&$http_start) {
+        $host = (string) parse_url((string) $url, PHP_URL_HOST);
+        $http_start[$host][] = microtime(true);
+        return $pre;
+    }, 9999, 3);
+    add_action('http_api_debug', function ($response, $context, $class, $args, $url) use (&$http_hosts, &$http_start) {
+        $host = (string) parse_url((string) $url, PHP_URL_HOST);
+        $started = !empty($http_start[$host]) ? array_shift($http_start[$host]) : microtime(true);
+        if (!isset($http_hosts[$host])) {
+            $http_hosts[$host] = ['count' => 0, 'time_s' => 0.0];
+        }
+        $http_hosts[$host]['count']++;
+        $http_hosts[$host]['time_s'] = round($http_hosts[$host]['time_s'] + (microtime(true) - $started), 3);
+    }, 9999, 5);
+
+    register_shutdown_function(function () use ($log, $path, $request_id, $write, &$marks, &$http_hosts) {
         $start = isset($_SERVER['REQUEST_TIME_FLOAT']) ? (float) $_SERVER['REQUEST_TIME_FLOAT'] : microtime(true);
         $duration = microtime(true) - $start;
         $error = error_get_last();
@@ -96,6 +119,8 @@ if (!defined('ABSPATH')) {
             'duration_s' => round($duration, 3),
             'queries' => $queries,
             'query_callers' => $query_callers,
+            'marks' => $marks,
+            'http_hosts' => $http_hosts,
             'memory_peak_mb' => round(memory_get_peak_usage(true) / 1048576, 1),
             'error_type' => $is_error ? (int) $error['type'] : 0,
             'error' => $is_error ? substr(preg_replace('/\s+/', ' ', (string) $error['message']), 0, 300) : '',
