@@ -65,20 +65,27 @@ def evaluate(issue, comments, now):
             state["breaches"].append("missing-handoff")
             state["actions"].append("alert:coordinator:missing-handoff")
         return state
-    # Cycle = earliest HANDOFF; a re-HANDOFF/quote before a validator
-    # verdict never resets ACK/verdict clocks (#255 case 3). A new cycle
-    # starts only after a validator verdict on the previous cycle.
+    # Cycle = earliest HANDOFF; a re-HANDOFF/quote never resets ACK/verdict
+    # clocks or discards verdicts (#255 case 3, retry1). A new cycle starts
+    # only after a FAIL disposition or a COMPLETE verdict set on the
+    # previous cycle; a single incomplete PASS keeps the original cycle.
     required = list(VALIDATORS) + (["ui-ux-design"] if "ui-ux-design" in owners else [])
-    def _verdicts_since(ts):
+    def _verdicts_since(ts, until=None):
         out = {}
         for c in verdicts:
             a = _named_agent(c.get("body", ""), required)
-            if a and parse_ts(c["created_at"]) >= ts:
+            at = parse_ts(c["created_at"])
+            if a and at >= ts and (until is None or at < until):
                 out[a] = c  # latest per validator wins
         return out
     cycle = sorted(handoffs, key=lambda c: c["created_at"])[0]
     for h in sorted(handoffs, key=lambda c: c["created_at"])[1:]:
-        if _verdicts_since(parse_ts(cycle["created_at"])):
+        got = _verdicts_since(parse_ts(cycle["created_at"]),
+                              parse_ts(h["created_at"]))
+        disposed = len(got) == len(required) or any(
+            re.match(r"VERDICT\s+FAIL\b", _first_line(c.get("body", "")))
+            for c in got.values())
+        if disposed:
             cycle = h
     handoff_at = parse_ts(cycle["created_at"])
     state["handoff_id"] = cycle.get("id") or cycle["created_at"]
@@ -206,8 +213,12 @@ def handle_event(event_name, event, repo):
             else:
                 title = f"[factory-alert] {name} failed on {run['head_branch']}"
                 open_alerts = api_all(f"/repos/{repo}/issues?state=open&labels=factory-alert")
-                match = [i for i in (open_alerts or []) if isinstance(open_alerts, list)
-                         and i.get("title") == title] if isinstance(open_alerts, list) else []
+                if open_alerts is None:
+                    # Dedupe unknown != no alert: fail closed, never POST
+                    # a possible duplicate alert issue (#255 case 4 retry1).
+                    print("alert dedupe unknown, not posting issue (fail closed)")
+                    return
+                match = [i for i in open_alerts if i.get("title") == title]
                 if match:
                     comment_once(repo, match[0]["number"],
                                  alert_key(f"wf-fail-{name}", run["id"]), body)
