@@ -778,6 +778,12 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '}catch(e){document.documentElement.setAttribute("data-theme","light");'
 		. 'document.documentElement.setAttribute("data-chilly-theme","light");}})();</script>'
 		. '<style id="cpui-seo-shell">'
+		// ALP-86 fix5: legacy documents load no theme assets, so the theme
+		// global *{box-sizing:border-box} is absent and anchor controls
+		// (Log in, cart) computed content-box (66px/40px vs universal
+		// 44px/38px, header taller on /es/). Scope border-box to the
+		// injected shell only; page content is untouched.
+		. '.chilly-header,.chilly-header *,.chilly-bottom-nav,.chilly-bottom-nav *,#chilly-more-drawer,#chilly-more-drawer *,.chilly-picker-menu,.chilly-picker-menu *,.chilly-site-footer,.chilly-site-footer *{box-sizing:border-box}'
 		. '.chilly-header,.chilly-bottom-nav,#chilly-more-drawer,.chilly-picker-menu{--chilly-red:#E30613;--chilly-red-dark:#B90510;--ink:#0B1526;--muted:#52637A;--surface:#FFFFFF;--surface-2:#EEF3F9;--border:#E8EDF4;--header-bg:rgba(251,252,254,.92);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
 		. 'html[data-theme="dark"] .chilly-header,html[data-theme="dark"] .chilly-bottom-nav,html[data-theme="dark"] #chilly-more-drawer,html[data-theme="dark"] .chilly-picker-menu{--ink:#F2F6FC;--muted:#B3C2D6;--surface:#0D213E;--surface-2:#102845;--border:#1C3557;--header-bg:rgba(7,20,38,.92)}'
 		. '.chilly-header{display:block;position:sticky;top:0;z-index:200;background:var(--header-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}'
