@@ -39,12 +39,24 @@ if ( ! defined( 'ABSPATH' ) ) {
  * WooCommerce has already enqueued them).
  */
 function cpui_cart_checkout_script_budget() {
-	if ( ! function_exists( 'is_cart' ) || ! function_exists( 'is_checkout' ) ) {
+	$is_cart     = function_exists( 'is_cart' ) && is_cart();
+	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
+	// is_account_page() covers /my-account/ and its endpoints
+	// (esim-install included) -- defect-hunter 2026-12-18 14:00.
+	$is_account  = function_exists( 'is_account_page' ) && is_account_page();
+	if ( ! $is_cart && ! $is_checkout && ! $is_account ) {
 		return;
 	}
-	if ( ! is_cart() && ! is_checkout() ) {
-		return;
+	// jquery-migrate is a dependency of the 'jquery' handle, so a plain
+	// dequeue is reprinted by WP_Dependencies. Remove it from jquery's
+	// deps and deregister it so it cannot be re-enqueued on these routes.
+	global $wp_scripts;
+	if ( isset( $wp_scripts->registered['jquery'] ) ) {
+		$wp_scripts->registered['jquery']->deps = array_values(
+			array_diff( $wp_scripts->registered['jquery']->deps, array( 'jquery-migrate' ) )
+		);
 	}
+	wp_deregister_script( 'jquery-migrate' );
 	$non_essential = array(
 		'jquery-migrate',
 		'wc-add-to-cart',
@@ -69,34 +81,58 @@ add_action( 'wp_enqueue_scripts', 'cpui_cart_checkout_script_budget', 100 );
  * by rewriting that header, since a second policy can only tighten.
  */
 function cpui_csp_translate_pa() {
+	if ( headers_sent() ) {
+		return;
+	}
+	$policies = array();
+	$changed  = false;
 	foreach ( headers_list() as $sent ) {
 		if ( 0 !== stripos( $sent, 'Content-Security-Policy:' ) ) {
 			continue;
 		}
-		$host_policy = trim( substr( $sent, strlen( 'Content-Security-Policy:' ) ) );
-		if ( false !== strpos( $host_policy, 'translate-pa.googleapis.com' ) ) {
-			return;
+		$policy = trim( substr( $sent, strlen( 'Content-Security-Policy:' ) ) );
+		if ( false === strpos( $policy, 'translate-pa.googleapis.com' ) ) {
+			if ( false !== strpos( $policy, 'connect-src' ) ) {
+				$policy = preg_replace(
+					'/connect-src([^;]*)/',
+					'connect-src$1 https://translate-pa.googleapis.com',
+					$policy,
+					1
+				);
+			} else {
+				$policy .= '; connect-src https://translate-pa.googleapis.com';
+			}
+			$changed = true;
 		}
-		if ( false !== strpos( $host_policy, 'connect-src' ) ) {
-			$host_policy = preg_replace(
-				'/connect-src([^;]*)/',
-				'connect-src$1 https://translate-pa.googleapis.com',
-				$host_policy,
-				1
-			);
-		} else {
-			$host_policy .= '; connect-src https://translate-pa.googleapis.com';
-		}
-		header( 'Content-Security-Policy: ' . $host_policy );
+		$policies[] = $policy;
+	}
+	if ( ! $changed ) {
 		return;
+	}
+	// header() replace cannot target one of several CSP headers, so
+	// remove all and re-send every policy (host + tightened) intact.
+	header_remove( 'Content-Security-Policy' );
+	foreach ( $policies as $policy ) {
+		header( 'Content-Security-Policy: ' . $policy, false );
 	}
 }
 
 function cpui_frontend_csp_tightening() {
-	if ( is_admin() ) {
+	static $tightened_sent = false;
+	if ( is_admin() || headers_sent() ) {
+		return;
+	}
+	if ( ( defined( 'DOING_AJAX' ) && DOING_AJAX ) || ( defined( 'DOING_CRON' ) && DOING_CRON ) ) {
+		return;
+	}
+	$uri = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+	if ( false !== strpos( $uri, '/wp-json/' ) ) {
 		return;
 	}
 	cpui_csp_translate_pa();
+	if ( $tightened_sent ) {
+		return;
+	}
 	$policy = implode(
 		'; ',
 		array(
@@ -115,8 +151,16 @@ function cpui_frontend_csp_tightening() {
 		)
 	);
 	// Append (replace=false) so browsers enforce the intersection with
-	// the rewritten host policy; late priority so the host policy has
-	// already been sent and can be read via headers_list().
+	// the rewritten host policy.
 	header( 'Content-Security-Policy: ' . $policy, false );
+	$tightened_sent = true;
 }
-add_action( 'send_headers', 'cpui_frontend_csp_tightening', 999 );
+// ALP-90 defect 7834471897/7837589580: on /cart/, /my-account/ and
+// esim-install the tightened header never arrived (single loose host
+// policy only) while home/destinations carried both -- output has
+// already started by send_headers on those WooCommerce routes, so
+// header() silently fails there. Send early at init (before any
+// template output) and again at send_headers as a second chance to
+// rewrite a late host policy; the static guard prevents duplicates.
+add_action( 'init', 'cpui_frontend_csp_tightening', 9999 );
+add_action( 'send_headers', 'cpui_frontend_csp_tightening', 9999 );
