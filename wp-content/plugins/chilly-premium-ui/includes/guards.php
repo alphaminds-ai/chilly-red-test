@@ -172,6 +172,96 @@ function cpui_guard_checkout_nocache() {
 }
 
 /* ------------------------------------------------------------------ */
+/* #219/#223 P1 cache/session containment (staging): personalised     */
+/* responses must never enter the shared LiteSpeed page cache.        */
+/* #219: session API GETs served as cache hits despite no-store, so   */
+/* a fresh client received another session's cart. #223: cached       */
+/* added-to-cart notices on a product page served to fresh anonymous  */
+/* visitors. Marking nocache here prevents future stores; the         */
+/* version-bump repair purge (cpui_guard_repair_once) clears entries  */
+/* already poisoned. Server-side LiteSpeed "Do Not Cache URIs"        */
+/* exclusion for the API paths remains the belt-and-braces hosting    */
+/* step queued on #219, because a cache hit bypasses PHP entirely.    */
+/* ------------------------------------------------------------------ */
+
+function cpui_guard_session_api_paths() {
+	return array(
+		'/wp-json/wc/store/',
+		'/wp-json/chilly/v1/affiliate-share-context',
+	);
+}
+
+function cpui_guard_is_session_api_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only route match.
+	$uri   = isset( $_SERVER['REQUEST_URI'] )
+		? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+	$route = isset( $_GET['rest_route'] ) && is_scalar( $_GET['rest_route'] )
+		? sanitize_text_field( wp_unslash( $_GET['rest_route'] ) ) : '';
+	// phpcs:enable
+	$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+	foreach ( cpui_guard_session_api_paths() as $prefix ) {
+		if ( 0 === strpos( $path, $prefix )
+			|| 0 === strpos( '/wp-json' . $route, $prefix ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * True when this request can render session-personalised HTML (cart
+ * notices, counts, account state): a WooCommerce or logged-in session
+ * cookie is present, or this is an add-to-cart action. Such responses
+ * must not be stored in the shared cache (#223); anonymous requests
+ * without these cookies stay cacheable.
+ */
+function cpui_guard_has_session_context() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only presence check.
+	if ( isset( $_REQUEST['add-to-cart'] ) ) {
+		return true;
+	}
+	// phpcs:enable
+	$prefixes = array(
+		'wp_woocommerce_session_',
+		'woocommerce_items_in_cart',
+		'woocommerce_cart_hash',
+		'wordpress_logged_in_',
+	);
+	foreach ( array_keys( isset( $_COOKIE ) && is_array( $_COOKIE ) ? $_COOKIE : array() ) as $name ) {
+		foreach ( $prefixes as $prefix ) {
+			if ( 0 === strpos( (string) $name, $prefix ) ) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+function cpui_guard_session_api_nocache() {
+	if ( ! cpui_guard_is_session_api_request()
+		&& ! cpui_guard_has_session_context() ) {
+		return;
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	// LiteSpeed Cache listens for this; harmless when it is inactive.
+	do_action( 'litespeed_control_set_nocache', 'chilly session containment #219 #223' );
+}
+
+// Late plugins_loaded: LiteSpeed's listener must already be registered.
+add_action( 'plugins_loaded', 'cpui_guard_session_api_nocache', 999 );
+// Re-assert at dispatch / template time in case anything reset it.
+add_filter(
+	'rest_pre_dispatch',
+	function ( $result ) {
+		cpui_guard_session_api_nocache();
+		return $result;
+	}
+);
+add_action( 'template_redirect', 'cpui_guard_session_api_nocache', 0 );
+
+/* ------------------------------------------------------------------ */
 /* 005 P1 flag 404: rewrite legacy flag URLs server-side              */
 /* ------------------------------------------------------------------ */
 
