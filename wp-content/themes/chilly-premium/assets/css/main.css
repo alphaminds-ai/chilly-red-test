@@ -284,6 +284,7 @@ body.woocommerce-checkout .chilly-bottom-nav{display:none}
  background:var(--surface);color:var(--ink)}
 .wc-block-store-notices .wc-block-components-notice-banner__content{color:var(--ink)}
 .wc-block-store-notices .wc-block-components-notice-banner a{color:var(--info)}
+.wc-block-store-notices .wc-block-components-notice-banner__content a.button{color:var(--info);text-decoration:underline}
 .chilly-added-live{margin:12px 0 0;padding:12px 16px;border-radius:14px;border:1px solid var(--border);
  border-top:3px solid var(--success);background:var(--surface);color:var(--ink);font-weight:600}
 .chilly-added-live a{color:var(--info);text-decoration:underline}
