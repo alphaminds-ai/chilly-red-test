@@ -197,17 +197,29 @@
     /* ALP-102: legacy cart scripts remove the server-rendered universal
        controls. Rebuild the SAME universal controls (classes + data
        attributes the theme binds by delegation), never dead lookalikes.
-       If the real universal cluster is present outside our fallback,
-       drop the fallback so controls are never duplicated. */
-    var universal = ['[data-chilly-currency]', '[data-theme-toggle]', '[data-chilly-language]'].every(function (sel) {
-      var el = document.querySelector('header ' + sel);
-      return el && !el.closest('.cpui-cart-cluster') && el.offsetParent !== null;
-    });
-    if (universal) { actions.textContent = ''; return; }
+       Stability (smoke 2026-12-18): server controls briefly reappear,
+       clearing the fallback then left the header empty when legacy
+       removed them again (flicker, aria-expanded lost). So: a complete
+       fallback is never cleared; duplicate server controls outside the
+       fallback are removed instead (cpui-cart-cluster dedupe). With no
+       fallback and a complete server cluster, build nothing. */
     var visible = Array.prototype.filter.call(actions.children, function (el) {
       return el.offsetParent !== null && getComputedStyle(el).display !== 'none';
     });
-    if (visible.length >= 3) return;
+    var outside = [];
+    ['[data-chilly-currency]', '[data-theme-toggle]', '[data-chilly-language]'].forEach(function (sel) {
+      document.querySelectorAll('header ' + sel).forEach(function (el) {
+        if (!el.closest('.cpui-cart-cluster')) outside.push(el);
+      });
+    });
+    if (visible.length >= 3) {
+      outside.forEach(function (el) { el.remove(); });
+      return;
+    }
+    var universal = ['[data-chilly-currency]', '[data-theme-toggle]', '[data-chilly-language]'].every(function (sel) {
+      return outside.some(function (el) { return el.matches(sel) && el.offsetParent !== null; });
+    });
+    if (universal) return;
     actions.textContent = '';
     function btn(cls, label, attrs, build) {
       var b = document.createElement('button');
