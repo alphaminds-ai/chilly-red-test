@@ -209,27 +209,50 @@
     });
     if (visible.length >= 3) return;
     actions.textContent = '';
-    function btn(cls, label, html, attrs) {
+    function btn(cls, label, attrs, build) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label);
-      b.innerHTML = html; // static markup only, no user data
       Object.keys(attrs).forEach(function (k) { b.setAttribute(k, attrs[k]); });
+      build(b);
       actions.appendChild(b);
+    }
+    function span(cls, text) {
+      var el = document.createElement('span');
+      if (cls) el.className = cls;
+      el.textContent = text;
+      return el;
+    }
+    function svgIcon(cls, paths) {
+      var NS = 'http://www.w3.org/2000/svg';
+      var svg = document.createElementNS(NS, 'svg');
+      svg.setAttribute('class', cls); svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '20'); svg.setAttribute('height', '20');
+      svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      paths.forEach(function (d) {
+        var path = document.createElementNS(NS, 'path');
+        path.setAttribute('d', d);
+        svg.appendChild(path);
+      });
+      return svg;
     }
     var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     var cur = 'USD';
     try { var stored = window.localStorage.getItem('chilly_currency'); if (/^[A-Z]{3}$/.test(stored || '')) cur = stored; } catch (e) {}
     var lang = (document.documentElement.lang || 'en').split('-')[0].toUpperCase();
     btn('chilly-pill chilly-currency-pill', 'Change currency',
-      '<span class="chilly-currency-code">' + cur + '</span>',
-      { 'data-chilly-currency': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' });
+      { 'data-chilly-currency': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+      function (b) { b.appendChild(span('chilly-currency-code', cur)); });
     btn('chilly-icon-btn chilly-theme-toggle', dark ? 'Switch to light mode' : 'Switch to dark mode',
-      '<svg class="chilly-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>' +
-      '<svg class="chilly-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
-      { 'data-theme-toggle': '', 'aria-pressed': dark ? 'true' : 'false' });
+      { 'data-theme-toggle': '', 'aria-pressed': dark ? 'true' : 'false' },
+      function (b) {
+        b.appendChild(svgIcon('chilly-icon-moon', ['M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z']));
+        b.appendChild(svgIcon('chilly-icon-sun', ['M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4']));
+      });
     btn('chilly-pill chilly-lang-pill', 'Change language (English, US)',
-      '<span>' + lang + '</span>',
-      { 'data-chilly-language': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' });
+      { 'data-chilly-language': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+      function (b) { b.appendChild(span('', lang)); });
     show();
   }
   rebuild();
