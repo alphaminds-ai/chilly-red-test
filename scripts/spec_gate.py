@@ -40,11 +40,15 @@ REQUIRED = [
 RISK_TRIGGERS = ["live", "dry-run", "sohail"]
 VALIDATOR_HINTS = ["qa-playwright", "pentest-security", "defect-hunter",
                    "quality", "security"]
-GEMINI_ROLE = re.compile(
-    r"gemini[^.\n]{0,60}\b(owner|validator|reviewer|escalat\w*|way-out)\b"
-    r"|\b(owner|validator|reviewer|escalat\w*)\b[^.\n]{0,60}gemini",
-    re.IGNORECASE)
-GEMINI_OK = re.compile(r"dormant|historical|never|not\b|no\b", re.IGNORECASE)
+ROLE = r"(?:owners?|validators?|reviewers?|escalat\w*|way-out)"
+# Operative role only (#256): "Gemini is owner"/"Owner: gemini" incl.
+# split across lines (joined text). Descriptive/bound-negation pass;
+# "Gemini is owner, not qa" fails.
+GEMINI_BAD = [
+    re.compile(r"gemini\b(?P<mid>\s+(?:is\s+)?(?:the\s+)?)"+ROLE+r"\b", re.I),
+    re.compile(r"\b"+ROLE+r"\b(?P<mid>\s*[:=]\s*[^.]{0,40}?)\bgemini\b", re.I),
+]
+NEG = re.compile(r"\b(dormant|historical|never|not|no)\b", re.I)
 
 
 def check(path):
@@ -67,10 +71,19 @@ def check(path):
                       "defect-hunter/quality/security)")
     if re.search(r"\b(TBD|TODO)\b", text):
         faults.append("placeholder text present (TBD/TODO)")
-    for i, line in enumerate(lines, 1):
-        if GEMINI_ROLE.search(line) and not GEMINI_OK.search(line):
-            faults.append(f"line {i}: Gemini named in an operative role "
-                          "while dormant (SPEC-056)")
+    joined = " ".join(lines)
+    for pat in GEMINI_BAD:
+        for m in pat.finditer(joined):
+            if not NEG.search(m.group("mid")):
+                faults.append("Gemini named in an operative role while "
+                              "dormant (SPEC-056): " + m.group(0)[:80])
+                break
+    ac = re.split(r"(?m)^- AC\d+\b", text)[1:]
+    for i, block in enumerate(ac, 1):
+        block = block.split("\n- ")[0].split("\n##")[0]
+        if re.search(r"given\b.*when\b.*then\b", block, re.I|re.S) \
+                and not re.search(r"\bT-[A-Z0-9]+-\d+\b", block):
+            faults.append(f"AC{i} Given/When/Then has no test ID")
     return faults
 
 
