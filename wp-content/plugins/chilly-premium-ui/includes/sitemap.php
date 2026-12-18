@@ -74,7 +74,7 @@ function cpui_sitemap_posts_query_args( $args, $post_type ) {
 			}
 		}
 	}
-	foreach ( array( 'cart', 'checkout', 'my-account', 'admin-analytics' ) as $slug ) {
+	foreach ( array( 'cart', 'checkout', 'my-account', 'admin-analytics', 'supplier-ops', 'my-esims' ) as $slug ) {
 		$page = get_page_by_path( $slug );
 		if ( $page ) {
 			$exclude[] = (int) $page->ID;
@@ -87,3 +87,27 @@ function cpui_sitemap_posts_query_args( $args, $post_type ) {
 	return $args;
 }
 add_filter( 'wp_sitemaps_posts_query_args', 'cpui_sitemap_posts_query_args', 10, 2 );
+
+/**
+ * ALP-87 follow-up: SEO-plugin style alias names must not 404.
+ * Redirect them to the canonical core sitemap chain above.
+ */
+add_action( 'template_redirect', 'cpui_sitemap_alias_redirect', -999 );
+function cpui_sitemap_alias_redirect() {
+	if ( is_admin() ) {
+		return;
+	}
+	$path = isset( $_SERVER['REQUEST_URI'] )
+		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+		: '';
+	$aliases = array(
+		'sitemap_index.xml'   => '/wp-sitemap.xml',
+		'page-sitemap.xml'    => '/wp-sitemap-posts-page-1.xml',
+		'post-sitemap.xml'    => '/wp-sitemap.xml', // No published posts: index is the truthful chain.
+		'product-sitemap.xml' => '/wp-sitemap.xml', // No published products in core sitemap yet.
+	);
+	if ( isset( $aliases[ $path ] ) ) {
+		wp_safe_redirect( home_url( $aliases[ $path ] ), 301 );
+		exit;
+	}
+}
