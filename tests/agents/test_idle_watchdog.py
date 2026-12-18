@@ -1,0 +1,49 @@
+import json, pathlib, subprocess, sys, tempfile, os
+root=pathlib.Path(__file__).resolve().parents[2]; fails=[]; checks=0
+def has(p,s):
+ global checks; checks+=1; f=root/p
+ if not f.exists(): fails.append(f"{p} missing")
+ elif s not in f.read_text(): fails.append(f"{p} missing {s!r}")
+for p in ("specs/033-idle-agent-watchdog.md","docs/IDLE-AGENT-WATCHDOG.md"):
+ for s in ("SPEC-033","60 seconds","heartbeat","lease","cooldown","WIP cap 3","defects first","highest severity","no duplicate spawn","token budget","CLI>MCP>browser","live parked","dry-run ON","idle count"):
+  has(p,s)
+for p in ("docs/AGENTS-REGISTRY.md","docs/SOFTWARE-FACTORY-OPERATING-MODEL.md","docs/ASSEMBLY-LANE-CHAIN.md","CHANGELOG.md"):
+ has(p,"SPEC-033")
+ACTIVE="coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear gemini".split()
+for slug in ACTIVE:
+ p=f"agents/{slug}.md"; has(p,"Idle watchdog (SPEC-033):")
+ checks+=1; f=root/p
+ if f.exists() and f.read_text().count("Idle watchdog (SPEC-033):")!=1: fails.append(f"{p} rule not exactly once")
+# functional watchdog
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ state=pathlib.Path(td)/"heartbeat.json"
+ state.write_text(json.dumps({"wip_build":1,"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle"},"theme-build":{"last_activity":1000,"status":"idle","lease_until":9999},"backend":{"last_activity":1950,"status":"working"}}}))
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(state))
+ r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"check","--now","2000"],capture_output=True,text=True,env=env)
+ try:
+  out=json.loads(r.stdout); wake=[w["lane"] for w in out["wake"]]
+  if wake!=["qa-playwright"] or out["idle_count"]!=2: fails.append(f"watchdog functional {out}")
+ except Exception as e: fails.append(f"watchdog functional {r.stdout} {r.stderr} {e}")
+# LC-A5: cooldown, blocked-external, build WIP cap, wake cap
+for name,state,expect in [
+ ("cooldown",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","last_wake":1900}}},[]),
+ ("blocked-external",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"blocked-external"}}},[]),
+ ("wip-cap",{"wip_build":0,"lanes":{"backend":{"last_activity":1000,"status":"working","lease_until":9999},"supplier-api":{"last_activity":1000,"status":"working","lease_until":9999},"ui-ux-design":{"last_activity":1000,"status":"working","lease_until":9999},"theme-build":{"last_activity":1000,"status":"idle"},"qa-playwright":{"last_activity":1000,"status":"idle"}}},["qa-playwright"]),
+ ("stale-static-wip-ignored",{"wip_build":3,"lanes":{"backend":{"last_activity":1000,"status":"idle"},"theme-build":{"last_activity":1000,"status":"idle"}}},["theme-build","backend"]),
+ ("wake-cap",{"wip_build":0,"lanes":{k:{"last_activity":1000,"status":"idle"} for k in ("qa-playwright","defect-hunter","pentest-security","coordinator")}},["defect-hunter","qa-playwright","pentest-security"]),
+]:
+ checks+=1
+ with tempfile.TemporaryDirectory() as td:
+  st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps(state))
+  env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+  r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"check","--now","2000"],capture_output=True,text=True,env=env)
+  try:
+   wake=[w["lane"] for w in json.loads(r.stdout)["wake"]]
+   if wake!=expect: fails.append(f"watchdog {name}: {wake} != {expect}")
+  except Exception as e: fails.append(f"watchdog {name} {r.stdout} {r.stderr} {e}")
+skill=pathlib.Path.home()/"workspace/custom-skills/chilly-cicd/SKILL.md"
+checks+=1
+if not skill.exists() or "SPEC-033" not in skill.read_text(): fails.append("skill missing SPEC-033")
+print("FAIL",fails) if fails else print(f"idle_watchdog ok ({checks} checks, 22 charters)")
+sys.exit(1 if fails else 0)
