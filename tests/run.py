@@ -30,6 +30,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_us002_honest_unlimited.py']
 if r.returncode: fails.append('us002_honest_unlimited: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/stories/test_us007_install_wizard.py'],capture_output=True,text=True)
 if r.returncode: fails.append('us007_install_wizard: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/stories/test_us001_search_compare.py'],capture_output=True,text=True)
+if r.returncode: fails.append('us001_search_compare: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_quality_security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('quality_security_gate: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_assembly_lane_proactive.py'],capture_output=True,text=True)
