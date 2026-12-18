@@ -13,6 +13,10 @@ Fix contract (repo code, chilly-premium-ui):
 - Users sitemap provider removed (no author enumeration).
 - Attachment post type excluded; transactional/private pages
   (cart/checkout/my-account/admin-analytics) excluded from page sitemap.
+- Redirect-only pages excluded (QV 2026-12-18 09:20 FAIL-partial): shop
+  (302 -> /all-destinations/), affiliate (301 -> /my-account/affiliate/,
+  private area), esim-for-hotspot (302 -> /local-ip/). Listed locs must
+  be canonical direct-200, so --live asserts nofollow 200 per loc.
 - Main plugin file requires includes/sitemap.php; version bumped.
 - README/CHANGELOG record ALP-87; this test is wired in tests/run.py.
 
@@ -58,7 +62,8 @@ check("wp_sitemaps_post_types" in sitemap_php and "attachment" in sitemap_php,
 check("wp_sitemaps_posts_query_args" in sitemap_php,
       "page exclusion query-args filter missing")
 for slug in ("cart", "checkout", "my-account", "admin-analytics",
-             "my-esims", "supplier-ops", "cpui-test-plan-terms"):
+             "my-esims", "supplier-ops", "cpui-test-plan-terms",
+             "shop", "affiliate", "esim-for-hotspot"):
     check(slug in sitemap_php, f"transactional/private slug not excluded: {slug}")
 check("cpui_sitemap_duplicate_page_ids" in sitemap_php,
       "duplicate -2 page exclusion missing")
@@ -66,8 +71,8 @@ check("wp_sitemaps_posts_entry" in sitemap_php,
       "duplicate loc dedupe filter missing")
 check("includes/sitemap.php" in main_php, "main plugin does not require sitemap.php")
 m = re.search(r"Version:\s*([0-9.]+)", main_php)
-check(bool(m) and tuple(int(x) for x in m.group(1).split(".")) >= (1, 1, 23),
-      f"plugin version not bumped >=1.1.23 (got {m.group(1) if m else 'none'})")
+check(bool(m) and tuple(int(x) for x in m.group(1).split(".")) >= (1, 1, 28),
+      f"plugin version not bumped >=1.1.28 (got {m.group(1) if m else 'none'})")
 check("ALP-87" in readme, "README missing ALP-87 entry")
 check("ALP-87" in changelog, "CHANGELOG missing ALP-87 entry")
 check("test_alp87_sitemap_chain" in run_py, "test not wired in tests/run.py")
@@ -88,6 +93,17 @@ def live(base="https://test.blackbyte.net"):
         body, _, meta = p.stdout.rpartition(b"\n")
         code, _, ctype = meta.decode(errors="replace").partition(" ")
         return int(code or 0), ctype.split(";")[0].strip(), body
+
+    def get_nofollow(url):
+        # No -L: a listed loc must be canonical direct-200, not a redirect
+        # (following masked shop/affiliate/esim-for-hotspot in QV 09:20).
+        p = subprocess.run(
+            ["curl", "-sS", "-o", "/dev/null", "--max-time", "30",
+             "-A", "alp87-smoke",
+             "-w", "%{http_code} %{redirect_url}", url],
+            capture_output=True, timeout=40)
+        code, _, redir = p.stdout.decode(errors="replace").partition(" ")
+        return int(code or 0), redir.strip()
 
     def locs(body):
         root = ET.fromstring(body)
@@ -112,18 +128,23 @@ def live(base="https://test.blackbyte.net"):
     product = [u for u in listed if "/product/" in u]
     sample = product[:: max(1, len(product) // 60)][:60] if product else []
     to_check = non_product + sample
+    from urllib.parse import urlparse
+    excluded_paths = {"/shop/", "/affiliate/", "/esim-for-hotspot/"}
+    leaked = [u for u in listed if urlparse(u).path in excluded_paths]
+    print(f"redirect-loc leaks: {leaked}")
+    assert not leaked, f"redirect-only locs still listed: {leaked}"
     bad = []
     for url in to_check:
         try:
-            s, _, _ = get(url)
+            s, redir = get_nofollow(url)
         except Exception as exc:  # noqa: BLE001
             bad.append((url, str(exc)))
             continue
         if s != 200:
-            bad.append((url, s))
-    print(f"listed={len(listed)} checked={len(to_check)} "
+            bad.append((url, s, redir))
+    print(f"listed={len(listed)} checked-nofollow={len(to_check)} "
           f"(non-product={len(non_product)} product-sample={len(sample)}/{len(product)}) bad={bad[:10]}")
-    assert not bad, f"listed URLs not 200: {bad[:10]}"
+    assert not bad, f"listed URLs not direct (nofollow) 200: {bad[:10]}"
     s, _, b = get(base + "/robots.txt")
     print(f"robots.txt: {s} {b.decode(errors='replace').strip()!r}")
     assert s == 200 and b"Disallow: /" in b, "robots Disallow lost"
