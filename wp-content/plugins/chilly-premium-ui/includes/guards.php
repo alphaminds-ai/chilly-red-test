@@ -243,6 +243,7 @@ function cpui_guard_head_css() {
 		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";position:static!important;transform:none!important;animation:none!important;background:none!important;width:auto!important;height:auto!important;white-space:nowrap;color:var(--muted,#6b7280);font-weight:600}';
 	// ALP-102: cart fallback reuses universal controls; keep them neutral
 	// (legacy header-button CSS paints bare buttons red outside the actions cluster).
+	// ALP-102 follow-up: theme mobile CSS hides .chilly-lang-pill span (flag stays on home); cart fallback has no flag, so keep EN label visible or pill is blank at 390.
 	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill span{display:inline!important}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
@@ -493,9 +494,13 @@ function cpui_guard_named_404_redirect() {
  * template_redirect, so the theme output buffer never sees them
  * (QV 2026-12-18 05:42 FAIL 4/4 combos). Buffer from plugins_loaded,
  * scoped to those slugs only, and rewrite just the shell to the
- * uniform header/footer/bottom-nav. Legacy currency/language
- * <select> controls are preserved verbatim so they keep working;
- * theme toggle + More drawer are real controls, never dummy.
+ * uniform header/footer/bottom-nav. Round 2 (QV 2026-12-18 07:42):
+ * the visible header is the one universal component (currency pill,
+ * theme toggle, language pill, cart, Log in — same set/order as home);
+ * legacy currency/language <select>s stay only as hidden functional
+ * sources the picker menus drive, and /local-ip-esim/ (no language
+ * select) gets a synthesised hidden source. Theme toggle, pickers
+ * and More drawer are real controls, never dummy.
  * Content, prices and plan markup are untouched. Stands down when
  * the legacy header is absent (page already uniform / changed).
  */
@@ -526,17 +531,62 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 	$theme_uri = get_template_directory_uri();
 	$logo      = $theme_uri . '/assets/img/chilly-red-logo-light.svg';
 	$logo_dark = $theme_uri . '/assets/img/chilly-red-logo-dark.svg';
+	$cart_n    = function_exists( 'chilly_premium_cart_count' ) ? chilly_premium_cart_count() : 0;
 
-	// Preserve legacy currency/language selects (functional controls).
-	$selects = '';
+	// ALP-86 round 2: legacy currency/language <select>s are functional
+	// sources only, hidden exactly like home (visible controls are the
+	// universal pills below). Classify, normalise and hide each one;
+	// /local-ip-esim/ has no language select, so synthesise a hidden
+	// code-valued source the picker drives via lazy Google Translate
+	// (the home mechanism) instead of leaving the page languageless.
+	$selects       = '';
+	$has_currency  = false;
+	$has_language  = false;
+	$currency_code = 'USD';
 	if ( preg_match( '#<header class="top">.*?</header>#is', $html, $hm )
 		&& preg_match_all( '#<select\b.*?</select>#is', $hm[0], $sm ) ) {
 		foreach ( $sm[0] as $select ) {
-			$select = preg_replace( '/\sstyle="[^"]*"/i', '', $select, 1 );
+			$is_currency = false !== strpos( $select, 'chilly-currency-select' );
+			$select      = preg_replace( '/\sstyle="[^"]*"/i', '', $select, 1 );
+			if ( $is_currency ) {
+				$has_currency = true;
+				if ( preg_match( '#<option[^>]*\bselected\b[^>]*>([^<]+)</option>#i', $select, $om ) ) {
+					$currency_code = trim( $om[1] );
+				}
+				$select = preg_replace( '#<select\b#i', '<select data-cpui-seo-currency="" style="display:none!important" aria-hidden="true" tabindex="-1"', $select, 1 );
+			} else {
+				$has_language = true;
+				if ( false === strpos( $select, 'chilly-language-select' ) ) {
+					$select = preg_replace( '#<select\b([^>]*?)class="([^"]*)"#i', '<select$1class="$2 chilly-language-select"', $select, 1 );
+					if ( false === strpos( $select, 'chilly-language-select' ) ) {
+						$select = preg_replace( '#<select\b#i', '<select class="chilly-language-select"', $select, 1 );
+					}
+				}
+				$select = preg_replace( '#<select\b#i', '<select data-cpui-seo-language="" style="display:none!important" aria-hidden="true" tabindex="-1"', $select, 1 );
+			}
 			$selects .= $select;
 		}
 	}
+	if ( ! $has_language ) {
+		$selects .= '<select class="chilly-language-select" data-cpui-seo-language="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Language">'
+			. '<option value="en" selected>English</option><option value="ar">العربية</option>'
+			. '<option value="es">Español</option><option value="hi">हिन्दी</option>'
+			. '<option value="ur">اردو</option><option value="zh-CN">简体中文</option>'
+			. '<option value="zh-TW">繁體中文</option><option value="fr">Français</option>'
+			. '<option value="de">Deutsch</option><option value="pt">Português</option>'
+			. '<option value="ru">Русский</option><option value="ja">日本語</option>'
+			. '<option value="ko">한국어</option></select>';
+	}
+	if ( ! $has_currency ) {
+		$selects .= '<select class="chilly-currency-select" data-cpui-seo-currency="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Currency">'
+			. '<option value="USD" selected>USD</option><option value="AED">AED</option>'
+			. '<option value="EUR">EUR</option><option value="GBP">GBP</option>'
+			. '<option value="INR">INR</option><option value="SAR">SAR</option></select>';
+	}
 
+	// One universal header component: identical markup, control set and
+	// order to patterns/header.php (home): logo, primary nav, currency
+	// pill, theme toggle, language pill, cart, Log in.
 	$header = '<header class="chilly-header" data-chilly-header="">'
 		. '<div class="chilly-header__inner">'
 		. '<a class="chilly-logo" href="' . esc_url( $home ) . '" rel="home" aria-label="Chilly — home">'
@@ -547,11 +597,17 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
 		. '</ul></nav>'
 		. '<div class="chilly-header__actions">' . $selects
+		. '<button class="chilly-pill chilly-currency-pill" type="button" data-chilly-currency="" aria-haspopup="menu" aria-expanded="false" aria-label="Change currency">'
+		. '<span class="chilly-currency-code">' . esc_html( $currency_code ) . '</span></button>'
 		. '<button class="chilly-icon-btn chilly-theme-toggle" type="button" data-theme-toggle="" aria-pressed="false" aria-label="Switch to dark mode">'
-		. '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg></button>'
+		. '<svg class="chilly-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>'
+		. '<svg class="chilly-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>'
+		. '<button class="chilly-pill chilly-lang-pill" type="button" data-chilly-language="" aria-haspopup="menu" aria-expanded="false" aria-label="Change language (English, US)">'
+		. '<img src="' . esc_url( $theme_uri . '/assets/flags/us.svg' ) . '" alt="" width="20" height="15" loading="lazy"><span>EN</span></button>'
+		. '<a class="chilly-icon-btn chilly-cart-link" href="' . esc_url( home_url( '/cart/' ) ) . '" aria-label="Cart">'
+		. '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg>'
+		. '<span class="chilly-cart-count"' . ( $cart_n ? '' : ' hidden' ) . '>' . esc_html( $cart_n ) . '</span></a>'
 		. '<a class="chilly-btn chilly-btn--primary chilly-login-btn" href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a>'
-		. '<a class="chilly-hbtn chilly-basket-btn" href="' . esc_url( home_url( '/cart/' ) ) . '" aria-label="Basket">'
-		. '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg></a>'
 		. '</div></div></header>';
 	$html = preg_replace( '#<header class="top">.*?</header>#is', $header, $html, 1 );
 
@@ -568,18 +624,26 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 	// Drop legacy bottom nav; uniform one is inserted below.
 	$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );
 
+	// Bottom nav identical to patterns/header.php (icons + labels);
+	// no item is active on SEO slugs, exactly as home marks only Home.
 	$bottom = '<nav class="chilly-bottom-nav" aria-label="Quick navigation">'
-		. '<a class="chilly-bottom-nav__item" href="' . esc_url( $home ) . '"><span>Home</span></a>'
-		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/destinations/' ) ) . '"><span>eSIM</span></a>'
-		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/my-account/' ) ) . '"><span>Login</span></a>'
-		. '<button class="chilly-bottom-nav__item" type="button" data-chilly-menu-toggle="" aria-expanded="false" aria-controls="chilly-more-drawer"><span>More</span></button>'
+		. '<a class="chilly-bottom-nav__item" href="' . esc_url( $home ) . '">'
+		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Home</span></a>'
+		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/destinations/' ) ) . '">'
+		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>eSIM</span></a>'
+		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/my-account/' ) ) . '">'
+		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span>Login</span></a>'
+		. '<button class="chilly-bottom-nav__item" type="button" data-chilly-menu-toggle="" aria-expanded="false" aria-controls="chilly-more-drawer">'
+		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>More</span></button>'
 		. '</nav>'
-		. '<div id="chilly-more-drawer" hidden><nav aria-label="Mobile"><ul class="chilly-more-drawer__list">'
+		. '<div id="chilly-more-drawer" class="chilly-more-drawer" hidden><nav aria-label="Mobile">'
+		. '<ul class="chilly-more-drawer__list">'
 		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Basket</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a></li>'
+		. '</ul><ul class="chilly-more-drawer__list chilly-more-drawer__list--secondary">'
+		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in / Register</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Cart</a></li>'
 		. '</ul></nav></div>'
 		. '<script id="cpui-seo-shell-js">(function(){'
 		. 'var t=document.querySelector("[data-theme-toggle]");'
@@ -594,12 +658,52 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'document.documentElement.setAttribute("data-chilly-theme",v);'
 		. 'try{localStorage.setItem("chilly-theme",v);localStorage.setItem("chilly_theme_manual",v);}catch(e){}'
 		. 'sync();});}'
+		// Picker menus (home pattern): pills open a real menu built from
+		// the hidden legacy select; choosing drives that select + change
+		// event so its legacy handler (currency cookie/redirect, locale
+		// navigation) runs unchanged. Code-valued language options (the
+		// synthesised /local-ip-esim/ source) use lazy Google Translate.
+		. 'function closeMenus(){document.querySelectorAll(".chilly-picker-menu").forEach(function(m){m.remove();});'
+		. 'document.querySelectorAll("[data-chilly-currency],[data-chilly-language]").forEach(function(b){b.setAttribute("aria-expanded","false");});}'
+		. 'function loadTranslate(){if(window.__cpuiSeoTranslate)return;window.__cpuiSeoTranslate=true;'
+		. 'window.googleTranslateElementInit=function(){try{new google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"cpui-seo-translate");}catch(e){}};'
+		. 'var d=document.createElement("div");d.hidden=true;d.id="cpui-seo-translate";d.setAttribute("aria-hidden","true");'
+		. 'd.style.cssText="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden";document.body.appendChild(d);'
+		. 'var s=document.createElement("script");s.src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";s.async=true;document.head.appendChild(s);}'
+		. 'try{var gt=document.cookie.match(/(?:^|; )googtrans=([^;]*)/);if(gt&&decodeURIComponent(gt[1])!=="/en/en")loadTranslate();}catch(e){}'
+		. 'function openMenu(btn,sel){var was=btn.getAttribute("aria-expanded")==="true";closeMenus();if(was||!sel)return;'
+		. 'var menu=document.createElement("div");menu.className="chilly-picker-menu";menu.setAttribute("role","menu");'
+		. 'Array.prototype.forEach.call(sel.options,function(o){var item=document.createElement("button");item.type="button";'
+		. 'item.className="chilly-picker-menu__item";item.setAttribute("role","menuitemradio");'
+		. 'item.setAttribute("aria-checked",o.selected?"true":"false");item.textContent=o.textContent.trim();'
+		. 'item.addEventListener("click",function(){closeMenus();'
+		. 'if(/^https?:\/\//.test(o.value)){location.href=o.value;return;}'
+		. 'if(sel.hasAttribute("data-cpui-seo-language")&&/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)){'
+		. 'document.cookie="googtrans="+(o.value==="en"?"/en/en":"/en/"+o.value)+";path=/;max-age=31536000;SameSite=Lax";'
+		. 'try{localStorage.setItem("chilly_language",o.value);}catch(e){}location.reload();return;}'
+		. 'sel.value=o.value;sel.dispatchEvent(new Event("change",{bubbles:true}));});'
+		. 'menu.appendChild(item);});'
+		. 'document.body.appendChild(menu);var r=btn.getBoundingClientRect();'
+		. 'menu.style.top=(r.bottom+8)+"px";menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-208))+"px";'
+		. 'btn.setAttribute("aria-expanded","true");}'
+		. 'var curBtn=document.querySelector("[data-chilly-currency]"),curSel=document.querySelector("[data-cpui-seo-currency]");'
+		. 'try{var saved=localStorage.getItem("chilly_currency_manual");'
+		. 'if(curBtn&&saved&&/^[A-Z]{3}$/.test(saved))curBtn.querySelector(".chilly-currency-code").textContent=saved;}catch(e){}'
+		. 'if(curBtn)curBtn.addEventListener("click",function(e){e.stopPropagation();openMenu(curBtn,curSel);});'
+		. 'var langBtn=document.querySelector("[data-chilly-language]"),langSel=document.querySelector("[data-cpui-seo-language]");'
+		. 'if(langBtn)langBtn.addEventListener("click",function(e){e.stopPropagation();'
+		. 'if(langSel&&langSel.options.length&&!/^https?:\/\//.test(langSel.options[0].value))loadTranslate();'
+		. 'openMenu(langBtn,langSel);});'
+		. 'document.addEventListener("click",function(e){if(!e.target.closest(".chilly-picker-menu"))closeMenus();});'
+		. 'document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenus();});'
 		. 'var ln=document.getElementById("chilly-bottom-nav");if(ln){ln.remove();}new MutationObserver(function(){var x=document.getElementById("chilly-bottom-nav");if(x){x.remove();}}).observe(document.body,{childList:true});var b=document.querySelector("[data-chilly-menu-toggle]"),dr=document.getElementById("chilly-more-drawer");'
 		. 'if(b&&dr){b.addEventListener("click",function(){'
 		. 'var open=dr.hidden;dr.hidden=!open;b.setAttribute("aria-expanded",open?"true":"false");});}'
 		. '})();</script>';
 	$html = str_replace( '</body>', $bottom . '</body>', $html );
 
+	// Shell CSS mirrors theme main.css universal header / floating
+	// bottom-nav values (these legacy documents load no theme assets).
 	$head = '<script id="cpui-seo-theme-bootstrap">(function(){try{'
 		. 'var t=window.localStorage.getItem("chilly-theme")||window.localStorage.getItem("chilly_theme_manual");'
 		. 'var v=t==="dark"?"dark":"light";'
@@ -608,30 +712,54 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '}catch(e){document.documentElement.setAttribute("data-theme","light");'
 		. 'document.documentElement.setAttribute("data-chilly-theme","light");}})();</script>'
 		. '<style id="cpui-seo-shell">'
-		. 'body{padding-bottom:72px}'
-		. '.chilly-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #e5e7eb}'
-		. '.chilly-header__inner{display:flex;align-items:center;gap:14px;max-width:1100px;margin:0 auto;padding:8px 16px}'
-		. '.chilly-logo__img{height:36px;width:auto;max-width:160px;display:block}'
-		. '.chilly-nav__list{display:flex;gap:16px;list-style:none;margin:0;padding:0}'
-		. '.chilly-nav__list a{color:inherit;text-decoration:none;font-weight:600}'
-		. '.chilly-header__actions{display:flex;align-items:center;gap:8px;margin-left:auto}'
-		. '.chilly-header__actions select{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:7px 8px;font-weight:700;font-size:13px;max-width:110px}'
-		. '.chilly-icon-btn{border:1px solid #d1d5db;background:#fff;border-radius:999px;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:inherit}'
-		. '.chilly-login-btn{background:#e11d48;color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;text-decoration:none;white-space:nowrap}'
-		. '.chilly-basket-btn{color:inherit;display:inline-flex;padding:8px}'
+		. '.chilly-header,.chilly-bottom-nav,#chilly-more-drawer,.chilly-picker-menu{--chilly-red:#E30613;--chilly-red-dark:#B90510;--ink:#0B1526;--muted:#52637A;--surface:#FFFFFF;--surface-2:#EEF3F9;--border:#E8EDF4;--header-bg:rgba(251,252,254,.92);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
+		. 'html[data-theme="dark"] .chilly-header,html[data-theme="dark"] .chilly-bottom-nav,html[data-theme="dark"] #chilly-more-drawer,html[data-theme="dark"] .chilly-picker-menu{--ink:#F2F6FC;--muted:#B3C2D6;--surface:#0D213E;--surface-2:#102845;--border:#1C3557;--header-bg:rgba(7,20,38,.92)}'
+		. '.chilly-header{display:block;position:sticky;top:0;z-index:200;background:var(--header-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}'
+		. '.chilly-header__inner{display:flex;align-items:center;gap:clamp(8px,2vw,24px);width:min(100%,1240px);margin-inline:auto;padding:0 clamp(16px,4vw,32px);min-height:68px;box-sizing:border-box}'
+		. '.chilly-logo{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;text-decoration:none}'
+		. '.chilly-logo__img{display:block;width:auto;height:40px;max-height:40px;max-width:196px;aspect-ratio:871/196;object-fit:contain;flex:0 0 auto}'
+		. '.chilly-nav{margin-inline:auto;min-width:0}'
+		. '.chilly-nav__list{display:flex;gap:4px;list-style:none;margin:0;padding:0}'
+		. '.chilly-nav__list a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:none}'
+		. '.chilly-nav__list a:hover{background:var(--surface-2)}'
+		. '.chilly-header__actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex:0 0 auto}'
+		. '.chilly-header__actions select{display:none!important}'
+		. '.chilly-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:38px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 .875rem/1 "Inter",system-ui,sans-serif;cursor:pointer;white-space:nowrap}'
+		. '.chilly-pill:hover{border-color:var(--muted)}'
+		. '.chilly-icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface-2);color:var(--ink);cursor:pointer;position:relative;text-decoration:none}'
+		. '.chilly-icon-btn:hover{background:var(--surface-2)}'
+		. '.chilly-theme-toggle .chilly-icon-sun{display:none}'
+		. 'html[data-theme="dark"] .chilly-theme-toggle .chilly-icon-sun{display:block}'
+		. 'html[data-theme="dark"] .chilly-theme-toggle .chilly-icon-moon{display:none}'
+		. '.chilly-lang-pill img{width:20px;height:15px;object-fit:cover;border-radius:3px;border:1px solid var(--border);flex:0 0 auto}'
+		. '.chilly-cart-count{position:absolute;top:3px;right:3px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--chilly-red);color:#fff;font:700 .7rem/19px "Inter",system-ui,sans-serif;text-align:center}'
+		. '.chilly-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}'
+		. '.chilly-btn--primary{background:var(--chilly-red);color:#fff;border:1px solid var(--chilly-red)}'
+		. '.chilly-btn--primary:hover{background:var(--chilly-red-dark)}'
+		. '.chilly-login-btn{white-space:nowrap}'
+		. '.chilly-picker-menu{position:fixed;z-index:9999;min-width:180px;max-width:200px;max-height:min(60vh,420px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.18)}'
+		. '.chilly-picker-menu__item{display:flex;width:100%;align-items:center;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}'
+		. '.chilly-picker-menu__item:hover,.chilly-picker-menu__item:focus-visible{background:var(--surface-2);outline:none}'
+		. '.chilly-picker-menu__item[aria-checked="true"]{background:var(--chilly-red);color:#fff;font-weight:700}'
 		. '.chilly-site-footer{text-align:center;padding:24px 16px 8px}'
 		. '.chilly-footer-legal{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}'
 		. '.chilly-footer-legal a{color:inherit}'
 		. '.chilly-bottom-nav{display:none}'
-		. '#chilly-more-drawer{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px 16px;box-shadow:0 12px 32px rgba(0,0,0,.18)}'
-		. '#chilly-more-drawer ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}'
-		. '#chilly-more-drawer a{color:inherit;font-weight:600;text-decoration:none}'
-		. '@media(max-width:860px){.chilly-nav{display:none}.chilly-login-btn{display:none}.chilly-header__inner{gap:6px;padding:8px 10px}.chilly-logo__img{max-width:104px;height:auto}.chilly-header__actions{gap:5px}.chilly-header__actions select{max-width:62px;padding:6px 4px;font-size:12px}.chilly-icon-btn{width:34px;height:34px;flex:0 0 auto}.chilly-basket-btn{padding:4px}'
-		. '.chilly-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;background:#fff;border-top:1px solid #e5e7eb}'
-		. '.chilly-bottom-nav__item{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 4px;color:inherit;text-decoration:none;font-weight:600;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit}}'
+		. '#chilly-more-drawer{position:fixed;left:12px;right:12px;bottom:calc(68px + 18px);z-index:230;max-height:60dvh;overflow-y:auto;border-radius:18px;border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:8px 16px 16px;box-shadow:0 18px 40px rgba(0,0,0,.18)}'
+		. '.chilly-more-drawer__list{list-style:none;margin:0;padding:0}'
+		. '.chilly-more-drawer__list a{display:flex;align-items:center;min-height:52px;padding:10px 6px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--border);text-decoration:none}'
+		. '.chilly-more-drawer__list a:hover{color:var(--chilly-red)}'
+		. '.chilly-more-drawer__list--secondary a{font-weight:500;color:var(--muted)}'
+		. '@media(max-width:1024px){body{padding-bottom:calc(68px + 28px + env(safe-area-inset-bottom))}'
+		. '.chilly-bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:210;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:6px;border:1px solid var(--border);border-radius:22px;background:var(--header-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.18)}'
+		. '.chilly-bottom-nav__item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border:0;border-radius:16px;background:transparent;color:var(--ink);font:600 .72rem/1.1 "Inter",system-ui,sans-serif;cursor:pointer;text-decoration:none;min-width:0}'
+		. '.chilly-bottom-nav__item:hover,.chilly-bottom-nav__item[aria-expanded="true"]{background:var(--surface-2);text-decoration:none}'
+		. '.chilly-bottom-nav__item.is-active{background:var(--chilly-red);color:#fff}'
+		. '.chilly-bottom-nav__item.is-active:hover{background:var(--chilly-red-dark)}}'
+		. '@media(max-width:860px){.chilly-nav{display:none}.chilly-header__inner{gap:6px;padding:8px 10px;min-height:60px}.chilly-logo__img{max-width:104px;height:32px;max-height:32px}.chilly-header__actions{gap:5px}.chilly-login-btn{padding:7px 10px;font-size:.84rem}}'
+		. '@media(max-width:480px){.chilly-lang-pill span{display:none!important}.chilly-logo__img{height:32px!important;max-height:32px!important;max-width:150px!important}.chilly-header__actions{gap:5px!important}.chilly-currency-pill{padding:6px 9px;font-size:.82rem}.chilly-lang-pill{padding:6px 9px}.chilly-bottom-nav{left:8px;right:8px}}'
+		. '@media(max-width:412px){.chilly-logo__img{height:32px!important}.chilly-login-btn{display:none!important}}'
 		. 'html[data-theme="dark"] body{background:#0b1220!important;color:#e5e7eb}'
-		. 'html[data-theme="dark"] .chilly-header,html[data-theme="dark"] .chilly-bottom-nav,html[data-theme="dark"] #chilly-more-drawer{background:#0b1220;border-color:#24344d;color:#e5e7eb}'
-		. 'html[data-theme="dark"] .chilly-header__actions select,html[data-theme="dark"] .chilly-icon-btn{background:#111c30;color:#e5e7eb;border-color:#24344d}'
 		. 'html[data-theme="dark"] main section,html[data-theme="dark"] main article{background:#111c30!important;color:#e5e7eb;border-color:#24344d!important}'
 		. 'html[data-theme="dark"] main a{color:#93c5fd}html[data-theme="dark"] main p{color:#cbd5e1}'
 		. '</style>';

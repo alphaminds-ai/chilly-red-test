@@ -1,6 +1,12 @@
+- ALP-102 cart language label (theme-build): cart fallback language pill keeps its EN label visible at mobile widths (no flag in fallback); test `python3 tests/defects/test_alp102_cart_universal_header.py` wired in tests/run.py; chilly-premium-ui 1.1.25. Staging only, live parked, dry-run ON.
+
 # chilly-red-test
 
 TEST test.blackbyte.net - auto deploy staging on main
+
+- ALP-87 sitemap chain (growth-localization): /sitemap.xml 301 -> /wp-sitemap.xml 404 HTML because staging noindex (blog_public=0) disables WP core sitemaps by default. New chilly-premium-ui includes/sitemap.php forces wp_sitemaps_enabled true (late priority, plugin load before init) without touching blog_public/noindex or the physical robots.txt Disallow; users provider removed (no author enumeration), attachment post type and cart/checkout/my-account/admin-analytics pages excluded. TDD tests/defects/test_alp87_sitemap_chain.py red->green wired tests/run.py (static in CI, --live chain check staging); chilly-premium-ui 1.1.22. Validators qa-playwright+pentest-security+defect-hunter. Staging only, live parked, dry-run ON.
+
+- ALP-87 follow-up (growth-localization): live chain smoke after 1.1.22 — index+page child 200 XML but 3 listed duplicate pages 404 (esim-for-whatsapp-2/business-2/hajj-umrah-2, ALP-84 seed duplicates shadowed by legacy routing) and 3 URLs listed twice. Sitemap now excludes duplicate '<base>-2' pages where the base page exists, dedupes identical loc entries (wp_sitemaps_posts_entry), and also excludes my-esims/supplier-ops/cpui-test-plan-terms. TDD test_alp87_sitemap_chain.py extended red->green; chilly-premium-ui 1.1.23. Staging only, live parked, dry-run ON.
 
 ## Workflow
 Build -> Test -> Validation -> Fix -> Test -> Validated -> Next step. Adaptive uniform all pages, no overflow/leaking, zero Gravatar, external-domain inventory, no aborted preloads.
@@ -44,3 +50,9 @@ GitHub Actions, 25-agent loop SPEC-013, docs/DEVSECOPS-AUTONOMOUS-LOOP.md. Live 
 
 ## US-002 honest unlimited (ALP-43)
 Plan cards show honest terms before checkout via `cpui_plan_terms_notice()` (chilly-premium-ui helpers): fixed data = hard stop; unlimited = daily allowance + fair-use speed cap or "fair-use speed not stated"; unknown = "Data terms not stated". Test: `python3 tests/stories/test_us002_honest_unlimited.py` (in tests/run.py).
+
+## ALP-86 SEO uniform header (round 2)
+Legacy SEO pages (/esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-esim/) render the same universal header controls and floating bottom-nav as home via the chilly-premium-ui guard shell (legacy currency/language selects hidden as picker sources). Test: `python3 tests/defects/test_alp86_seo_uniform_shell.py` (in tests/run.py). Staging only, live parked, dry-run ON.
+
+## ALP-88 support route + guest admin link
+/support/ and /contact/ always render FAQ + mailto form via chilly-premium-ui includes/support-route.php (unbacked chat claim stripped); guest help lists hide admin-analytics/supplier-ops. Test: `python3 tests/defects/test_alp88_support_guest_admin.py` (in tests/run.py). Staging only, live parked, dry-run ON.

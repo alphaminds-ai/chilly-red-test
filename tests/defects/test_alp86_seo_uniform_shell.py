@@ -65,4 +65,61 @@ if "test_alp86_seo_uniform_shell" not in run:
 if fails:
     print("FAIL ALP-86: " + "; ".join(fails))
     sys.exit(1)
-print("PASS ALP-86 SEO pages uniform shell guard")
+# --- Round 2 (QV 2026-12-18 07:42 FAIL-partial): header CONTROLS differed
+# by template (home language-only select + USD/EN pills, no login/cart at
+# 1440; SEO pages varying visible language/currency selects, /local-ip-esim/
+# no language control) and bottom-nav styling differed at 390. The shell
+# must render the one universal header component: same visible control set
+# as home (patterns/header.php), legacy selects hidden functional sources.
+home_header = (ROOT / "wp-content/themes/chilly-premium/patterns/header.php").read_text()
+section = guards.split("ALP-86 legacy SEO pages", 1)[-1]
+for token in ["chilly-pill chilly-currency-pill", "data-chilly-currency",
+              "chilly-icon-btn chilly-theme-toggle", "data-theme-toggle",
+              "chilly-pill chilly-lang-pill", "data-chilly-language",
+              "chilly-icon-btn chilly-cart-link", "chilly-cart-count",
+              "chilly-btn chilly-btn--primary chilly-login-btn",
+              "chilly-logo__img", "chilly-nav__list",
+              "chilly-bottom-nav__item", "data-chilly-menu-toggle"]:
+    if token not in home_header:
+        fails.append(f"home header token missing (test stale): {token}")
+    if token not in section:
+        fails.append(f"SEO shell missing universal control: {token}")
+# Control order identical to home: currency, theme, language, cart, login.
+order = [section.find(t) for t in ["data-chilly-currency", "data-theme-toggle",
+         "data-chilly-language", "chilly-cart-link", "chilly-login-btn"]]
+if -1 in order or order != sorted(order):
+    fails.append(f"SEO header control order differs from home: {order}")
+for needle, label in [
+    ("flags/us.svg", "language pill flag (home) missing"),
+    ("<span>EN</span>", "language pill EN label missing"),
+    ("chilly-currency-code", "currency pill code span (home) missing"),
+    ("chilly-icon-moon", "theme toggle moon icon missing"),
+    ("chilly-icon-sun", "theme toggle sun icon missing"),
+    ("display:none!important", "legacy selects must be hidden, not visible controls"),
+    ("data-cpui-seo-language", "synthesised language source for /local-ip-esim/ missing"),
+    ("chilly-picker-menu", "currency/language picker menu missing (pills must not be dummy)"),
+    ("aria-haspopup", "picker pills need aria-haspopup"),
+    ("dispatchEvent", "picker choice must drive legacy select change handler"),
+    ("border-radius:22px", "floating pill bottom-nav styling (home) missing"),
+    ("grid-template-columns:repeat(4", "bottom-nav 4-column grid (home) missing"),
+    (".chilly-bottom-nav__item.is-active", "bottom-nav active styling missing"),
+    ("/cart/'", "cart href missing"),
+    ("/my-account/'", "login href missing"),
+    ("/destinations/'", "nav destinations href missing"),
+    ("/guides/'", "nav guides href missing"),
+    ("/support/'", "nav support href missing"),
+]:
+    if needle not in section:
+        fails.append(label)
+for bad, label in [
+    ("chilly-basket-btn", "legacy basket button must be replaced by universal cart link"),
+    (".chilly-header__actions select{border", "visible legacy select styling must go"),
+    (".chilly-header__actions select{max-width:62px", "visible legacy select mobile styling must go"),
+]:
+    if bad in section:
+        fails.append(label)
+
+if fails:
+    print("FAIL ALP-86: " + "; ".join(fails))
+    sys.exit(1)
+print("PASS ALP-86 SEO pages uniform shell guard (round 2 universal controls)")
