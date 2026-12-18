@@ -1,3 +1,4 @@
+- ALP-87 residual (growth-localization): QV 2026-12-18 09:20 FAIL-partial — sitemap listed 3 redirect-only locs (shop 302 -> /all-destinations/, affiliate 301 -> /my-account/affiliate/ private area, esim-for-hotspot 302 -> /local-ip/); follow-check masked them. Sitemap now excludes shop (Woo page ID + slug), affiliate and esim-for-hotspot slugs; wired test_alp87_sitemap_chain.py --live now asserts every listed loc is canonical direct (nofollow) 200 and none of the 3 redirect paths is listed. TDD red->green wired tests/run.py; chilly-premium-ui 1.1.28. Validators qa-playwright+pentest-security+defect-hunter. Staging only, live parked, dry-run ON.
 - ALP-102 cart language label (theme-build): cart fallback language pill keeps its EN label visible at mobile widths (no flag in fallback); test `python3 tests/defects/test_alp102_cart_universal_header.py` wired in tests/run.py; chilly-premium-ui 1.1.26. Staging only, live parked, dry-run ON.
 
 # chilly-red-test
