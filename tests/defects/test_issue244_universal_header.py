@@ -22,5 +22,13 @@ if 'a.chilly-login-btn,html body.woocommerce-cart header .chilly-header__actions
 for token in ['body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions']:
     if token not in guards:
         fails.append(f'guards do not restore universal header on {token}')
+# UI-UX FAIL 7841847589: mobile <=560 rule hid login/cart on cart/checkout
+import re
+for m in re.finditer(r'@media\(max-width:560px\)\{([^}]*)\}', guards):
+    seg=m.group(0)
+    if ('chilly-login-btn' in seg or 'chilly-cart-link' in seg) and 'display:none' in seg:
+        fails.append('mobile max-width:560 hides login/cart on cart/checkout')
+if 'innerHTML' in js:
+    fails.append('cpui.js innerHTML assignment (SEC-02 SAST gate)')
 print('FAIL', fails) if fails else print('issue244 universal header PASS')
 sys.exit(1 if fails else 0)
