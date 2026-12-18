@@ -9,7 +9,7 @@ for p in ("specs/033-idle-agent-watchdog.md","docs/IDLE-AGENT-WATCHDOG.md"):
   has(p,s)
 for p in ("docs/AGENTS-REGISTRY.md","docs/SOFTWARE-FACTORY-OPERATING-MODEL.md","docs/ASSEMBLY-LANE-CHAIN.md","CHANGELOG.md"):
  has(p,"SPEC-033")
-ACTIVE="coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear gemini".split()
+ACTIVE="coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear".split()
 for slug in ACTIVE:
  p=f"agents/{slug}.md"; has(p,"Idle watchdog (SPEC-033):")
  checks+=1; f=root/p
@@ -65,6 +65,58 @@ with tempfile.TemporaryDirectory() as td:
  r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"release","qa-playwright","idle","--verdict"],capture_output=True,text=True,env=env)
  lane=json.loads(st.read_text())["lanes"]["qa-playwright"]
  if r.returncode!=0 or not lane.get("last_verdict_at") or lane.get("last_verdict_issue")!="#246" or not (pathlib.Path(td)/"heartbeat.lock").exists(): fails.append(f"flock/verdict-tracking rc={r.returncode} {lane} {r.stdout} {r.stderr}")
+
+# #267 focus mode Priority 1 only + #266 Gemini retired/removed (not dormant)
+def run_wd(state,args=("check","--now","2000")):
+ with tempfile.TemporaryDirectory() as td:
+  st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps(state))
+  env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+  r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),*args],capture_output=True,text=True,env=env)
+  saved=json.loads(st.read_text()) if st.exists() else {}
+  return r,(json.loads(r.stdout) if r.stdout.strip().startswith("{") else {}),saved
+for name,state,wake,idle,paused in [
+ ("focus-bool-p1-only",{"focus_mode":True,"lanes":{"coordinator":{"last_activity":1000,"status":"idle","priority":1},"backend":{"last_activity":1000,"status":"idle"}}},["coordinator"],["coordinator"],["backend"]),
+ ("focus-allow-pause-priority",{"focus_mode":{"enabled":True,"priority":1,"allowed_lanes":["cicd-devsecops"],"paused_lanes":["qa-playwright"]},"lanes":{"cicd-devsecops":{"last_activity":1000,"status":"idle"},"theme-build":{"last_activity":1000,"status":"idle","priority":"P1"},"backend":{"last_activity":1000,"status":"idle","priority":2},"qa-playwright":{"last_activity":1000,"status":"idle","priority":1}}},["theme-build","cicd-devsecops"],["cicd-devsecops","theme-build"],["backend","qa-playwright"]),
+ ("lane-focus-paused-status",{"lanes":{"backend":{"last_activity":1000,"status":"focus-paused"},"coordinator":{"last_activity":1000,"status":"idle"}}},["coordinator"],["coordinator"],["backend"]),
+ ("focus-paused-leases-no-cap",{"focus_mode":{"enabled":True,"priority":1,"allowed_lanes":["qa-playwright"]},"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"working","lease_until":9999,"dropped_lease":True},"theme-build":{"last_activity":1000,"status":"working","lease_until":9999},"supplier-api":{"last_activity":1000,"status":"working","lease_until":9999}}},["qa-playwright"],["qa-playwright"],["backend","supplier-api","theme-build"]),
+]:
+ checks+=1; r,out,_=run_wd(state)
+ got=[w["lane"] for w in out.get("wake",[])]
+ if got!=wake or out.get("idle")!=idle or out.get("focus_paused")!=paused or out.get("idle_count")!=len(idle):
+  fails.append(f"watchdog {name}: wake={got} idle={out.get('idle')} paused={out.get('focus_paused')}")
+ if name=="focus-paused-leases-no-cap" and (out.get("active_leases")!=0 or out.get("wip_build")!=0 or out.get("dropped_leases")!=[]):
+  fails.append(f"watchdog {name} caps: {out}")
+# retired lane: ignored, reported retired (never dormant), pruned, heartbeat rejected
+checks+=1; r,out,saved=run_wd({"lanes":{"gemini":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}})
+if [w["lane"] for w in out.get("wake",[])]!=["backend"] or out.get("idle")!=["backend"] or out.get("retired")!=["gemini"] or "dormant" in out or "gemini" in saved.get("lanes",{}):
+ fails.append(f"watchdog retired-lane: {out} saved={saved}")
+checks+=1; r,out,_=run_wd({"lanes":{}},("heartbeat","gemini"))
+if r.returncode!=2: fails.append(f"watchdog retired heartbeat accepted: {r.returncode} {out}")
+# focus CLI + lease guard: paused lease rejected, Priority 1 lease allowed, --off restores
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps({"lanes":{"backend":{"last_activity":1000,"status":"idle"}}}))
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(st)); wd=str(root/"scripts/idle_watchdog.py")
+ def cli(*args): return subprocess.run([sys.executable,wd,*args],capture_output=True,text=True,env=env)
+ seq=[cli("focus","--priority","1","--allow","coordinator").returncode,
+      cli("lease","backend","#999").returncode,
+      cli("lease","backend","#267","--priority","1").returncode]
+ out=json.loads(cli("check","--now","9999999999").stdout)
+ if seq!=[0,2,0] or "backend" in out.get("focus_paused",[]): fails.append(f"watchdog focus-cli seq={seq} out={out}")
+ cli("focus","--off"); out=json.loads(cli("check","--now","9999999999").stdout)
+ if out.get("focus_mode",{}).get("enabled") or out.get("focus_paused"): fails.append(f"watchdog focus-off {out}")
+# source: no DORMANT state, Gemini retired/removed and absent from KNOWN
+checks+=1; src=(root/"scripts/idle_watchdog.py").read_text()
+if "DORMANT" in src or "retired/removed" not in src: fails.append("watchdog source DORMANT/retired wording")
+import ast
+vals={}
+for node in ast.parse(src).body:
+ if isinstance(node,ast.Assign) and len(node.targets)==1 and isinstance(node.targets[0],ast.Name) and node.targets[0].id in ("KNOWN","RETIRED"):
+  vals[node.targets[0].id]=set(node.value.args[0].func.value.value.split()) if node.targets[0].id=="KNOWN" else ast.literal_eval(node.value)
+if "gemini" in vals.get("KNOWN",set()) or vals.get("RETIRED")!={"gemini"}: fails.append(f"watchdog KNOWN/RETIRED {vals}")
+for p in ("specs/033-idle-agent-watchdog.md","docs/IDLE-AGENT-WATCHDOG.md"):
+ for s in ("focus mode","Priority 1","focus-paused","retired/removed","#267","#266"):
+  has(p,s)
 # CONWIP: decision cards excluded from active WIP (SPEC-043/055)
 checks+=1
 sys.path.insert(0,str(root/"scripts"))
@@ -79,5 +131,5 @@ except Exception as e: fails.append(f"conwip_check {e}")
 skill=pathlib.Path.home()/"workspace/custom-skills/chilly-cicd/SKILL.md"
 checks+=1
 if not skill.exists() or "SPEC-033" not in skill.read_text(): fails.append("skill missing SPEC-033")
-print("FAIL",fails) if fails else print(f"idle_watchdog ok ({checks} checks, 22 charters)")
+print("FAIL",fails) if fails else print(f"idle_watchdog ok ({checks} checks, 21 charters)")
 sys.exit(1 if fails else 0)
