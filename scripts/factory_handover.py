@@ -4,7 +4,7 @@
 SPEC-055/057: finisher -> status:in-review + next-owner labels + HANDOFF;
 receiver ACK <=15m (ceiling 30m), heartbeat lease, verdict <=60m; breach
 alerts at 15/30/60m; retry max 3 then coordinator escalation; dropped-lease
-detection; derived WIP/CONWIP caps; Gemini dormant (SPEC-056) never woken.
+detection; derived WIP/CONWIP caps; Gemini retired/removed (2026-12-18) never woken/assigned.
 No secret values are read, printed, or posted. Live parked, dry-run ON.
 """
 import json, os, re, sys, urllib.request, urllib.error
@@ -24,8 +24,8 @@ def owners_from_labels(labels):
 
 def _first_line(body):
     for line in (body or "").splitlines():
-        s = line.strip()
-        if s and not s.startswith("<!--"):
+        s = re.sub(r"<!--.*?-->", "", line).strip().strip("#* ").strip()
+        if s:
             return s
     return ""
 
@@ -39,9 +39,12 @@ def classify_comment(body):
     return "other"
 
 def _named_agent(body, allowed):
+    # Exact position only (#255): "ACK <agent>" / "VERDICT PASS|FAIL <agent>".
+    # A name mentioned later in the line never counts (spoof/quote guard).
     first = _first_line(body)
-    return next((a for a in allowed
-                 if re.search(r"\b"+re.escape(a)+r"\b", first)), None)
+    m = re.match(r"ACK\s+([a-z0-9-]+)\b", first) or \
+        re.match(r"VERDICT\s+(?:PASS|FAIL)\s+([a-z0-9-]+)\b", first)
+    return m.group(1) if m and m.group(1) in allowed else None
 
 def evaluate(issue, comments, now):
     """Return state + required actions for one issue. Pure/deterministic."""
@@ -50,7 +53,7 @@ def evaluate(issue, comments, now):
     handoffs = [c for c in comments if classify_comment(c.get("body", "")) == "handoff"]
     acks = [c for c in comments if classify_comment(c.get("body", "")) == "ack"]
     verdicts = [c for c in comments if classify_comment(c.get("body", "")) == "verdict"]
-    retries = sum(1 for c in comments if "RETRY" in (c.get("body") or ""))
+    retries = sum(1 for c in comments if re.match(r"RETRY\b", _first_line(c.get("body", ""))))
     state = {"issue": issue.get("number"), "owners": owners,
              "nextOwner": owners, "ack": None, "verdict": None,
              "deadline": None, "breaches": [], "actions": []}
@@ -62,15 +65,29 @@ def evaluate(issue, comments, now):
             state["breaches"].append("missing-handoff")
             state["actions"].append("alert:coordinator:missing-handoff")
         return state
-    handoff_at = parse_ts(handoffs[-1]["created_at"])
-    state["handoff_id"] = handoffs[-1].get("id") or handoffs[-1]["created_at"]
+    # Cycle = earliest HANDOFF; a re-HANDOFF/quote before a validator
+    # verdict never resets ACK/verdict clocks (#255 case 3). A new cycle
+    # starts only after a validator verdict on the previous cycle.
+    required = list(VALIDATORS) + (["ui-ux-design"] if "ui-ux-design" in owners else [])
+    def _verdicts_since(ts):
+        out = {}
+        for c in verdicts:
+            a = _named_agent(c.get("body", ""), required)
+            if a and parse_ts(c["created_at"]) >= ts:
+                out[a] = c  # latest per validator wins
+        return out
+    cycle = sorted(handoffs, key=lambda c: c["created_at"])[0]
+    for h in sorted(handoffs, key=lambda c: c["created_at"])[1:]:
+        if _verdicts_since(parse_ts(cycle["created_at"])):
+            cycle = h
+    handoff_at = parse_ts(cycle["created_at"])
+    state["handoff_id"] = cycle.get("id") or cycle["created_at"]
     state["deadline"] = {"ack": ACK_DUE_MIN, "verdict": VERDICT_DUE_MIN}
     age_min = (now - handoff_at).total_seconds() / 60
-    allowed = owners or VALIDATORS
+    # ACK: named next-owner OR validator (finisher may omit validator
+    # labels, QA #250); non-owner/non-validator/gemini never counts.
     ack_after = [c for c in acks if parse_ts(c["created_at"]) >= handoff_at
-                 and _named_agent(c.get("body",""), allowed)]
-    verdict_after = [c for c in verdicts if parse_ts(c["created_at"]) >= handoff_at
-                     and _named_agent(c.get("body",""), allowed+VALIDATORS)]
+                 and _named_agent(c.get("body", ""), owners + VALIDATORS)]
     if ack_after:
         state["ack"] = ack_after[0]["created_at"]
     elif age_min > ACK_CEILING_MIN:
@@ -79,14 +96,24 @@ def evaluate(issue, comments, now):
     elif age_min > ACK_DUE_MIN:
         state["breaches"].append("ack-due-15m")
         state["actions"].append("alert:owners:ack-due")
-    if verdict_after:
-        state["verdict"] = verdict_after[-1]["created_at"]
-        body = verdict_after[-1].get("body", "")
-        state["actions"].append("close-or-merge" if re.match(r"VERDICT\s+PASS\b", _first_line(body))
-                                 else "reopen-to-builder")
-    elif age_min > VERDICT_DUE_MIN:
-        state["breaches"].append("verdict-60m")
-        state["actions"].append("alert:coordinator:verdict-overdue")
+    # Verdict: validators only; close-or-merge only when EVERY required
+    # validator PASSes (one PASS word/agent is never false Done, #255).
+    got = _verdicts_since(handoff_at)
+    fails = [a for a, c in got.items()
+             if re.match(r"VERDICT\s+FAIL\b", _first_line(c.get("body", "")))]
+    if fails:
+        state["verdict"] = max(c["created_at"] for c in got.values())
+        state["actions"].append("reopen-to-builder")
+    elif len(got) == len(required):
+        state["verdict"] = max(c["created_at"] for c in got.values())
+        state["actions"].append("close-or-merge")
+    else:
+        if got:
+            state["actions"].append(
+                "awaiting-validators:" + ",".join(a for a in required if a not in got))
+        if age_min > VERDICT_DUE_MIN:
+            state["breaches"].append("verdict-60m")
+            state["actions"].append("alert:coordinator:verdict-overdue")
     if retries >= MAX_RETRIES:
         state["actions"].append("escalate:coordinator+architect:retry-limit")
     return state
@@ -114,27 +141,31 @@ def api(method, path, payload=None):
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.loads(r.read() or b"{}")
-    except urllib.error.HTTPError as e:
-        print(f"api {method} {path} -> {e.code}")
-        return {}
+    except (urllib.error.HTTPError, urllib.error.URLError) as e:
+        print(f"api {method} {path} -> {getattr(e, 'code', 'error')}")
+        return None  # unknown != empty: callers fail closed (#255 case 4)
 
 def api_all(path):
     out, page = [], 1
     sep = "&" if "?" in path else "?"
     while True:
         batch = api("GET", f"{path}{sep}per_page=100&page={page}")
-        if not isinstance(batch, list) or not batch: return out
+        if not isinstance(batch, list): return None
+        if not batch: return out
         out += batch
         if len(batch) < 100: return out
         page += 1
 
 def comment_once(repo, number, key, body):
     existing = api_all(f"/repos/{repo}/issues/{number}/comments")
-    if isinstance(existing, list) and any(key in (c.get("body") or "") for c in existing):
+    if existing is None:
+        print(f"dedupe unknown, not posting {key} (fail closed)")
+        return None
+    if any(f"<!-- {key} -->" in (c.get("body") or "") for c in existing):
         print(f"dedupe skip {key}")
         return None
     out = api("POST", f"/repos/{repo}/issues/{number}/comments",
-              {"body": f"<!-- {key} -->\n{body}"})
+              {"body": f"<!-- {key} -->\n{body}"}) or {}
     print(f"comment {out.get('id')} on #{number} key={key}")
     return out.get("id")
 
@@ -157,7 +188,7 @@ def handle_event(event_name, event, repo):
                 f"HANDOFF (GitHub trigger `{kind}`): next owners "
                 f"{', '.join(VALIDATORS)} in parallel. ACK due +15m, "
                 f"verdict due +60m with evidence. Muse pull dispatcher "
-                f"(5m) + idle hook (60s) spawn owners; Gemini dormant.")
+                f"(5m) + idle hook (60s) spawn owners; Gemini retired, not assigned.")
         return
     if event_name == "workflow_run":
         run = event["workflow_run"]
@@ -175,7 +206,7 @@ def handle_event(event_name, event, repo):
             else:
                 title = f"[factory-alert] {name} failed on {run['head_branch']}"
                 open_alerts = api_all(f"/repos/{repo}/issues?state=open&labels=factory-alert")
-                match = [i for i in open_alerts if isinstance(open_alerts, list)
+                match = [i for i in (open_alerts or []) if isinstance(open_alerts, list)
                          and i.get("title") == title] if isinstance(open_alerts, list) else []
                 if match:
                     comment_once(repo, match[0]["number"],
@@ -183,7 +214,7 @@ def handle_event(event_name, event, repo):
                 else:
                     out = api("POST", f"/repos/{repo}/issues",
                               {"title": title, "body": body,
-                               "labels": ["agent:cicd-devsecops", "priority:high", "status:todo"]})
+                               "labels": ["agent:cicd-devsecops", "priority:high", "status:todo"]}) or {}
                     print(f"alert issue {out.get('number')}")
                     if out.get("number"):
                         add_labels(repo, out["number"], ["factory-alert"])
@@ -213,7 +244,7 @@ def handle_event(event_name, event, repo):
             if "pull_request" in issue:
                 continue
             comments = api_all(f"/repos/{repo}/issues/{issue['number']}/comments")
-            st = evaluate(issue, comments if isinstance(comments, list) else [], now)
+            st = evaluate(issue, comments, now) if isinstance(comments, list) else {"breaches": [], "owners": []}
             for breach in st["breaches"]:
                 comment_once(repo, issue["number"],
                              alert_key(f"breach-{breach}", f"{issue['number']}:{st.get('handoff_id','none')}"),
