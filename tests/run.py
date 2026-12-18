@@ -32,6 +32,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_us007_install_wizard.py'],c
 if r.returncode: fails.append('us007_install_wizard: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/backend/test_login_code_ajax_json.py'],capture_output=True,text=True)
 if r.returncode: fails.append('login_code_ajax_json: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/backend/test_login_code_security.py'],capture_output=True,text=True)
+if r.returncode: fails.append('login_code_security: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_quality_security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('quality_security_gate: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_assembly_lane_proactive.py'],capture_output=True,text=True)
