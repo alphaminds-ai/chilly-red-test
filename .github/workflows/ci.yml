@@ -88,10 +88,12 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Run QA gate
+        timeout-minutes: 15
         if: vars.QA_BASE_URL != ''
         env:
           QA_BASE_URL: ${{ vars.QA_BASE_URL }}
           QA_SCHEME: ${{ matrix.scheme }}
+          QA_DEADLINE_MS: '720000'
         run: node scripts/qa_gate.mjs
       - name: Upload QA artifacts
         if: always()
