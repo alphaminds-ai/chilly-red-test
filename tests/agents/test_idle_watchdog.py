@@ -31,7 +31,8 @@ for name,state,expect in [
  ("blocked-external",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"blocked-external"}}},[]),
  ("wip-cap",{"wip_build":0,"lanes":{"backend":{"last_activity":1000,"status":"working","lease_until":9999},"supplier-api":{"last_activity":1000,"status":"working","lease_until":9999},"ui-ux-design":{"last_activity":1000,"status":"working","lease_until":9999},"theme-build":{"last_activity":1000,"status":"idle"},"qa-playwright":{"last_activity":1000,"status":"idle"}}},["qa-playwright"]),
  ("stale-static-wip-ignored",{"wip_build":3,"lanes":{"backend":{"last_activity":1000,"status":"idle"},"theme-build":{"last_activity":1000,"status":"idle"}}},["theme-build","backend"]),
- ("wake-cap",{"wip_build":0,"lanes":{k:{"last_activity":1000,"status":"idle"} for k in ("qa-playwright","defect-hunter","pentest-security","coordinator")}},["defect-hunter","qa-playwright","pentest-security"]),
+ ("wake-cap",{"wip_build":0,"lanes":{k:{"last_activity":1000,"status":"idle"} for k in ("qa-playwright","defect-hunter","pentest-security","coordinator")}},["defect-hunter","qa-playwright","pentest-security","coordinator"]),
+ ("validation-leases-dont-shrink-other",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"pentest-security":{"last_activity":1000,"status":"working","lease_until":9999},"defect-hunter":{"last_activity":1000,"status":"working","lease_until":9999},"coordinator":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend","coordinator"]),
 ]:
  checks+=1
  with tempfile.TemporaryDirectory() as td:
