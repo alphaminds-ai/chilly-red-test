@@ -38,7 +38,8 @@ def check(now):
  # SPEC-055: validation cap (3 parallel slices) is separate from Build WIP/lease
  # cap; a full build lease pool must never starve In Review validators.
  val=[w for w in wake if w["lane"] in VALIDATION][:3]
- other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-len(val))]  # total spawn cap 3, validators first
+ nonval_leases=sum(1 for slug,v in lanes.items() if slug not in VALIDATION and v.get("lease_until",0)>now)
+ other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
  return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip}
 def main():
