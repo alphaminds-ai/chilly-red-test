@@ -28,11 +28,11 @@ def save(d):
  tmp=p.with_suffix(f".tmp{os.getpid()}"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
 def check(now):
  d=load(); lanes=d.get("lanes",{}); idle=[]; wake=[]
- active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
+ active_leases=sum(1 for slug,v in lanes.items() if slug in KNOWN and slug not in DORMANT and v.get("lease_until",0)>now)
  wip=derived_wip(lanes,now)
- dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease")]
+ dropped=[slug for slug,v in lanes.items() if slug in KNOWN and slug not in DORMANT and v.get("dropped_lease")]
  for slug,v in lanes.items():
-  if slug in DORMANT: continue
+  if slug in DORMANT or slug not in KNOWN: continue
   age=now-v.get("last_activity",0)
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
@@ -45,7 +45,7 @@ def check(now):
  # cap; a full build lease pool must never starve In Review validators.
  val_leases=sum(1 for slug,v in lanes.items() if slug in VALIDATION and v.get("lease_until",0)>now)
  val=[w for w in wake if w["lane"] in VALIDATION][:max(0,3-val_leases)]
- nonval_leases=sum(1 for slug,v in lanes.items() if slug not in VALIDATION and v.get("lease_until",0)>now)
+ nonval_leases=sum(1 for slug,v in lanes.items() if slug in KNOWN and slug not in VALIDATION and slug not in DORMANT and v.get("lease_until",0)>now)
  other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
  return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,"dormant":sorted(DORMANT & set(lanes))}
@@ -66,6 +66,7 @@ def main():
    save(d)
   print(json.dumps(out)); return 0
  if a.slug not in KNOWN: print(json.dumps({"error":f"unknown lane {a.slug}"})); return 2
+ if a.slug in DORMANT and a.cmd in ("lease","heartbeat"): print(json.dumps({"error":f"dormant lane {a.slug} (SPEC-056): never assign/wake"})); return 2
  d=load(); lane=d.setdefault("lanes",{}).setdefault(a.slug,{})
  if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(d["lanes"],now)>=3:
   print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(d["lanes"],now)})); return 2
