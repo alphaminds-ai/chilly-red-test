@@ -23,12 +23,21 @@ const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
 const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
 if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
 const widths=[320,360,390,412,768,1024,1440]; const fails=[];
+// #266: gate must fail fast with evidence, never hang silently to the
+// 20m job timeout (CI 50316780050: zero output for 19m39s, cancelled).
+// Overall deadline + per-cell progress log + bounded Playwright timeouts.
+const DEADLINE_MS=Number(process.env.QA_DEADLINE_MS||12*60*1000);
+const startedAt=Date.now(); let cellNo=0;
+const elapsed=()=>Math.round((Date.now()-startedAt)/1000);
+function checkDeadline(where){ if(Date.now()-startedAt>DEADLINE_MS){ console.error(`QA GATE TIMEOUT after ${elapsed()}s at ${where} (deadline ${DEADLINE_MS}ms); partial fails=${fails.length}`); if(fails.length)console.error(fails.join('\n')); process.exit(1);} }
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch();
 for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
+  checkDeadline(`${scheme} ${w} ${p}`); cellNo++;
+  console.log(`QA cell ${cellNo} ${scheme} ${w} ${p} t=${elapsed()}s`);
   const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
-  const page=await ctx.newPage(); const bad=[];
+  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -41,7 +50,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     if(/ERR_ABORTED/.test(err)&&((r.isNavigationRequest()&&r.frame()===page.mainFrame())||['xhr','fetch'].includes(r.resourceType())))return;
     bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
-  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
+  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
@@ -84,7 +93,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
           // cart/checkout actually lands, then settle before later guards.
           let url=page.url();
           for(let i=0;i<30&&!/\/(cart|checkout)\//.test(url);i++){await page.waitForTimeout(500);url=page.url();}
-          await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});
+          await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});
           await page.waitForTimeout(1000); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
@@ -141,7 +150,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       // Sweep the intended page, not wherever a journey (plan-card -> checkout) landed.
-      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       const sweep=await page.evaluate(()=>{
         const out=[];
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
@@ -196,7 +205,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.value}).catch(()=>{});
         await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
       }
-      if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       // Toggles/pickers: click must change aria-expanded/class/storage/text
       const toggles=await page.evaluate(async()=>{
         const out=[]; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -213,14 +222,15 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       toggles.forEach(s=>bad.push(s));
     }
   }catch(e){bad.push('goto:'+e.message)}
-  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
-  await ctx.close();
+  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,timeout:10000}).catch(()=>{})}
+  await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
+checkDeadline('search-journey');
 for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]){
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
   const page=await ctx.newPage();
-  try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
+  try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
     if(!expect.test(page.url()))fails.push(`search-journey:${q} wrong-url:${page.url()}`);
@@ -230,6 +240,7 @@ for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emir
   }catch(e){fails.push('search-journey:'+q+':'+e.message)}
   await ctx.close();
 }
-await pwBrowser.close();
+await Promise.race([pwBrowser.close(),new Promise(r=>setTimeout(r,10000))]);
+console.log(`QA gate finished in ${elapsed()}s, cells=${cellNo}, fails=${fails.length}`);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
 console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');
