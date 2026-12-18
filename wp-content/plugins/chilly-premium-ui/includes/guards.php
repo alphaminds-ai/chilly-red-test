@@ -241,7 +241,9 @@ function cpui_guard_head_css() {
 	// Show a visible Updating label instead; never a stale price.
 	$css .= 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element{width:auto!important;min-width:92px;height:auto!important;min-height:1.2em!important;overflow:visible!important;background:transparent!important;animation:none!important;text-align:right;line-height:1.2}'
 		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";position:static!important;transform:none!important;animation:none!important;background:none!important;width:auto!important;height:auto!important;white-space:nowrap;color:var(--muted,#6b7280);font-weight:600}';
-	$css .= '.cpui-cart-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;cursor:pointer}';
+	// ALP-102: cart fallback reuses universal controls; keep them neutral
+	// (legacy header-button CSS paints bare buttons red outside the actions cluster).
+	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
 
@@ -592,7 +594,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'document.documentElement.setAttribute("data-chilly-theme",v);'
 		. 'try{localStorage.setItem("chilly-theme",v);localStorage.setItem("chilly_theme_manual",v);}catch(e){}'
 		. 'sync();});}'
-		. 'var ln=document.getElementById("chilly-bottom-nav");if(ln){ln.remove();}new MutationObserver(function(){var x=document.getElementById("chilly-bottom-nav");if(x){x.remove();}}).observe(document.body,{childList:true});var b=document.querySelector("[data-chilly-menu-toggle]"),dr=document.getElementById("chilly-more-drawer");'
+		. 'var b=document.querySelector("[data-chilly-menu-toggle]"),dr=document.getElementById("chilly-more-drawer");'
 		. 'if(b&&dr){b.addEventListener("click",function(){'
 		. 'var open=dr.hidden;dr.hidden=!open;b.setAttribute("aria-expanded",open?"true":"false");});}'
 		. '})();</script>';
@@ -624,7 +626,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '#chilly-more-drawer{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px 16px;box-shadow:0 12px 32px rgba(0,0,0,.18)}'
 		. '#chilly-more-drawer ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}'
 		. '#chilly-more-drawer a{color:inherit;font-weight:600;text-decoration:none}'
-		. '@media(max-width:860px){.chilly-nav{display:none}.chilly-login-btn{display:none}.chilly-header__inner{gap:6px;padding:8px 10px}.chilly-logo__img{max-width:104px;height:auto}.chilly-header__actions{gap:5px}.chilly-header__actions select{max-width:62px;padding:6px 4px;font-size:12px}.chilly-icon-btn{width:34px;height:34px;flex:0 0 auto}.chilly-basket-btn{padding:4px}'
+		. '@media(max-width:860px){.chilly-nav{display:none}.chilly-login-btn{display:none}'
 		. '.chilly-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;background:#fff;border-top:1px solid #e5e7eb}'
 		. '.chilly-bottom-nav__item{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 4px;color:inherit;text-decoration:none;font-weight:600;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit}}'
 		. 'html[data-theme="dark"] body{background:#0b1220!important;color:#e5e7eb}'
