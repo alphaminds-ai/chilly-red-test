@@ -254,7 +254,7 @@
     try { var stored = window.localStorage.getItem('chilly_currency'); if (/^[A-Z]{3}$/.test(stored || '')) cur = stored; } catch (e) {}
     var lang = (document.documentElement.lang || 'en').split('-')[0].toUpperCase();
     btn('chilly-pill chilly-currency-pill', 'Change currency',
-      { 'data-chilly-currency': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+      { 'data-chilly-currency': '', 'aria-haspopup': 'menu', 'aria-expanded': document.querySelector('.chilly-picker-menu[aria-label="Choose currency"]') ? 'true' : 'false' },
       function (b) { b.appendChild(span('chilly-currency-code', cur)); });
     btn('chilly-icon-btn chilly-theme-toggle', dark ? 'Switch to light mode' : 'Switch to dark mode',
       { 'data-theme-toggle': '', 'aria-pressed': dark ? 'true' : 'false' },
@@ -263,7 +263,7 @@
         b.appendChild(svgIcon('chilly-icon-sun', ['M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4']));
       });
     btn('chilly-pill chilly-lang-pill', 'Change language (English, US)',
-      { 'data-chilly-language': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
+      { 'data-chilly-language': '', 'aria-haspopup': 'menu', 'aria-expanded': document.querySelector('.chilly-picker-menu[aria-label="Choose language"]') ? 'true' : 'false' },
       function (b) { b.appendChild(span('', lang)); });
     show();
   }
@@ -271,12 +271,21 @@
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
-  var timer = null;
+  /* ALP-102 round 2: legacy removes fallback children (and can replace
+     the header node, detaching a header-scoped observer); the 150ms
+     debounce + 1s interval left the header empty in smoke samples.
+     Observe body and rebuild synchronously in the mutation microtask
+     (cpui-cart-cluster sync-rebuild), reentrancy-guarded; a complete
+     fallback rebuild is a no-op, so this cannot loop. */
+  var rebuilding = false;
   var obs = new MutationObserver(function () {
-    clearTimeout(timer);
-    timer = setTimeout(rebuild, 150);
+    if (rebuilding) return;
+    rebuilding = true;
+    try { rebuild(); } finally { rebuilding = false; }
   });
-  var header = document.querySelector('header');
-  if (header) obs.observe(header, { childList: true, subtree: true });
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  else document.addEventListener('DOMContentLoaded', function () {
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  });
   setInterval(rebuild, 1000);
 })();

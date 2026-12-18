@@ -49,8 +49,7 @@ if ".wc-block-store-notices" not in css and ".chilly-added-live" not in css:
     fails.append("main.css missing store-notices / live-region styling")
 if ".chilly-added-live" in css and "var(--surface)" not in css.split(".chilly-added-live")[-1][:400]:
     fails.append("live-region CSS must use theme vars (dark-safe)")
-# Dark screenshot 08:2x: Woo is-success light-green bg beat theme bg while
-# text took dark --ink (white on light, unreadable). Specificity must win.
+
 if ".wc-block-store-notices .wc-block-components-notice-banner.is-success" not in css:
     fails.append("notice banner needs store-notices-scoped specificity (dark contrast)")
 
