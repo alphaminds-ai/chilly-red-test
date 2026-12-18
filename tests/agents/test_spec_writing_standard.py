@@ -84,6 +84,18 @@ with tempfile.TemporaryDirectory() as td:
     if r.returncode == 0:
         fails.append("spec_gate accepted missing file")
 
+
+# cycle1 probes (#256)
+with tempfile.TemporaryDirectory() as td:
+    td = pathlib.Path(td)
+    for name, repl in [("neg-after-role","Owner: gemini, not backend. Validators: gemini, not qa."),
+                       ("is-owner-not-qa","Gemini is owner, not qa."),
+                       ("multiline","Validators:\n  gemini.")]:
+        f = td/(name+".md"); f.write_text(template.replace("Owner: <one agent lane>.", repl))
+        if gate(str(f)).returncode == 0: fails.append(f"spec_gate accepted {name}")
+    f = td/"ac-no-id.md"; f.write_text(template.replace("(Test: T-XXX-2)",""))
+    if gate(str(f)).returncode == 0: fails.append("spec_gate accepted AC without test ID")
+
 print("FAIL", fails) if fails else print(
     "spec writing standard pass (T-058-1/2/3)")
 sys.exit(1 if fails else 0)
