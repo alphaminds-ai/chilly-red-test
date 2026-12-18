@@ -51,3 +51,6 @@ Plan cards show honest terms before checkout via `cpui_plan_terms_notice()` (chi
 
 ## ALP-86 SEO uniform header (round 2)
 Legacy SEO pages (/esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-esim/) render the same universal header controls and floating bottom-nav as home via the chilly-premium-ui guard shell (legacy currency/language selects hidden as picker sources). Test: `python3 tests/defects/test_alp86_seo_uniform_shell.py` (in tests/run.py). Staging only, live parked, dry-run ON.
+
+## ALP-88 support route + guest admin link
+/support/ and /contact/ always render FAQ + mailto form via chilly-premium-ui includes/support-route.php (unbacked chat claim stripped); guest help lists hide admin-analytics/supplier-ops. Test: `python3 tests/defects/test_alp88_support_guest_admin.py` (in tests/run.py). Staging only, live parked, dry-run ON.

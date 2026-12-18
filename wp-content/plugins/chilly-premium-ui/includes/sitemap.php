@@ -140,3 +140,29 @@ function cpui_sitemap_dedupe_entry( $entry ) {
 	return $entry;
 }
 add_filter( 'wp_sitemaps_posts_entry', 'cpui_sitemap_dedupe_entry' );
+
+/**
+ * ALP-87 alias follow-up: SEO-plugin style sitemap names must not 404.
+ * Redirect them into the canonical core chain. No published posts or
+ * products are in the core sitemap yet, so those aliases land on the
+ * index, which truthfully lists the children that exist.
+ */
+add_action( 'template_redirect', 'cpui_sitemap_alias_redirect', -999 );
+function cpui_sitemap_alias_redirect() {
+	if ( is_admin() ) {
+		return;
+	}
+	$path = isset( $_SERVER['REQUEST_URI'] )
+		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+		: '';
+	$aliases = array(
+		'sitemap_index.xml'   => '/wp-sitemap.xml',
+		'page-sitemap.xml'    => '/wp-sitemap-posts-page-1.xml',
+		'post-sitemap.xml'    => '/wp-sitemap.xml',
+		'product-sitemap.xml' => '/wp-sitemap.xml',
+	);
+	if ( isset( $aliases[ $path ] ) ) {
+		wp_safe_redirect( home_url( $aliases[ $path ] ), 301 );
+		exit;
+	}
+}

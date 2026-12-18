@@ -71,6 +71,8 @@ check(bool(m) and tuple(int(x) for x in m.group(1).split(".")) >= (1, 1, 23),
 check("ALP-87" in readme, "README missing ALP-87 entry")
 check("ALP-87" in changelog, "CHANGELOG missing ALP-87 entry")
 check("test_alp87_sitemap_chain" in run_py, "test not wired in tests/run.py")
+for alias in ("sitemap_index.xml", "page-sitemap.xml", "post-sitemap.xml", "product-sitemap.xml"):
+    check(alias in sitemap_php, f"sitemap alias not handled: {alias}")
 
 
 def live(base="https://test.blackbyte.net"):
