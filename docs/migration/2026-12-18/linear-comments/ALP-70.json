@@ -1,0 +1,74 @@
+{
+  "linear_id": "ALP-70",
+  "github_issue_number": 153,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/153",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-70/spec-033-idle-agent-watchdog-60s-heartbeat-trigger",
+  "title": "[SPEC-033] Idle-agent watchdog 60s heartbeat trigger",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 4,
+  "comments": [
+    {
+      "id": "d2a6a090-bfaf-401e-b933-bb369e7ae0d3",
+      "body": "SPEC-033 watchdog 2026-12-18 13:53 Asia/Dubai — sdlc-management wake (payload idle 21, leases 2, WIP 3/3, pointer ALP-77). Recheck: idle 21, leases 3/3 (ALP-90 to 14:03, ALP-98 to 14:14, ALP-63 to 14:20), WIP 3/3, wake list empty. Spawn/lease withheld at lease cap; no duplicate. Linear queue: no sdlc defect/Urgent, only In Review ALP-105 has no sdlc validator, ALP-56 High Todo already queued by coordinator/scrum-master, ALP-77 High Backlog not ready. ALP-70 High Todo queued next free lease for watchdog guard audit. Read-only audit: wake guards (lease, 600s cooldown, WIP, max 3) hold, but idle count includes leased lanes with stale activity and the lane pointer stayed on Backlog ALP-77. Next slice: failing tests for both, then fix. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1353-sdlc-management-alp70.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:53:58.261Z",
+      "updatedAt": "2026-12-18T09:53:58.172Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ef9b8d65-24e7-46a2-ac69-58f27808b37c",
+      "body": "Watchdog wake 2026-12-18 08:35 Dubai (sdlc-management, idle 17200s on ALP-77, idle_count 22, wip_build 3): spawn withheld on recheck — lease cap 3/3 (pentest-security ALP-41 to 09:01, theme-build ALP-86 to 09:16, qa-playwright ALP-83 to 10:16 Dubai), wake list empty. ALP-77 is High Backlog behind defects (no build until defect queue clears/coordinator pulls), so not ready. ALP-70 queued as sdlc-management next pickup when a lease frees (earliest 09:01 Dubai): audit lease-cap/cooldown/WIP guard + idle-count-includes-leased-stale-lanes behaviour from this wake. Evidence: watchdog-2026-12-18-0835-sdlc-management-alp70.md. Not Done, no state move. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:36:54.068Z",
+      "updatedAt": "2026-12-18T04:36:54.028Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ff87e63d-8a7f-4346-8d1e-564bd3662f90",
+      "body": "SPEC-038 guardrails audit 2026-12-17: 22/22 agents initially missing explicit anti-hallucination/outcome/TDD wording in charters (evidence missing gemini/supplier/data/growth/support/legal). Fixed: guardrail block appended all 22 charters, SPEC-038, test_guardrails_all_agents red->green wired tests/run.py PASS 40 specs. CLI>MCP>browser, TDD/SDD, evidence, heartbeat, Linear/Notion/dashboard, live parked dry-run. Per-agent PASS after fix: coordinator, notion-linear, gemini, product, scrum-master, sdlc-management, architect, ui-ux-design, theme-build, backend, supplier-api, data-engineering, database-admin, wordpress-platform, cicd-devsecops, qa-playwright, defect-hunter, pentest-security, growth-localization, support-chatbot, payments, legal-compliance.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:44:27.550Z",
+      "updatedAt": "2026-12-17T18:44:27.519Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f9065172-7b9b-4db6-a361-8b59e748b94c",
+      "body": "Tracker sync 2026-12-17 22:29 Asia/Dubai (notion-linear): Linear + Notion both verified current.\nDone: ALP-50 plan-card/ae.svg, ALP-57 duplicate destinations, ALP-59 US-004 slice (PR #9 merged e186c12, staging QA PASS). Stories 2/46 High slices Done (US-002 ALP-58 + US-004 ALP-59); epics separate.\nOpen defects In Progress: ALP-67 currency selector High, ALP-68 language selector High, ALP-69 floating bottom menu Medium, ALP-72 My account Login heading no form visible High (email-code panel after footer). ALP-71 footer links 404 Backlog Medium.\nSPEC-033 idle watchdog: hook chilly-idle-watchdog 60s heartbeat, lease/cooldown/WIP3, ALP-70 In Progress. SPEC-034 interactive-control hunt: qa_gate clicks every visible control mobile/desktop light/dark, dummy/no-effect fails; tests PASS 36 specs.\nLive chilly.red parked/deprecated, staging test.blackbyte.net only, dry-run ON, no spend/order.\n\nNotion progress page comment posted same sync: https://app.notion.com/p/439f20eb74b08101b6b3ee5941688fc3",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:29:38.072Z",
+      "updatedAt": "2026-12-17T18:29:37.989Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,599 @@
+{
+  "linear_id": "ALP-85",
+  "github_issue_number": 168,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/168",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-85/defect-hunteralp-74-p1-intermittent-503slow-my",
+  "title": "[defect-hunter][ALP-74 P1] Intermittent 503/slow my-account/cart/checkout/legal, TTFB 12-29s (staging)",
+  "expected_comments_count_from_2026_12_18_export": 23,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 39,
+  "comments": [
+    {
+      "id": "2e6832ea-25ea-4988-9d5e-d330544322bb",
+      "body": "SPEC-033 watchdog 2026-12-18 16:34 Asia/Dubai: defect-hunter leased ALP-85 to ~17:04 (idle 22->21, leases 3/3, WIP 3/3; picked defect-first over ALP-98 High Todo / ALP-90 Medium; ALP-105 In Review has no defect-hunter validator). Staging probe alp85_availability_probe.py --rounds 3: 15 samples PASS exit 0, no 503/5xx, cached p95 TTFB 1.233s/2.0s, WooCommerce p95 1.678s/2.5s, max checkout chain 2.796s. Defect not reproducing in gentle window; stays In Progress, not Done. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-1634-defect-hunter-alp85.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:34:57.724Z",
+      "updatedAt": "2026-12-18T12:34:57.689Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b80532c1-1c1f-4361-933b-5ae9e8c65d6c",
+      "body": "SPEC-033 watchdog 2026-12-18 16:19 Asia/Dubai (cicd-devsecops wake, idle 467s): spawn withheld, lease cap exceeded 4/3 on recheck (qa-playwright ALP-90 to ~16:25, wordpress-platform #219 to ~16:32, pentest-security PR227 and support-chatbot ALP-51 to ~16:44), build WIP 3/3, idle 21 payload/recheck, 20 after queued heartbeat. ALP-85 High Bug In Progress picked defect-first for the cicd supporting gate slice ahead of ALP-28 High In Progress and ALP-106 High Backlog; ALP-105 In Review has no cicd validator. Queued behind defect-hunter for next free lease (~16:25). Next slice: fixed per-hop probe over a longer window plus cart server-wait root cause with wordpress-platform after PR227 verdict, staging only. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1619-cicd-devsecops-alp85.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:19:44.477Z",
+      "updatedAt": "2026-12-18T12:19:44.408Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b0779877-3840-4fed-884b-fa1d2df32757",
+      "body": "SPEC-033 watchdog 2026-12-18 16:15 Dubai: defect-hunter woken (idle 1749s) but spawn/lease withheld — recheck leases 4/3 (qa ALP-90 to ~16:25, wordpress #219 to ~16:32, pentest PR227 + support ALP-51 to ~16:44), build WIP 3/3, idle 21 payload/22 recheck unchanged. ALP-85 High Bug In Progress remains highest-severity defect-hunter item (ahead ALP-98 High Todo, ALP-90 Medium leased to qa); sole In Review ALP-105 has no defect-hunter validator label. Queued next free lease ~16:25 for ALP-85 re-probe + #219/#223 cache repro after PR227 verdict. Evidence: watchdog-2026-12-18-1615-defect-hunter-alp85.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:16:38.160Z",
+      "updatedAt": "2026-12-18T12:16:37.964Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9e9c0f7d-a376-4f91-84be-c7431f652483",
+      "body": "SPEC-033 watchdog 2026-12-18 16:02 Asia/Dubai — cicd-devsecops woken (idle 1370s, payload idle 22, leases 2, WIP 3/3). ALP-85 High Bug picked defect-first over ALP-28/ALP-106. Lease race: a parallel worker leased wordpress-platform (#219) in the same minute, so leases hit 3/3 before this lane landed; the cicd lease was released at once to respect the cap and the lane is queued for the next free lease (defect-hunter ALP-85 frees ~16:10). Local gate slice, no new staging traffic: wired evaluate() over the 15:40 probe (15 requests) PASS, no 503, codes 200/302; cached p95 TTFB 1.305s vs 2.0s budget (n=6), WooCommerce p95 2.177s vs 2.5s (n=9), cart slowest median 1.899s max 2.177s. Intermittent 503/12-29s still not reproduced. Evidence: chilly-factory/watchdog-2026-12-18-1602-cicd-devsecops-alp85.md. Next: longer-window per-hop probe + cart server-wait root cause with wordpress-platform at next free lease; blocker: host/PHP logs unreachable via da2mcp. Live parked, dry-run ON. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:04:43.956Z",
+      "updatedAt": "2026-12-18T12:04:43.902Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c49296e9-c256-4933-9933-319e4f7ab67f",
+      "body": "SPEC-033 watchdog defect-hunter 15:40 Dubai: leased ALP-85 30m to ~16:10, idle 22->21, leases 3/3, WIP build 3/3 (no build pulled). Read-only staging probe, 3 rounds x home/cart/checkout/my-account/privacy-policy (15 requests): no 503; 200 x12, checkout 302 x3 empty-cart redirect. TTFB max home 1.305s, cart 2.177s, checkout 1.789s, my-account 1.928s, privacy 1.165s. Intermittent 503/12-29s not reproduced in this sample; not Done. Evidence: watchdog-2026-12-18-1540-defect-hunter-alp85.md + probe.json. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:41:30.200Z",
+      "updatedAt": "2026-12-18T11:41:30.161Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "42b7edab-2ebf-4d6b-af8f-8b1c4de56809",
+      "body": "SPEC-033 watchdog 2026-12-18 15:32 Asia/Dubai, cicd-devsecops lane: spawn/lease withheld, lease cap 3/3 (defect-hunter ALP-85 to ~15:39, qa-playwright ALP-8 to ~15:54, pentest-security ALP-41 to ~15:59) and build WIP 3/3; idle 22 in payload and on recheck. ALP-85 High Bug In Progress remains the defect-first pick for this lane over ALP-28 and ALP-106; the only In Review issue ALP-105 has no cicd-devsecops validator role, and no open Urgent lane work exists. Local analysis of the 15:07 probe (15 requests, 200/302 only, no 503): time to first byte median 1.388s, maximum 2.094s on cart, 1 of 15 above the 2.0s budget, median server-wait share 80.8 percent on 200 responses. Next free lease (~15:39): longer fixed-probe run on staging and root-cause cached-hit server wait with wordpress-platform, cart first. Blocker: host/PHP error logs unreachable (da2mcp has no log tool). Evidence: workspace/chilly-factory/watchdog-2026-12-18-1532-cicd-devsecops-alp85.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:32:48.665Z",
+      "updatedAt": "2026-12-18T11:32:48.620Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "398fe7c6-1663-42d8-976d-ff6946dd929f",
+      "body": "SPEC-033 watchdog defect-hunter 2026-12-18 15:07 Asia/Dubai: payload idle 22, leases 2, WIP 3/3, wake defect-hunter pointer ALP-98. ALP-98 probed 14:37 (cart/checkout language defect confirmed 0/4); only In Review ALP-105 has no defect-hunter validator; so defect-first non-duplicate pick ALP-85 High Bug In Progress, leased defect-hunter to ~15:39, idle 22->21, leases 3/3, no build pulled, in-worker slice.\n\nRead-only probe staging test.blackbyte.net only, 3 rounds x home/cart/checkout/my-account/privacy-policy (15 requests): no 503; home/cart/my-account/privacy 200 x3, checkout 302 x3 empty-cart redirect. TTFB max home 1.548s, cart 2.094s, checkout 1.553s, my-account 1.624s, privacy 1.321s; total max cart 2.509s. Intermittent 503/12-29s not reproduced in this sample; baseline TTFB still 0.89-2.09s. Not Done — needs longer sampling + build fix when slot frees.\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-1507-defect-hunter-alp85.md + evidence/probe.json. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:10:12.750Z",
+      "updatedAt": "2026-12-18T11:10:12.571Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6e2d0a76-421c-4a02-844c-c46a0e820e5c",
+      "body": "SPEC-033 watchdog 2026-12-18 14:59 Dubai (cicd-devsecops): payload idle 21, leases 2, WIP 3/3, wake cicd-devsecops idle 89s. Recheck leases 3/3 (ALP-98 to ~15:07, ALP-41 to ~15:23, ALP-92 to ~15:26), WIP 3/3 — spawn/lease withheld at cap, ALP-85 queued next free lease. Defect-first pick confirmed: ALP-85 High Bug In Progress over ALP-28 High In Progress / ALP-106 High Backlog; only In Review ALP-105 has no cicd validator. Local slice: probe evaluate() chain/single-response split verified (chain 3.1s/hop 1.6s passes reported separately; 503 hop fails; cached p95 2.4s fails 2.0s). Next: fixed probe on staging at next free lease + cached-hit server-wait root cause with wordpress-platform; blocker host/PHP logs unreachable via da2mcp. Evidence watchdog-2026-12-18-1459-cicd-devsecops-alp85.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:59:18.863Z",
+      "updatedAt": "2026-12-18T10:59:18.794Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2fa64a49-6485-4813-abf6-88ab16270203",
+      "body": "SPEC-033 watchdog cicd-devsecops 2026-12-18 14:40 Dubai: payload idle 22, leases 2, wake cicd (idle 1771s); recheck leases 3/3 (qa ALP-58 to ~14:45, pentest ALP-41 to ~14:51, defect ALP-98 to ~15:07), WIP build 3/3, so spawn/lease withheld at cap, ALP-85 queued next free lease. Lane queue: ALP-85 High Bug In Progress picked over ALP-28 High In Progress / ALP-106 High Backlog; only In Review ALP-105 has no cicd validator. Probe staging 2 rounds/10 samples RED exit 1 but improved vs 14:06: zero status-0/5xx, checkout 200 both rounds (3.254/3.446s), Woo p95 3.446s > 2.5s budget, cached p95 1.843s within 2.0s. Header timing: /checkout/ empty-cart is 302 to /cart/ (TTFB 1.572s) and probe follows redirect, so checkout sample is redirect+cart chain (~1.57+1.60s), not single render — probe needs chain vs single-response split. Woo paths LiteSpeed no-cache, cached paths hit yet TTFB ~1.1s, TLS ~0.15s, server wait dominates. Evidence: watchdog-2026-12-18-1440-cicd-devsecops-alp85.md + evidence/probe.json + headers-timing.txt. Not Done; next free lease: fix probe method, then root-cause server wait with wordpress-platform. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:43:11.973Z",
+      "updatedAt": "2026-12-18T10:43:11.892Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "11048705-4d1d-4edf-b979-2dcd1e181515",
+      "body": "SPEC-033 watchdog 13:51 Dubai: cicd-devsecops wake (idle 1768s), spawn/lease withheld — lease cap 3/3 (defect-hunter ALP-90, qa-playwright ALP-98, pentest-security ALP-63) + build WIP 3/3, idle 22 payload / 21 recheck. ALP-85 High Bug In Progress queued for next free lease. Read-only staging probe RED: /checkout/ status 0 IncompleteRead round 1, 200/3.611s round 2; Woo p95 TTFB 3.611s > 2.5s budget; cached p95 1.114s in budget. Evidence watchdog-2026-12-18-1351-cicd-devsecops-alp85.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:52:27.368Z",
+      "updatedAt": "2026-12-18T09:52:27.274Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "856c5582-60fd-47dc-9bb5-240bc189c716",
+      "body": "SPEC-033 watchdog 2026-12-18 13:18 Dubai — cicd-devsecops leased ALP-85 to ~13:48 after defect-hunter lease expired (idle 22->21, leases 3/3, build WIP 3/3; no duplicate). Probe staging test.blackbyte.net 2 rounds/10 samples: RED exit 1 — /checkout/ connection dropped both rounds (status 0 RemoteDisconnected/IncompleteRead); other paths 200, cached p95 TTFB 1.200s (budget 2.0s), Woo p95 1.679s (budget 2.5s). Evidence workspace/chilly-factory/watchdog-2026-12-18-1318-cicd-devsecops-alp85.md + probe.json. Not Done: root-cause checkout drop with wordpress-platform, probe GREEN required. Live parked, dry-run ON, no order/spend.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:19:08.940Z",
+      "updatedAt": "2026-12-18T09:19:08.849Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ecfca6ee-64db-4232-b776-c020121c2466",
+      "body": "Watchdog 2026-12-18 12:52 Dubai (cicd-devsecops wake, idle 1816s, payload idle 22 / leases 2 / WIP 3/3): recheck leases 4/3 cap (payments ALP-62 ~13:00, qa ALP-8 ~13:10, data-eng ALP-58 + defect-hunter ALP-85 ~13:18), idle 21, wake []. Spawn withheld: ALP-85 already leased to defect-hunter, duplicate + lease-cap breach. Lane queue: no cicd In Review validator (only ALP-105), ALP-106 High Backlog, ALP-28 High In Progress, ALP-7 Done, no ready Todo. Queued next free lease for non-duplicate ALP-85 root-cause/probe slice. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1252-cicd-devsecops-alp85.md. Not Done, staging only, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:52:47.185Z",
+      "updatedAt": "2026-12-18T08:52:47.118Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b8516e14-eedf-49f9-887d-5eff9118f948",
+      "body": "Watchdog 2026-12-18 12:47 Dubai, defect-hunter leased ALP-85 (30m, to about 13:18 Dubai; idle 22 payload / 21 recheck / 20 after, leases 2 at lease time, WIP build 3/3). Staging probe scripts/alp85_availability_probe.py --rounds 2: RED. /checkout/ dropped once (status 0, RemoteDisconnected), cached p95 TTFB 4.357s > 2.0s budget, WooCommerce p95 2.864s > 2.5s budget, no 5xx otherwise. ALP-85 not fixed, not Done; root-cause slice stays cicd-devsecops + wordpress-platform. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1247-defect-hunter-alp85.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:49:12.206Z",
+      "updatedAt": "2026-12-18T08:49:12.170Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "82625642-1827-4ea7-849e-cb36e0a0a8bf",
+      "body": "Watchdog 12:35 Dubai (SPEC-033): defect-hunter wake (idle 2696s, payload idle 21, leases 2, WIP 3/3). Recheck 12:35-12:37: idle 22, wake [], leases 3/3 (cicd-devsecops ALP-85 to ~12:43, pentest-security ALP-105 to ~12:39, payments ALP-62 to ~13:00), WIP 3/3. Spawn withheld: leasing defect-hunter would breach lease cap 3/3 and duplicate the ALP-85 slice already leased to cicd-devsecops. Lane queue via CLI: ALP-85 High In Progress is top open defect; ALP-90 Medium In Progress, ALP-74 High Todo, no In Review validator item. Queued next free lease (~12:39, ALP-85 itself ~12:43) for staging re-probe. Evidence: watchdog-2026-12-18-1235-defect-hunter-alp85.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:37:39.014Z",
+      "updatedAt": "2026-12-18T08:37:38.921Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6edc52d1-ebdf-43c6-9de6-4d1bf12eb69c",
+      "body": "Watchdog cicd-devsecops slice 2026-12-18 12:13 Dubai (lease 30m to ~12:43, idle 22 payload / 21 recheck, leases 2->3, WIP build 3/3, no build pulled; in-worker, no duplicate spawn). Probe --rounds 2 staging only, exit 1: round1 / status 0 RemoteDisconnected after 12.048s, checkout 2.877s; round2 my-account 4.982s, checkout 3.376s, rest 200. Cached p95 12.048s/2.0 FAIL, woo p95 4.982s/2.5 FAIL. RED, stays In Progress, not Done. Signature broadens beyond 11:29/11:42 checkout-drop-only: home drop + woo latency fail. Blocker unchanged: host/PHP error logs unreachable (da2mcp has no log tool/helper); correlate 08:27, 10:06, ~11:29, ~11:42, ~12:14 Dubai once log access exists. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1213-cicd-devsecops-alp85.md + .json. Live parked, dry-run ON, no spend/destructive.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:15:18.791Z",
+      "updatedAt": "2026-12-18T08:15:18.779Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8e3b2a51-48f4-445f-9e82-babda1232e13",
+      "body": "Watchdog defect-hunter re-probe 2026-12-18 11:42 Asia/Dubai (lease to ~12:12, idle 22 to 21, leases 3/3, WIP 3/3). Staging test.blackbyte.net only, guest, live parked, dry-run ON.\n\nProbe 2 rounds, exit 1: 9/10 samples 200; /checkout/ round 1 status 0 IncompleteRead (0 bytes) after 1.230s, round 2 checkout 200 in 2.231s. Cached p95 1.207s PASS (budget 2.0), Woo p95 2.231s PASS (budget 2.5). Latency recovered versus 11:10-11:11 woo p95 3.689s FAIL; second consecutive window (11:29, 11:42) with latency in budget but checkout drop reproduced. Drop windows now 08:27, 10:06, ~11:29, ~11:42 Dubai.\n\nVerdict RED drop-reproduced, stays In Progress, not Done. Blocker unchanged: host/PHP error logs unreachable, da2mcp has no log tool; correlate the four drop windows once log access exists. Evidence: watchdog-2026-12-18-1142-defect-hunter-alp85.md/.json in chilly-factory.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:43:38.665Z",
+      "updatedAt": "2026-12-18T07:43:38.621Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5cfe561c-8edd-4f93-b17e-7e142b687108",
+      "body": "cicd-devsecops watchdog 11:28 Dubai: leased ALP-85 to ~11:59 (idle 22->21, leases 3/3, WIP 3/3, no build pulled). 1-round staging probe ~11:29: cached p95 1.902s PASS, woo p95 1.816s PASS, but /checkout/ dropped (IncompleteRead, 0 bytes, 1.366s); single retry 11:30 returned 302 TTFB 1.456s. Drop reproduced in new window (after 08:27/10:06), intermittent not persistent. da2mcp connector doc is still unfilled template, no log helper/tool — host/PHP log blocker confirmed, correlate 08:27/10:06/~11:29 once log access exists. Evidence: watchdog-2026-12-18-1128-cicd-devsecops-alp85.md (+.json raw). RED, stays In Progress, not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:31:04.278Z",
+      "updatedAt": "2026-12-18T07:31:04.259Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "31e0ef2c-a401-4346-a7d5-431bc14b24b3",
+      "body": "Watchdog 2026-12-18 11:10 Asia/Dubai (cicd-devsecops wake, idle 748s): spawn withheld, lease cap 3/3 (pentest-security/ALP-63 to 11:25, qa-playwright/ALP-87 to 11:27, defect-hunter/ALP-85 to 11:40) + build WIP 3/3, wake [] on recheck, idle 22. Linear queue 102: Done 33, In Review 1 (ALP-105, not a cicd validator slice), In Progress 6, Todo 27, Backlog 32, Duplicate 3. ALP-85 remains highest cicd defect (High, In Progress); cicd host/edge log-correlation slice queued for next free lease (earliest 11:25 Dubai), no repeat probe to avoid parallel staging load. Evidence: watchdog-2026-12-18-1110-cicd-devsecops-alp85.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:14:01.315Z",
+      "updatedAt": "2026-12-18T07:14:01.253Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "01c8b616-abd1-4b4d-9495-57db88d80824",
+      "body": "Watchdog defect-hunter re-probe 2026-12-18 11:10-11:11 Asia/Dubai — RED latency-only, not Done, no state move (stays In Progress).\nWake defect-hunter idle 1744s, idle_count 22, active_leases 2, wip_build 3/3. Linear CLI (102 issues): In Review only ALP-105 High (QV PASS-conditional already, awaiting architect); defects first picks ALP-85 High In Progress Bug over ALP-86/ALP-90 Medium. Lease defect-hunter/ALP-85 30m to ~11:40 Dubai; idle 22->21, active leases 2->3, wake [] on recheck, no build pulled. No subagent spawn tool in this worker; slice run in-worker under lease.\nProbe (staging test.blackbyte.net, 2 rounds, guest): all 10 samples 200, no 503/drop; cached p95 1.173s PASS (budget 2.0); woo p95 3.689s FAIL (budget 2.5); checkout 3.406/3.689s, cart 3.688s round 1. Exit 1.\nVs 10:06 (woo 4.410s + checkout drop): drop absent, latency improved, still RED. Signature unchanged: cached fine, uncached Woo slow, checkout worst.\nBlocker unchanged: host/PHP logs unreachable, origin cause unnamed. Next: host log access/da2mcp log tool, correlate 08:27/10:06 drops + 11:10 latency window.\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-1109-defect-hunter-alp85.md + .json. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:11:49.582Z",
+      "updatedAt": "2026-12-18T07:11:49.549Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "bccb4aba-adad-4d31-a14a-3708591eea07",
+      "body": "Watchdog 2026-12-18 10:56 Asia/Dubai (cicd-devsecops wake, idle 714s, idle_count 22): spawn/lease withheld — active leases hit cap 3/3 after poll (defect-hunter/ALP-90 to 11:08, pentest-security/ALP-63 to 11:25, qa-playwright/ALP-87 to 11:27) and build WIP 3/3. Linear queue check (102 issues): In Review only ALP-104 Medium (not cicd validator slice); cicd highest ready is ALP-85 High In Progress defect, ahead of ALP-28 and ALP-106. ALP-85 queued as next free-lease pickup (earliest 11:08) for host/edge log correlation — no repeat probe this cycle to avoid adding staging load. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1056-cicd-devsecops-alp85.md. Live chilly.red parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:57:58.571Z",
+      "updatedAt": "2026-12-18T06:57:58.500Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "477bd804-ec03-420b-bf64-749a76b642fe",
+      "body": "Watchdog 2026-12-18 10:42 Asia/Dubai (cicd-devsecops wake, idle 7410s, idle_count 22): spawn/lease withheld — active leases hit cap 3/3 after poll (pentest-security/ALP-41 to 10:53, defect-hunter/ALP-90 to 11:08, qa-playwright/ALP-87 to 11:27) and build WIP 3/3. Linear queue check (102 issues): In Review only ALP-90 (already validator-leased); cicd highest ready is ALP-85 High In Progress defect, ahead of ALP-28 High In Progress and ALP-106 High Backlog. ALP-85 queued as next free-lease pickup (earliest 10:53) for host/edge log correlation of 06:07:24-42Z and 06:26Z drops — no repeat probe this cycle to avoid adding staging load. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1042-cicd-devsecops-alp85.md. Live chilly.red parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:42:25.429Z",
+      "updatedAt": "2026-12-18T06:42:25.340Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "917ba170-01d3-4ea9-8120-bbe31227a191",
+      "body": "Watchdog defect-hunter re-probe 2026-12-18 10:06-10:07 Asia/Dubai — RED both modes, not Done, no state move.\nLease defect-hunter ALP-85 30m to ~10:36 Dubai; idle 22->21, active leases 2->3, WIP build 3. No In Review items; ALP-85 High In Progress Bug picked.\nProbe (staging test.blackbyte.net, 2 rounds): cached p95 1.195s PASS (budget 2.0); woo p95 4.410s FAIL (budget 2.5); /checkout/ round2 status 0 RemoteDisconnected after 2.339s, round1 200/4.410s; /cart/ 3.527s r1. Exit 1.\nVs 08:53 latency-only woo 3.661s: drop reproduced (as 08:27) and latency worsened. Cached consistently PASS.\nBlocker: host/PHP logs unreachable, origin cause unnamed. Next: host log access/da2mcp log tool, correlate 08:27/08:53/10:06 windows.\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-1006-defect-hunter-alp85.md + .json. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:07:31.866Z",
+      "updatedAt": "2026-12-18T06:07:31.770Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "46be8948-9d8e-4113-acc1-c799667e26cc",
+      "body": "ALP-85 staging/root-cause lane 2026-12-18 (tracker 08:42 Dubai, probe 08:58:18-08:58:33 Asia/Dubai) — HOLD/RED, not fixed, no state move.\n\nProbe (wired alp85_availability_probe.py, 2 rounds, staging only, guest, live parked, dry-run ON): all 200, no drop this window; cached p95 1.074s PASS (<=2.0), woo p95 2.996s FAIL (>2.5), checkout worst both rounds 2.996s/2.592s. Follows 08:27 checkout IncompleteRead + woo 2.738s and 08:53 woo 3.661s. Signature: cached fine, uncached Woo slow, checkout worst, intermittent zero-byte drop — origin uncached render, component unidentified.\n\nHost-log correlation via da2mcp (health OK v2.4.0): no error_log in test.blackbyte.net/public_html, no debug.log in wp-content, no test.blackbyte.net/logs in jail, blackbyte.net/logs DA archives stale (modified 2026-12-17 08:31, pre-incident), no da2mcp log tool (list_tools/help unknown, doc is template).\n\nBlockers needing Sohail/coordinator: (1) BonoHost/DirectAdmin LiteSpeed+PHP error logs and EP/CPU for 08:27/08:53/08:58 Dubai windows, or a da2mcp log tool; (2) approval to enable WP_DEBUG_LOG on staging only (not done). Evidence: workspace/chilly-factory/alp85-fix-2026-12-18-0842.md + alp85-probe-2026-12-18-0842.json. No Done without red->green + Playwright + QA/Security.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:00:09.139Z",
+      "updatedAt": "2026-12-18T05:00:09.022Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9b9c49dd-f8ff-405c-99b5-0b289536c602",
+      "body": "Watchdog re-probe 2026-12-18 08:53 Asia/Dubai (defect-hunter, leased 30m to ~09:23 Dubai): RED latency-only, not Done, stays Todo. One run of scripts/alp85_availability_probe.py on staging test.blackbyte.net, 2 rounds, guest, exit 1. All 10 samples 200, no drop reproduced, no >=500. Cached p95 1.179s (budget 2.0s, PASS); woo p95 3.661s (budget 2.5s, FAIL) driven by my-account round 1 3.661s, checkout 2.230/2.576s. Vs 08:27 (checkout IncompleteRead + woo p95 2.738s): drop absent this window, latency worse, cached improved. Blocker unchanged: host/PHP error logs unreachable (no error_log/debug.log, da2mcp has no log tool); correlate 08:27:38-08:27:52 and 08:53:28-08:53:45 Dubai windows once log access exists. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0852-defect-hunter-alp85.md + .json. Live chilly.red parked, dry-run ON, no code/PR/state move.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:54:18.328Z",
+      "updatedAt": "2026-12-18T04:54:18.265Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5ca59879-cdc2-436c-b597-80c2f390fce9",
+      "body": "Watchdog wake 2026-12-18 08:33 Asia/Dubai (cicd-devsecops): spawn/lease withheld — recheck active_leases 3/3 (pentest-security ALP-41 to 09:01, theme-build ALP-86 to 09:16, qa-playwright ALP-83 to 10:16 Dubai), wip_build 3/3, idle_count 21 at poll / 22 at recheck. ALP-85 stays High Todo, not Done. Latest evidence 08:27 re-probe RED: checkout status 0 IncompleteRead, woo p95 2.738s > 2.5s, cached 1.369s PASS. Blocker: host/PHP error logs unreachable (da2mcp has no log tool). Queued next cicd pickup when a lease frees (earliest 09:01): host-log/root-cause correlation for 08:27:38-08:27:52 Dubai window. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0833-cicd-devsecops-alp85.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:34:57.590Z",
+      "updatedAt": "2026-12-18T04:34:57.525Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "769aee21-f038-43ca-bb12-238268f245ae",
+      "body": "ALP-85 re-probe (defect-hunter, 2026-12-18 08:27:38-08:27:52 Asia/Dubai, staging test.blackbyte.net only, 2 rounds, guest, no login/order/checkout submission, live parked, dry-run ON): Verdict RED (not Done, no state move).\n\nNumbers: 9/10 samples 200; /checkout/ round 1 status 0 / 1.390s IncompleteRead(0 bytes read) — intermittent drop reproduced; checkout round 2 200 / 2.738s. Cached p95 1.369s (n=4, budget 2.0s) PASS. Woo p95 2.738s (n=6, budget 2.5s) FAIL. Probe exit 1, failures: /checkout/ status 0; woo p95 TTFB 2.738s > budget 2.5s.\n\nComparison vs 07:56: that window was RED latency-only (all 200, woo p95 3.267s, cached 1.526s PASS, drop not reproduced). This window both modes: drop reproduced on checkout and woo latency still over budget (improved 3.267s -> 2.738s); cached PASS improved to 1.369s.\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0825-defect-hunter-alp85.md and raw JSON ~/workspace/chilly-factory/watchdog-2026-12-18-0825-defect-hunter-alp85.json\n\nBlocker/next: host logs unreachable (no error_log/debug.log found earlier, da2mcp has no log tool), so origin cause cannot be named from outside. Next: obtain host/PHP error log access or da2mcp log tool and correlate 2026-12-18 08:27:38-08:27:52 Asia/Dubai checkout drop; keep re-probing, keep ALP-85 open.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:28:35.207Z",
+      "updatedAt": "2026-12-18T04:28:35.171Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b31b55ef-92ae-4966-b98f-87556929525b",
+      "body": "Watchdog 2026-12-18 08:03 Asia/Dubai (cicd-devsecops wake, idle 3688s): duplicate spawn withheld. Lease cap already 3/3 — theme-build ALP-102 to 08:26, qa-playwright ALP-86 to 08:29, defect-hunter ALP-85 to 08:25 — and build WIP 3/3. ALP-85 is High/Todo and defect-hunter already re-probed it at 07:56 (RED latency-only, host-log blocker unchanged), so a second cicd spawn on the same issue would duplicate work and break the cap. No new lease taken. Next step: cicd-devsecops picks up the host-log/root-cause slice on ALP-85 when the next lease frees. Live chilly.red parked, dry-run ON, no state change, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:03:44.675Z",
+      "updatedAt": "2026-12-18T04:03:44.649Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "89ba4343-622c-43e7-938f-ec77edcc29be",
+      "body": "Defect-hunter re-probe slice 2026-12-18 07:56 Asia/Dubai (SPEC-033 watchdog lease, ALP-85 stays Todo, not Done).\n\nVerdict: RED this window on latency budget only. One run of the defined wired probe against staging test.blackbyte.net only (2 rounds, sequential, guest, no login/order/checkout submission; live chilly.red untouched). Probe exit 1.\n\nResults: all 10 samples status 200, no errors, no status 0, no status >=500. Cached p95 TTFB 1.526s vs 2.0s budget (within budget). WooCommerce p95 TTFB 3.267s vs 2.5s budget (FAIL, the probe's only failure). Worst paths round 1: /my-account/ 3.267s, /checkout/ 3.136s; round 2 faster on every WooCommerce path.\n\nComparison with 06:50-06:57: the checkout status 0 / 10.458s IncompleteRead drop did not reproduce this window, but the same class split held (cached within budget, uncached WooCommerce over budget). Intermittent drop remains unproven this window; slow uncached WooCommerce render is still measurable.\n\nBlocker/next step unchanged: host logs unreachable (no error_log/debug.log, da2mcp has no log tool). Obtain host/PHP error log access or a da2mcp log tool and correlate a RED window against origin logs; keep re-probing later windows.\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0753-defect-hunter-alp85.md\nRaw JSON: ~/workspace/chilly-factory/watchdog-2026-12-18-0753-defect-hunter-alp85.json",
+      "attachments": [],
+      "createdAt": "2026-12-18T03:57:05.300Z",
+      "updatedAt": "2026-12-18T03:57:05.267Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "42b358b7-79c8-4fc1-9e93-d72434f7ccd7",
+      "body": "ALP-85 staging/root-cause slice 2026-12-18 06:50-06:57 Dubai — HOLD, reproduced, NOT Done, state not moved. Wired probe (2 rounds x5, exit 1): round-1 /checkout/ status 0, TTFB 10.458s, IncompleteRead 0 bytes; Woo p95 10.458s > 2.5s budget FAIL, cached p95 1.171s PASS, other paths 0.6-1.7s. Same signature as 06:08 RemoteDisconnected + 06:43 checkout 2.803s. Curl 06:53: DNS ~1ms/TLS ~0.15s, delay is origin TTFB; checkout 302 no-cache, cart no-cache 1.649s, home LiteSpeed hit. Playwright CLI 390/1440 light/dark 20/20 200, theme OK, pageerrors 0, TTFB 263-973ms — clean window minutes after red = intermittent origin (LiteSpeed/PHP worker) drop on uncached Woo render. Unit gate test_alp85_availability_probe PASS; no code change/PR this slice (probe already wired, red on staging). Exact blocker: host logs unreachable — da2mcp health OK but no error_log in docroot, no wp-content/debug.log, blackbyte.net/logs only quarantine, no LiteSpeed/PHP log tool. Need BonoHost/DA LiteSpeed+PHP logs + EP/CPU for ~06:08/06:43/06:52 Dubai, or approval to enable WP_DEBUG_LOG on staging. Done gate NOT MET. Evidence: ~/workspace/chilly-factory/alp85-fix-2026-12-18-0650.md + alp85-fix-2026-12-18-0650-evidence/ (probe-0655.json, results.json, 20 PNGs). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:56:49.289Z",
+      "updatedAt": "2026-12-18T02:56:49.243Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8b5f6b8e-69da-4f36-9c4c-0d6f0f29c9c8",
+      "body": "Coordinator 06:37 Dubai cap enforcement: In Review->Todo HOLD root-cause/logs; Quality cap 3 restored for merged ALP-100 validation.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:07.912Z",
+      "updatedAt": "2026-12-18T02:37:07.900Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4c003a69-c678-4c28-8bff-a96677122858",
+      "body": "[cicd-devsecops watchdog 2026-12-18 06:08 Dubai] Wired-test gap closed locally, probe RED on staging, NOT Done. Built scripts/alp85_availability_probe.py (defined crawl /, my-account, cart, checkout, privacy; 0 5xx/disconnect, p95 TTFB cached <=2.0s / Woo <=2.5s, refuses live) + tests/defects/test_alp85_availability_probe.py wired in tests/run.py; unit + defect-gate wiring + full tests/run.py PASS locally (not yet PR/merged, gh CLI not logged in). Staging probe reproduced twice (2x5): checkout TTFB 2.679s/2.984s then RemoteDisconnected, Woo p95 over budget, cached p95 1.190s pass, others 200. Curl: checkout 302->cart, follow 200 TTFB 2.21s, so intermittent disconnect on checkout redirect chain. Next: coordinator PR/merge probe, host/LiteSpeed logs ~06:08-06:10 Dubai, qa+pentest re-validate on green probe. Evidence chilly-factory/watchdog-2026-12-18-0608-cicd-devsecops-alp85.md + alp85-probe-2026-12-18-0608.json. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:11:13.389Z",
+      "updatedAt": "2026-12-18T02:11:13.344Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "db914583-8c02-44ab-afc2-cf3c1ea74a54",
+      "body": "QV retest 2026-12-18 06:07-06:10 Dubai (Quality+Security validator, staging test.blackbyte.net only, live parked, dry-run ON, passive/gentle, no login attempts): **HOLD — 503/slow NOT reproduced this window, explicitly not PASS.**\n\nPlaywright CLI fresh guest contexts 390+1440 x light+dark (data-theme asserted 20/20), pages /, /my-account/, /cart/, /checkout/ (->/cart/ empty), /privacy-policy/: all 20 HTTP 200, nav TTFB 265-1076ms (home/privacy cache-hit; my-account 622-759ms, cart 684-808ms, checkout 685-1076ms), pageerrors 0/4 combos, screenshots visually inspected (home-390-dark, my-account-1440-light, cart-390-light, privacy-1440-dark) render correctly, no error page.\n\n10 gentle sequential curl timings (2 rounds x 5 paths): round1 TTFB 1.17/1.85/1.82/1.79(302)/1.47s, round2 0.84/1.13/1.06/1.33(302)/0.64s. Zero 503, max TTFB 1.85s vs reported 12-29s. Uncached dynamic pages remain slowest (~1.1-1.8s) but far below incident values.\n\nAbsence in one ~3-min window does not close an intermittent defect: root cause still unknown, no wired timing regression test. HOLD until (1) host-side evidence captured at next reproduction (LiteSpeed/PHP logs, worker saturation, cron/backup correlation), (2) wired sequential status+TTFB check on these 5 paths with alert threshold, then re-QV. Evidence: workspace/chilly-factory/qv-alp85-2026-12-18-0542.md + qv-alp85-2026-12-18-0542-evidence/ (results.json, curl jsonl x2, 20 PNG). No state moved, no commit/merge.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:10:11.333Z",
+      "updatedAt": "2026-12-18T02:10:11.308Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "47cae394-592a-4967-96ce-66713b688e8a",
+      "body": "Defect-hunter 04:00 Dubai HOLD: gentle sequential 0/12 503 QA (max TTFB 1160ms) and 0/12 Security (TTFB 0.81-1.69s); not reproduced is not fixed. No root-cause/logs/wired test. Next: cicd/platform host logs + root-cause + wired budget test. Evidence chilly-factory/defect-hunter-2026-12-18-0400-qa.md + -security.md. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:09:59.070Z",
+      "updatedAt": "2026-12-18T00:09:59.033Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "57e78736-58fe-4a44-951b-5c99db2c2447",
+      "body": "[pentest-security watchdog 03:20 Dubai] Validator retest HOLD, stays In Review. Staging test.blackbyte.net curl 3x each /my-account/ /cart/ /checkout/ /privacy-policy/: 0/12 503, no 5xx, TTFB 0.73-1.63s (max /cart/), vs prior 12-29s and 02:45 pentest 0/10 max 3.83s. Clean sample does not prove intermittent root cause fixed. Next: backend/host logs around prior 503 windows + wired timing/availability regression test, then re-validate. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0318-pentest-security-alp85.md. No live/spend, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:20:48.764Z",
+      "updatedAt": "2026-12-17T23:20:48.696Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f1c9d9bb-3404-47da-9ebf-8233681351c8",
+      "body": "Defect-hunter 02:00 Dubai: PASS sample 0/12+0/10 503, max TTFB 1.12s QA / 2.32s security slice, spikes not reproduced. HOLD unchanged: root cause unknown, no wired timing/503 test in repo. Owner cicd/wordpress-platform host logs + wired budget test; fallback synthetic defined-crawl + host ticket. Evidence defect-hunter-2026-12-18-0200-qa/security.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:52:23.745Z",
+      "updatedAt": "2026-12-17T22:52:23.714Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "600b63e1-8ed5-478c-9867-9006da99f4ef",
+      "body": "[pentest-security watchdog 2026-12-18 Dubai] Verdict: HOLD In Review (state not moved, not Done). Gentle sequential curl, staging test.blackbyte.net only: 10 requests (2 rounds x /, /my-account/, /cart/, /checkout/, /privacy-policy/), 0/10 503, max TTFB 3.83s (/my-account/ round 1; others 0.67-1.67s), /checkout/ 302 both rounds. Security: sensitive account/cart/checkout pages send Cache-Control no-cache/no-store/must-revalidate/max-age=0 with cf-cache-status DYNAMIC (not publicly cacheable); HSTS, CSP frame-ancestors self, X-Frame-Options SAMEORIGIN, X-Content-Type-Options nosniff and Referrer-Policy present on all 10; Server cloudflare only, no X-Powered-By; no Set-Cookie unauthenticated so session cookie flags remain unverified. No new security blocker, but ALP-85 is not cleared: root cause, host logs and wired timing test still missing. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-pentest-security-alp85.md Next: backend/host lane to get staging logs + root cause + wired timing test, qa-playwright co-validate.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:44:51.236Z",
+      "updatedAt": "2026-12-17T22:44:51.200Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d714733e-f3b5-463d-ada1-ac33671a2cbd",
+      "body": "Verdict 01:47 Dubai HOLD In Review: 0/29 503, proposed TTFB budget accepted and sample passes, but root cause unknown, no host logs, no wired timing test. Next owner logs + wired budget test then retest. Evidence qv-2026-12-18-0142.md.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:47:46.933Z",
+      "updatedAt": "2026-12-17T21:47:46.878Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d012a391-2d96-4277-aae9-4d808236c7f5",
+      "body": "[cicd-devsecops watchdog 2026-12-18 01:35 Dubai] Owner slice done, staging only, live parked, dry-run ON. Gentle sequential curl 2x7 paths: 0/14 503, max TTFB 1.70s (my-account 1.43/1.70, cart 1.06/1.18, checkout 1.27/1.30, home 0.68/1.36, wp-json 1.12/1.25, robots.txt 0.37/0.91). Home x-litespeed-cache hit + cf DYNAMIC; my-account no-cache (Woo expected). High floor even on cache-hit/static = shared-host/LiteSpeed/CF-origin path, not Woo-only (proxy measurement inflates absolute). With defect-hunter 01:32 0/15, spikes 12-29s/503 not reproduced in 29 gentle requests; spike root cause unknown, hypothesis intermittent shared-host contention, needs host error/resource logs. Proposed budget for validators: p95 TTFB <=2.0s cached/static, <=2.5s Woo no-cache, 0 503 defined crawl, same-method. Sample passes, no spike repro yet: stays In Review, NOT Done. Evidence workspace/chilly-factory/watchdog-2026-12-18-0135-cicd-devsecops.md + alp85-2026-12-18-0136-cicd-timings.json. Next: host/LiteSpeed logs + wired timing test, then qa+security retest.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:38:28.019Z",
+      "updatedAt": "2026-12-17T21:38:28.004Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0d811f44-a5c0-4920-92f7-f18e8cee0138",
+      "body": "[defect-hunter watchdog 2026-12-18 01:32 Dubai] ALP-85 reproduction slice: gentle sequential curl CLI 3 rounds x my-account/cart/checkout/privacy/home on staging, no load. 0/15 503; TTFB max my-account 3.57s cold (then 1.38/1.62s), cart 1.62s, checkout 1.29s, privacy 1.19s, home 1.11s. 12-29s spikes NOT reproduced; baseline >1s remains. NOT Done: root cause + p95 budget + wired test still missing. Owner cicd-devsecops+wordpress-platform, validators qa-playwright+pentest-security. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0132-defect-hunter.md + alp85-2026-12-18-0132-timings.json. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:34:33.453Z",
+      "updatedAt": "2026-12-17T21:34:33.436Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

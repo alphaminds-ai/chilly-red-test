@@ -1,0 +1,389 @@
+{
+  "linear_id": "ALP-92",
+  "github_issue_number": 175,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/175",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-92/spec-043-assembly-line-optimization-pullconwip9-station-wipsla",
+  "title": "[SPEC-043] Assembly-line optimization — pull/CONWIP9, station WIP/SLA, bottleneck Quality+Build, automation triggers",
+  "expected_comments_count_from_2026_12_18_export": 23,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 25,
+  "comments": [
+    {
+      "id": "247a8a92-e675-4ff5-b43f-3496481b1014",
+      "body": "Watchdog 2026-12-18 14:56 Dubai: notion-linear leased ALP-92 to ~15:26 (leases 3/3 with defect ALP-98, pentest ALP-41; WIP build 3/3; idle 21 payload -> 21 post-lease). Tracker slice: Linear Todo27 InProgress7 InReview1 (ALP-105) Backlog32 Done32; CONWIP 8/9. Pull caps holding, excess parked, no new intake. Growth-localization queued next free lease (ALP-87 Done, no ready lane work; ALP-19 Backlog next). Evidence: workspace/chilly-factory/watchdog-2026-12-18-1456-notion-linear-alp92.md. Not Done: dashboard Drive queue/cap+age+SLA + coordinator PR push remain.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:56:54.918Z",
+      "updatedAt": "2026-12-18T10:56:54.862Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "3698948a-aac8-405e-b32e-cccc4d4eff95",
+      "body": "Tracker enforcement 2026-12-18 11:35 Asia/Dubai (scheduled 11:12): Linear 102 live Done 33, In Progress 7 (after pull), In Review 1, Todo 26, Backlog 32, Duplicate 3. CONWIP 8/9 station-capped. Enforcement: ALP-86 Done freed Build slot; ALP-58 QV FAIL rework (checkout terms hidden, Store API no terms) pulled Todo->In Progress ready-first. Stations Build 3/3 ALP-58/60/90, Design 2/2 ALP-21/75, Staging 2/2 ALP-28/85, Quality 1/3 ALP-105 (conditional PASS, architect sign-off + signed-in check owed, Done withheld). No cap exceeded, no epic In Progress, nothing to park, no new Intake/Design while Build full. Idle chase spawned 3 Build lanes: ALP-58 rework, ALP-60 resume (prior timeout incomplete), ALP-90 remainder resume (prior timeout unmerged). SLA breaches internal: Design ALP-21/75 >2h, Staging ALP-28/85 over limit, Build ALP-90 >4h. Dashboard snapshot 11:30 Dubai fresh, refreshsnapshot invoked 11:35. Founder card: Done 33, CONWIP 8/9, live parked, dry-run ON. Needs Sohail: gateway/dry-run decision, token rotation, ALP-105 architect sign-off path. Done only red->green+Playwright CLI+QA/Security.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:33:27.647Z",
+      "updatedAt": "2026-12-18T07:33:27.560Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1f4664cd-55fe-40d1-bea0-56f166cd23a1",
+      "body": "Tracker 09:32 Dubai: CONWIP 8/9 station-capped (Build 3/3 ALP-86/102/89, Design 2/2, Staging 2/2, Quality 1/3 ALP-88), Done 27. ALP-87 FAIL-partial Todo ready-first held (Build full). Spawned ALP-102+89 build, ALP-88 QV; ALP-86+85 already running. Notion updated, dashboard refresh running. Evidence workspace/chilly-factory/tracker-2026-12-18-0912.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:35:31.100Z",
+      "updatedAt": "2026-12-18T05:35:31.043Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7c9548ae-1a3f-4b61-8992-32b0ece882e8",
+      "body": "# Tracker enforcement 2026-12-18 08:42 Asia/Dubai\n- Linear 100 live before: In Progress 6, In Review 0, Todo 33, Backlog 32, Done 26, Duplicate 3. CONWIP 6/9 under-pull defect; no excess to park, epics not In Progress.\n- Since 07:42: ALP-83 Done (QV PASS 20/20, Done 26), ALP-86 round2 merged de14c50 CI/deploy green staging 20/20, ALP-102 PR#53 + ALP-103 PR#51 merged, ALP-104 new defect filed Backlog, ALP-85 re-probe RED 08:27 checkout IncompleteRead.\n- Enforcement verified live after: In Progress 6, In Review 3, Todo 30, Done 26 = CONWIP 9/9. Quality 3/3 ALP-86/102/103 (In Review, validation-ready), Build 2/3 ALP-87/88, Design 2/2 ALP-21/75, Staging 2/2 ALP-28/85. No new Intake/Design (Quality full). Ready6 next ALP-89/90/104/41/54/58.\n- Lanes spawned idle-chase: combined validator ALP-86/102/103, build ALP-87+88, staging/root-cause ALP-85. Dashboard edit already running (chilly-devsecops-dashboard), refresh not duplicated; snapshot stale>30m is known defect being fixed there.\n- SLA breaches internal: Design ALP-21/75 >2h, Staging ALP-28 over limit. Build/Quality fresh, Ready within 24h.\n- Founder card: CONWIP9 restored, Done 26, Quality full; needs Sohail only morning queue: gateway/dry-run decision, ALP-85 host logs/WP_DEBUG approval, token rotation. Live parked, dry-run ON. Done only red->green+Playwright CLI+QA/Security.\n",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:57:58.640Z",
+      "updatedAt": "2026-12-18T04:57:58.583Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ecb1c9c1-9df7-4836-948a-70e94e77e629",
+      "body": "## Tracker enforcement 2026-12-18 07:42 Asia/Dubai\n- Linear live 99: before enforcement In Progress 5, In Review 0, Todo 35, Backlog 31, Done 25, Duplicate 3. CONWIP was 5/9 (under-pull defect; no excess to park, epics not In Progress).\n- Since 06:42: ALP-98 Done (round-2 QV PASS), ALP-84 Done (QV PASS 48/48), ALP-86 builder substantially complete timed out in bookkeeping, ALP-102 lane timed out incomplete, ALP-103 root-cause done, ALP-85 HOLD host fault parked Todo.\n- Enforcement: ALP-86 to In Review; pulled defect-first ALP-103 + ALP-83 to Build (Build 3/3: 102/103/83), ALP-87 + ALP-88 to Quality In Review (Quality 3/3: 86/87/88), Design 2/2 ALP-21/75, Staging 1/2 ALP-28. CONWIP 9/9 restored. No new Intake/Design while Build+Quality full. Ready next: ALP-85 (HOLD host), ALP-89/90, ALP-54/58.\n- Lanes spawned: ALP-102 resume, ALP-103 build, ALP-83 build, combined independent validator ALP-86/87/88 (87/88 build-ready red tests, no fake revalidation).\n- SLA breaches internal: Design ALP-21/75 over 2h, Staging ALP-28 over limit. Build/Quality/Ready within SLA.\n- Dashboard snapshot 07:22 Dubai (about 28m at enforcement, approaching stale limit); refresh requested this cycle. Live parked, dry-run ON. Done only red-to-green + Playwright CLI + QA/Security.\n- Founder card: nothing needs Sohail now; morning items gateway/dry-run decision, ALP-85 host logs or staging debug-log approval, token rotation/permissions.\n",
+      "attachments": [],
+      "createdAt": "2026-12-18T03:53:17.664Z",
+      "updatedAt": "2026-12-18T03:53:17.583Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "31478d2c-5bcc-4e66-b2ca-01b121f803f8",
+      "body": "# Tracker enforcement 2026-12-18 06:42 Asia/Dubai\n- Linear 99 live-verified before enforcement: In Progress 4 + In Review 1 = CONWIP 5/9; Todo 37, Backlog 33, Done 21, Duplicate 3. Epics not In Progress; no excess to park — under-pull was the defect.\n- Change since 06:12 (verified live + evidence): ALP-67 + ALP-95 Done (Done 19 to 21) — PR #39 merged 7b3b6b7, independent QV 06:33 PASS 12/12 Playwright CLI 390/1440 light/dark, pageerrors 0, currency/nav/UAE qty+tab bind (qv-alp67-95-2026-12-18-0633.md). ALP-98 QV FAIL 06:20 (English switch-back re-translates to Spanish, googtrans/cookie sync) — stays Build, round-2 PR #41 CI pending, lane active. ALP-83/85 parked Todo HOLD 06:37 by coordinator. New defects ALP-102/103 filed Backlog 06:17.\n- Enforcement this cycle: ALP-100 moved In Review to Done (Done 22) — builder red-to-green PR #38/#40 merged 5210eb1, CI/Security/Deploy success, independent QV QA/Security/Defect PASS 4/4 (qv-alp100-2026-12-18-0638.md) + pentest PASS 4/4 (watchdog-2026-12-18-0637). Done = honest gating acceptance only; real gateway enablement remains Sohail morning decision. Pulled defect-first to refill CONWIP 9/9: Build 3/3 ALP-98/86/84 (86 blocks ALP-83), Design 2/2 ALP-21/75, Quality 3/3 ALP-101/102/103, Staging 1/2 ALP-28. Ready cap 6: ALP-85/83/87/88/54/58. No new Intake/Design (Build+Quality full).\n- Lanes spawned (idle chase): ALP-86 build, ALP-84 build, combined independent validator ALP-101/102/103 (pickup within 30m). ALP-98 lane active (PR #41). Older heartbeat lanes stale/expired, not faked.\n- SLA breaches internal: Design ALP-21/75 over 2h, Staging ALP-28 over limit, Quality fresh pulls within pickup/verdict SLA, Build ALP-98/86/84 within 4h, Ready within 24h.\n- Dashboard snapshot 06:20 Dubai (25m, not stale over 30m); refresh attempted 06:45, running, not duplicated. Notion section inserted; Linear ALP-92 comment this cycle.\n- Founder card: CONWIP9 restored, Build+Quality bottleneck 3/3, ALP-67/95/100 Done with full evidence (Done 22), ALP-98 FAIL round-2 in Build, defects 86/84 building, 101/102/103 validating, SLA breaches internal, nothing needs Sohail tonight; morning gateway/dry-run-off + token permissions. Live parked, dry-run ON. Done only red-to-green + Playwright CLI + QA/Security.\n",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:46:26.068Z",
+      "updatedAt": "2026-12-18T02:46:25.879Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f8f9c83d-fe7a-480b-b13d-8728d1f6aa12",
+      "body": "Tracker 06:12-06:16 Dubai ENFORCED: Linear97 Done19 (ALP-99 Done verified CI 50205744412 success + QA/Security/Defect PASS), CONWIP was 8/9 -> restored 9/9. ALP-101 new P1 pageerror regression Backlog->Todo ready-first (ready 6/6: 101/83/84/86/87/88), ALP-83 pulled Todo->In Review validator spawned. Build3/3 95/98/100, Design2/2 21/75, Quality3/3 67/83/85, Staging1/2 28. No Intake (Build+Quality full), no park needed, epics not In Progress. ALP-67/85 HOLD not Done. Dashboard fresh 06:12. Notion updated. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:15:16.935Z",
+      "updatedAt": "2026-12-18T02:15:16.906Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c4b03b6f-820c-4599-aa3c-a6208dc92c98",
+      "body": "Tracker verdict 06:10 Dubai: ALP-85 HOLD not PASS (0 503s, max TTFB 1.85s, root cause + wired timing test missing, evidence qv-alp85-2026-12-18-0542.md) stays In Review. CONWIP9/9 Quality67/83/85 Build54/98/99 Done18; ready FAIL queue 100/84/86/87/88. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:10:43.660Z",
+      "updatedAt": "2026-12-18T02:10:43.599Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "97eee033-2c82-4d44-a005-f736c658916d",
+      "body": "Tracker verdict 06:06 Dubai: ALP-88 FAIL (evidence qv-alp88-2026-12-18-0542.md) parked Todo; ALP-85 pulled In Review, validator spawned. CONWIP9/9 Quality67/83/85 Build54/98/99 Done18. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:06:56.820Z",
+      "updatedAt": "2026-12-18T02:06:56.761Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "814f42ef-94b0-41d4-8bf9-ac5328a39151",
+      "body": "Tracker verdict 06:03 Dubai: ALP-87 FAIL unchanged (evidence qv-alp87-2026-12-18-0542.md) parked Todo; ALP-88 pulled In Review, validator spawned. CONWIP9/9 Quality67/83/88 Build54/98/99 Done18. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:03:27.274Z",
+      "updatedAt": "2026-12-18T02:03:27.255Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f913204a-68b8-47a5-a1ee-9f7a5b577ac9",
+      "body": "Tracker verdict 05:59 Dubai: ALP-86 FAIL unchanged (evidence qv-alp86-2026-12-18-0542.md) parked Todo, ALP-83 HOLD; ALP-87 pulled In Review, validator spawned. CONWIP9/9 Quality67/83/87 Build54/98/99 Done18. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:00:20.713Z",
+      "updatedAt": "2026-12-18T02:00:20.505Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9532ca9b-1d39-42c9-b3d6-de9b344c8a2b",
+      "body": "Tracker verdict 05:55 Dubai: ALP-84 FAIL partial (39/39 linked 200, named 12/12 404, evidence qv-alp84-2026-12-18-0542.md) parked Todo; ALP-86 pulled In Review, validator spawned. CONWIP9/9 Quality67/83/86 Build54/98/99. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:56:42.382Z",
+      "updatedAt": "2026-12-18T01:56:42.287Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4a1ec834-0abc-4afb-93b3-087c2f3b29ea",
+      "body": "Tracker verdict 05:47 Dubai: ALP-100 FAIL 0/4 (evidence qv-alp100-2026-12-18-0542.md) parked Todo ready-first for Build slot; ALP-84 pulled In Review, validator spawned. CONWIP9/9 Quality67/83/84 Build54/98/99. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:48:27.409Z",
+      "updatedAt": "2026-12-18T01:48:27.390Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cfea3e7f-a6e7-47cc-b4e7-ae5488c1ffdb",
+      "body": "Tracker 05:42 Dubai ENFORCED: Linear96, ALP-97 Done verified (PR32, QA/Security/Defect PASS 05:15), ALP-98 Build lane active, ALP-85 parked Todo HOLD. Free slot filled defect-first: ALP-100 Todo->In Review 05:44, validator spawned. CONWIP9/9 Build54/98/99 Design21/75 Staging28+67purge Quality67/83/100; no Intake (Build+Quality full). Dashboard snapshot 05:29 fresh, refresh running. SLA breaches Design/Staging/ALP-54/83/67 internal. Report workspace/chilly-factory/tracker-2026-12-18-0542.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:46:01.984Z",
+      "updatedAt": "2026-12-18T01:46:01.936Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b8f60007-955d-4e06-915a-bc8be536cdc7",
+      "body": "## Assembly line — enforced 2026-12-18 05:12 Asia/Dubai (tracker)\n\n- Linear 96 live-verified: In Progress 6 + In Review 3 = CONWIP 9/9; Todo 35, Backlog 32, Done 17, Duplicate 3. Epics not In Progress; no excess to park.\n- Stations: Build 3/3 ALP-54/97/99; Design 2/2 ALP-21/75; Staging 2/2 ALP-28 + ALP-67 cache-purge lane; Quality 3/3 ALP-67/83/85. No new Intake/Design (Build+Quality full). Ready defect-first ALP-100/84/98/86/87/88 (ready cap 6; ALP-86 blocks ALP-83), then High ALP-58/60.\n- Change since 04:42 (verified live + evidence): ALP-59 Done legitimately — PR #30 merged 1086a89 CI+Security green, QA PASS 04:42, defect-hunter PASS 04:52, security+defect PASS 04:56, all Playwright CLI 390/1440 light/dark; flags routed separate as ALP-100 (checkout Step 2/2 no payment/place-order control, Todo High) and ALP-95 pageerror family. ALP-99 defect pulled to Build, lane active. ALP-67 PR #31 merged 1607a5d, cache-busted 8/8 pageerrors 0, normal URLs stale LiteSpeed cache — moved In Review, purge lane active since 05:04. ALP-97 PR #32 merged 2ff4b81, main CI/Security/Deploy green, staging Plan details navigates 4/4 — validation queued, stays In Progress Build until a Quality slot frees (Quality 3/3, cap held, not faked into In Review).\n- Idle truth: 3 active lanes verified, activity under 1 minute at check (ALP-99 build, ALP-67 purge, ALP-97 build finishing); no idle spawn duplicated; most other heartbeat lanes stale/expired, not faked.\n- SLA breaches internal: Design ALP-21 about 10.0h, ALP-75 about 5.9h (limit 2h); Staging ALP-28 about 10.0h; Build ALP-54 about 5.9h (limit 4h, no executor, park/slice candidate when a Build slot frees), ALP-97 about 1.3h; Quality ALP-83 about 5.3h HOLD on ALP-86 template, ALP-85 about 3.8h HOLD root-cause (verdict limit 2h), ALP-67 fresh In Review with purge lane picked up within 30m.\n- Dashboard snapshot 03:47 Dubai = stale over 30m defect; full refresh already running (attempted 05:12 Dubai, runningUntil 05:17), not duplicated; landing to verify next cycle. Notion page refreshed 04:45 Dubai, this section rewrites it current.\n- Founder card: CONWIP9 held, Build+Quality bottleneck 3/3, ALP-59 Done with full evidence, new checkout defect ALP-100 queued first, SLA breaches internal, nothing needs Sohail tonight; morning dry-run-off + token permissions. Live parked, dry-run ON. Done only red-to-green + Playwright CLI + QA/Security.\n\n",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:15:22.771Z",
+      "updatedAt": "2026-12-18T01:15:21.714Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b3e96ec9-dd81-44af-851d-ed7b49676aa6",
+      "body": "Tracker enforcement 2026-12-18 04:42 Asia/Dubai: CONWIP 9/9 (In Progress 6 + In Review 3, Linear 95, Done 16 unchanged), Build 3/3 ALP-54/67/97, Quality 3/3 ALP-59/83/85, Design 2/2, Staging 1/2. No excess to park, no Intake/Design while Build+Quality full. ALP-59 In Review validator running, ALP-97 Build lane running, ALP-67 lane running. Dashboard snapshot 03:47 stale >30m, refresh running not duplicated. Report workspace/chilly-factory/tracker-2026-12-18-0442.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:46:01.006Z",
+      "updatedAt": "2026-12-18T00:46:00.924Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8dfe061a-4537-4aa9-ab41-101018881f7c",
+      "body": "Tracker enforcement 2026-12-18 04:12 Asia/Dubai: Linear 95, In Progress 6 + In Review 3 = CONWIP 9/9, no excess to park, epics not In Progress, no Done claimed. Build 3/3 ALP-54/59/67, Design 2/2 ALP-21/75, Staging 1/2 ALP-28, Quality 3/3 ALP-83/85/97. No Intake/Design while Build+Quality full. SLA breaches internal: Design ALP-21 ~9.0h/ALP-75 ~4.9h, Staging ALP-28 ~9.0h, Build ALP-54 ~4.9h no executor (park/slice candidate), Quality ALP-83 ~4.3h HOLD ALP-86, ALP-85 ~2.9h HOLD root-cause; ALP-97 FAIL 04:00, validator lane running, move awaits verdict. 3 active lanes verified, dashboard snapshot 03:47 Dubai refresh running not stale, Notion body updated. Live parked, dry-run ON. Evidence chilly-factory/tracker-2026-12-18-0412.md.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:16:57.047Z",
+      "updatedAt": "2026-12-18T00:16:56.990Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "04b18bf4-2f39-4aad-8d95-b8725e751f91",
+      "body": "Tracker 02:12-02:15 Dubai ENFORCED: CONWIP9/9 (InProg6+InReview3, Linear92, Done16), no park needed, Build3/3 ALP-54/59/67 Design2/2 Quality3/3 ALP-83/84/85, no Intake. Design SLA breach ALP-21/75 internal. Quality validator spawned ALP-84/85/83. Dashboard 01:58 fresh, Notion updated. Live parked dry-run ON. Report workspace/chilly-factory/tracker-2026-12-18-0212.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:16:22.610Z",
+      "updatedAt": "2026-12-17T22:16:22.587Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fdd63e74-0d0e-499e-a18d-4b13a343a104",
+      "body": "Tracker 01:45 Dubai ENFORCE: Linear92 InProg6+InReview3=CONWIP9/9, Todo32 Backlog32 Done16. No park needed. Build3/3 ALP-14/15/54, Design2/2 ALP-75/21, Staging1/2 ALP-28, Quality3/3 ALP-83/85/59. Ready6 ALP-67>84>58>60>61>62, no Intake/Design (Build+Quality full). SLA breach Build ALP-14/15 ~6.5h, Design ALP-21 ~6.5h/ALP-75 ~2.4h. Verdict lane spawned ALP-83/85/59. Dashboard snapshot 01:20 refresh running, Notion updated. Live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:46:29.132Z",
+      "updatedAt": "2026-12-17T21:46:29.108Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "aedb8617-ce72-4c71-b32d-b54c98d26e4c",
+      "body": "Tracker verdict enforcement 2026-12-18 01:22 Asia/Dubai: Quality verdict 01:21 Dubai: ALP-67 QA FAIL (prices relabel USD->EUR no numeric conversion) ->Todo; ALP-84 QA FAIL partial (/destination/india/ 404, no wired test) ->Todo; ALP-83 QA+Security PASS held In Review (wired test uncommitted, Done gate not met). Pulled ALP-85/59 Todo->In Review. Quality 3/3 ALP-83/85/59, CONWIP 9/9 verified, Todo 32. Evidence qv-2026-12-18-0112.md. Live parked, dry-run ON, no Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:22:13.176Z",
+      "updatedAt": "2026-12-17T21:22:13.151Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f51d0cd9-f9bc-4574-9d82-35c7d66f8fad",
+      "body": "Tracker enforcement 2026-12-18 01:16 Asia/Dubai (SPEC-043 pull, ENFORCE)\nLinear 92: In Progress 6 + In Review 3 = CONWIP 9/9; Todo 32, Backlog 32, Done 16, Duplicate 3. No excess to park; epics not In Progress.\nStations: Build 3/3 ALP-14/15/54; Design 2/2 ALP-75/21; Staging 1/2 ALP-28; Quality 3/3 ALP-67/83/84. Ready6 defect-first ALP-85>59>58>60>61>62. No new Intake/Design (Build+Quality full).\nSLA: Build ALP-14/15 ~6.0h breach 4h, ALP-54 ~1.9h OK; Design ALP-21 ~6.0h breach 2h, ALP-75 ~1.9h OK; In Review verdict due 02:54 Dubai, QA+Security verdict lane spawned 01:16 (Playwright CLI, staging only); Ready oldest ~4.9h OK 24h.\nHeartbeat truth: 16 lanes ~69m stale/leases expired, coordinator/cicd ~12m; notion-linear refreshed only. Frontend tester ~131m no activity = stuck, chat-owned. Dashboard snapshot 01:04 Dubai fresh, refresh running.\nNotion body updated 01:16. Live parked, dry-run ON. No Done claimed this run.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:17:14.352Z",
+      "updatedAt": "2026-12-17T21:17:14.320Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "367090e1-929d-4fcc-a91e-0fc189867ca6",
+      "body": "Security sign-off 2026-12-18 00:53 Asia/Dubai: ALP-69 PASS, ALP-71 PASS, ALP-83 PASS security-only (evidence sec-2026-12-18-0053.md).\nEnforced: ALP-69 + ALP-71 -> Done (wired test green + Playwright QA PASS + Security PASS). ALP-83 held In Review (no wired count test).\nPull defect-first: ALP-67 + ALP-84 Todo -> In Review. Quality 3/3 (83/67/84), CONWIP 9/9 restored. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:54:45.323Z",
+      "updatedAt": "2026-12-17T20:54:45.226Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "83c4e2f2-9d9f-4d32-96e0-e0a880d68784",
+      "body": "Quality verdict 2026-12-18 00:51 Asia/Dubai (Playwright CLI 2x 390/1440 light/dark, staging only)\nALP-69 PASS (active/aria-current correct, wired test green) — keep In Review, no Security sign-off, not Done.\nALP-71 PASS (footer 4 legal links 200, 12 dead links absent, wired test green) — keep In Review pending Security.\nALP-83 PASS visual/functional (1 bottom nav, More drawer works) — keep In Review: no dedicated wired count test, no Security sign-off.\nEvidence: workspace/chilly-factory/qv-2026-12-18-0048.md + evidence dir (12 PNGs).\nEnforcement: Quality stays 3/3, CONWIP 9/9, no pull. Next: Security sign-off lane spawned; ALP-83 wired test queued behind Build cap (Build 3/3 full). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:51:57.756Z",
+      "updatedAt": "2026-12-17T20:51:57.687Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cf5d9deb-5ec7-47c6-9ead-8d8406dc73d1",
+      "body": "Tracker enforcement 2026-12-18 00:48 Asia/Dubai (SPEC-043 pull, founder card)\nLinear 92: In Progress 6 + In Review 3 = CONWIP 9/9; Todo 34, Backlog 32, Done 14, Duplicate 3. No excess to park, epics not In Progress.\nStations: Build 3/3 ALP-14/15/54, Design 2/2 ALP-75/21, Staging 1/2 ALP-28, Quality 3/3 ALP-83/69/71. Ready6 defect-first: ALP-67>84>85>59>58>60. No new Intake/Design (Build+Quality full).\nSLA breach: Build ALP-14/15 ~6.9h, ALP-54 ~5h (>4h); Design ALP-21 ~6.6h (>2h). Ready ALP-60 ~4.4h OK (<24h). In Review pickup 30m/verdict 2h: verdict lane spawned 00:48 for ALP-69/71/83.\nHeartbeat truth: 20 lanes ~39m stale, qa ~15m; notion-linear refreshed, others not faked. Frontend tester subagent ~103m no activity = stuck defect (chat-owned). Dashboard snapshot fresh 00:41 Dubai. Notion body rewritten 00:48. Live parked, dry-run ON, no Done claimed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:49:34.501Z",
+      "updatedAt": "2026-12-17T20:49:34.448Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ec483f46-912c-4464-b4c5-97e704ba91be",
+      "body": "Tracker enforcement 2026-12-18 00:12-00:21 Asia/Dubai: parked 21 excess to Todo. Linear 91: In Progress 6 (Build ALP-14/15/54, Design ALP-75/21, Staging ALP-28) + In Review 3 defects (ALP-67/83/84) = CONWIP 9/9, Quality 3/3, Todo 34, Done 14 unchanged. Pull order defect-first ALP-69/71/85 then ALP-59/58. No new Intake/Design while Build+Quality full. SLA breach: ALP-14/15/21/28 ~5h. Heartbeat lanes ~14m stale, wip_build corrected 1->3. Notion body updated, dashboard refresh started 00:20. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:22:41.628Z",
+      "updatedAt": "2026-12-17T20:22:41.611Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

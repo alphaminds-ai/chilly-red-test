@@ -2,7 +2,7 @@
 
 Owner: scrum-master + sdlc-management. Agents: `scrum-master`, `sdlc-management`, `product`, `coordinator`, `architect`; named validators `qa-playwright` + `pentest-security`.
 Index: `docs/SEVEN-STAGE-ASSEMBLY-LINE.md`. Live parked, dry-run ON.
-Gemini dormant (SPEC-056) — never owner/validator/next owner here.
+Gemini retired/removed (2026-12-18, supersedes SPEC-056 dormant) — never owner/validator/next owner here.
 
 ## Purpose
 Break the spec into atomic, dependency-ordered, parallel-ready tasks so independent work runs simultaneously inside WIP caps and nothing starts that cannot finish.
@@ -41,7 +41,7 @@ due +1h), release lease, spawn/notify next owners — never wait for
 tracker/coordinator. Receiver ACKs immediately (`ACK <agent> <time
 Asia/Dubai> lease-30m` + heartbeat lease), updates ≤30m, verdict PASS/FAIL
 + evidence ≤1h. Blocked >30m escalates to Coordinator + Architect.
-Gemini is dormant (SPEC-056): never a next owner, validator, or escalation.
+Gemini is retired/removed (2026-12-18, supersedes SPEC-056 dormant): never a next owner, validator, or escalation.
 Live parked, dry-run ON.
 
 ## References

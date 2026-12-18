@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-76",
+  "github_issue_number": 159,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/159",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-76/wp-admin-high-stories-approved-wa-001037",
+  "title": "[WP Admin] High stories approved WA-001..037",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "c628848f-826b-46a2-bb23-e41bea05df33",
+      "body": "Sohail approved WP admin High batch 2026-12-17 23:24 Asia/Dubai. Sliced into 6 grouped ready-queue issues behind defects, WIP3. Architect plugin mapping recorded. Recount flag: source table lists 26 High rows, not 24 — product recount needed, no stories excluded silently.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:25:41.057Z",
+      "updatedAt": "2026-12-17T19:25:40.959Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

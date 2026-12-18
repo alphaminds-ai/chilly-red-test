@@ -1,0 +1,254 @@
+{
+  "linear_id": "ALP-59",
+  "github_issue_number": 142,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/142",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-59/us-004theme-build-buy-in-3-taps-checkout-never-empty-fix-alp-50-plan",
+  "title": "[US-004][theme-build] Buy in <3 taps, checkout never empty — fix ALP-50 plan-card no-op (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 16,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 16,
+  "comments": [
+    {
+      "id": "f0783e24-fbae-447b-a075-71327da6f8c4",
+      "body": "pentest-security validator 2026-12-18 04:56 Dubai: Security PASS, Defect PASS (ALP-59 scope). Staging test.blackbyte.net only, live parked, dry-run ON, passive, no order/login/spend. PR#30 main 1086a89 harness/test-only, no new endpoint/input/product code. Playwright CLI 390/1440 x light/dark 4/4: headers CSP/HSTS/XFO SAMEORIGIN/nosniff/Referrer/Permissions present dest+checkout 200, unsafe hrefs 0, _blank-noopener 0, dummy hrefs 0, checkout no form/inputs/card fields, centre-tap [false,true,false] -> /checkout/ UAE 3GB/15d Total 9.36, overflow 0, console 0. Flags pre-existing not blocking ALP-59: pageerror ReferenceError s is not defined (ALP-95 family); checkout Step2 has no payment/place-order control/form/input — route as separate defect. Evidence ~/workspace/chilly-factory/qv-alp59-sec-2026-12-18-0456.md. Done-gate: QA+defect+security PASS, coordinator moves state.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:07:11.527Z",
+      "updatedAt": "2026-12-18T01:07:11.467Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7133682e-f93b-414f-a7e2-29f3f62aac7b",
+      "body": "Defect-hunter validator retest (2026-12-18 04:52 Asia/Dubai lease): **PASS** — staging test.blackbyte.net only, live parked, dry-run ON, no order/spend.\n\nPlaywright CLI, fresh context per combo, visible-point tap on UAE non-default plan \"United Arab Emirates 3 GB 15Days\" (9.36 $):\n- 390 light: PASS — only target checked (aria-checked true), checkout Plan 3GB / Duration 15 days / Total 9.36 $, no overflow\n- 390 dark: PASS — same (site theme forced via localStorage and data-theme asserted; prefers-color-scheme alone does not switch this site)\n- 1440 light: PASS — same, no overflow\n- 1440 dark: PASS — same, no overflow\n\nPage error in all 4 combos: `ReferenceError: s is not defined` — distinct from known ALP-95 null addEventListener error (not observed this run); did not break selection/checkout, needs triage/dedupe. Japan/UK duration inconsistency not checked in this run.\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0452-defect-hunter-alp59.md plus watchdog-2026-12-18-0452-defect-hunter-alp59-evidence/ (results.json + 8 screenshots).\nNext owner: coordinator to collect remaining qa-playwright + pentest-security retests; no state move by this lane.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:59:55.671Z",
+      "updatedAt": "2026-12-18T00:59:55.621Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4609d25e-1fe5-4c26-b9ee-30f8ee5fd0e4",
+      "body": "QV qa-playwright independent validation 2026-12-18 04:42 Dubai: PASS (QA lane). Playwright CLI (not MCP), staging test.blackbyte.net only, live parked, dry-run ON, no order/spend. 390 touch + 1440 click x true light/dark (data-theme asserted; colour-scheme emulation alone stays light) 4/4: UAE centre tap on non-default 3GB/15Days card selects [false,true,false], checkout non-empty exact plan 3GB/15 days Total 9.36 $ = card price, overflow 0, console errors 0, screenshots visually inspected. Pageerror 1/combo ReferenceError: s is not defined — known separate ALP-95 family (signature differs from builder null addEventListener), flagged, non-blocking for ALP-59. Evidence ~/workspace/chilly-factory/qv-alp59-2026-12-18-0442.md + qv-alp59-2026-12-18-0442-evidence/. Done-gate: PR30/main1086a89 CI+Security green [x], QA [x], pentest-security [ ], defect-hunter [ ], coordinator state move [ ]. Validator did not move state or merge.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:54:36.231Z",
+      "updatedAt": "2026-12-18T00:54:36.213Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d5180ddd-750e-43f1-95ab-a218135e8909",
+      "body": "ALP-59 PR retry 2026-12-18 04:05 Dubai (backend lane, validators qa-playwright+pentest-security+defect-hunter named): PR #30 https://github.com/sohail-adnan/chilly-red-test/pull/30 merged squash 1086a89 (harness/wired-test only, no product change). Prepared alp59-fix landed with run.py corrected vs current main (ALP-83 test retained). First CI QA gate failed on checkout-URL race in new harness (tap itself selected correctly); fixed with checkout navigation poll, second CI green (TDD/OWASP + QA gate), mergeable clean, merged --require-green. Post-merge main CI + Security green. Local Playwright CLI staging UAE non-default 3GB/15d centre tap 390/1440 x light/dark 4/4: checked [false,true,false], checkout 3GB/15 days/$9.36 (known ALP-95 null addEventListener pageerror remains). Staging smoke home+UAE 200. Live parked, dry-run ON, no order. NOT Done: validators retest still required; Japan/UK 7Days-vs-1-day data inconsistency separate. Evidence ~/workspace/chilly-factory/alp59-2026-12-18-0405.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:37:24.678Z",
+      "updatedAt": "2026-12-18T00:37:24.631Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d8ee7414-49ec-4363-aab7-591d4d82100a",
+      "body": "CORRECTION defect-hunter 2026-12-18 02:00 Dubai: non-preselected card tap NOT REPRODUCED as user tap. Centre tap at 390 failed only because tap point y=951/900 viewport under bottom nav (elementFromPoint=NAV) — never hit card. Visible-point tap selects card2 at 390 light+dark and 1440. Prior 01:40 FAIL is QA geometry artifact. Retest with scroll-settle+visible-point + update qa_gate geometry before Build acts / before Done. Evidence: chilly-factory/defect-hunter-2026-12-18-0200-qa.md B4. Japan/UK duration inconsistency from 01:40 still stands separately.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:52:19.889Z",
+      "updatedAt": "2026-12-17T22:52:19.876Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "94b1b1bb-5748-4876-8902-1a52e7dded9d",
+      "body": "Coordinator 02:00 Asia/Dubai: moved In Progress as expedite inside Build cap 3 (ALP-14/54/59), CONWIP stays 9/9. Active fix lane already running (plan-card centre-tap, QA FAIL evidence qa-alp59-2026-12-18-0140.md). Validators named at Build start (shift-left): qa-playwright + pentest-security + defect-hunter retest on PR diff incl 390/1440 light+dark, wired red-to-green test required, no Done without QA+Security evidence. Test repo/staging only, live parked, dry-run ON, no spend.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:04:27.285Z",
+      "updatedAt": "2026-12-17T22:04:27.247Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ea5e5f2a-70ea-47fb-a132-a3d6210470a8",
+      "body": "[pentest-security] Security verdict 2026-12-18 ~01:45 Dubai (staging test.blackbyte.net only, live parked, dry-run ON, passive GET only): SECURITY PASS, ALP-59 BLOCK Done overall.\n\n- UAE destination/cart/my-account 200; guest checkout 302 -> same-host /cart/ (empty-cart guard, no open redirect).\n- Headers: HSTS, CSP default-src 'self'/object-src 'none'/frame-ancestors 'self' ('unsafe-inline' script/style = known residual), X-Frame SAMEORIGIN, nosniff, Referrer/Permissions restrictive, noindex, cart/checkout/my-account no-store.\n- Links destination 141/cart 64/my-account 63: 0 javascript:/data:/vbscript:, 0 http://, 0 _blank without noopener.\n- Checkout form POST same-host + _wpnonce; hidden product/quantity/days/store, NO client price/total hidden field. security_gate.py exit 0 (2 known WARN unpinned semgrep/zizmor).\n- Residual unknown: chilly_checkout handler not in chilly-red-test repo, server validation of client days/quantity/store not code-verified; hidden days defaults 1 (JS-synced) matches JP/UK 1d-vs-7Days mismatch class. Fix must derive days/price server-side from product ID + cap qty server-side.\n- QA FAIL 01:40 stands (non-preselected centre-tap no-op). Next: build fix + wired test (checked index + checkout plan/duration = tapped card), then qa+security retest incl. tampered days/qty staging POST dry-run/no order. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0145-pentest-security.md. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:48:11.229Z",
+      "updatedAt": "2026-12-17T21:48:11.168Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6a58c0e9-5893-41bf-b878-e672d802b144",
+      "body": "Quality verdict 01:47 Dubai FAIL ->Todo (back to Build): preselected plan checkout 12/12 pass, but centre-tap non-preselected UAE 3GB card no-op (checked [true,false,false], checkout stays 1GB/$3.50); Japan/UK 1-day vs 7Days inconsistency. Evidence workspace/chilly-factory/qv-2026-12-18-0142.md. Fix card-tap + wired test, retest incl 1440-dark. Live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:47:38.772Z",
+      "updatedAt": "2026-12-17T21:47:38.747Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a3cce128-87eb-4324-abc6-1708cf4fa057",
+      "body": "[qa-playwright watchdog 2026-12-18 01:47 Dubai] Independent retest FAIL, staging only, live parked, dry-run ON, no order/spend. Playwright CLI 12/12 (UAE/US/Japan/UK x 390-light/dark,1440-light): first plan pre-selected, checkout non-empty exact total, console 0. BUT centre-tap on non-preselected UAE 3GB/15Days card (390) does NOT select: checked stays [true,false,false], checkout still UAE 1GB/7d/$3.50. Pre-selection masks reopen defect for default plan only; non-default buy journey still broken. Also Japan card 7Days vs 1-day validity (checkout Duration 1 day vs terms 7Days), UK same. NOT Done, back to Build: fix card centre-tap for all cards + wired test asserting checked-index change and checkout=tapped plan, then qa/security/defect-hunter retest. Evidence workspace/chilly-factory/qa-alp59-2026-12-18-0140.md + evidence dir.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:44:41.581Z",
+      "updatedAt": "2026-12-17T21:44:41.570Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f983f1e7-44ef-4325-9196-6eaa0c6237f2",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:24.050Z",
+      "updatedAt": "2026-12-17T19:56:23.995Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f51b2213-69e1-4c12-bc00-eb4f4329e481",
+      "body": "REOPENED by false-Done audit slice A 2026-12-17 ~23:00 Asia/Dubai (Playwright CLI 0.1.26 pinned, staging test.blackbyte.net only, live parked, dry-run ON, no order/spend). Verdict: FAIL at story level (UAE AC itself passes).\n\nUAE passes all 4 combos (390/1440 light+dark manual toggle): centre tap selects radio 15, Go to Checkout -> non-empty /checkout/ UAE 1GB/7d/3.50$ in 2 taps.\n\nOther destinations fail same journey at 390px: United States centre tap (195,494, elementFromPoint=STRONG title) -> checked=[false] reproduced twice, Go to Checkout -> alert 'Please choose a plan first.' Japan tap at computed centre (195,453) navigated to /product/jp_1_7_fixture/ instead of selecting (flaky/layout-shift suspected). UK centre tap selects (control passes). Unchecked radios also render as solid dark dots, selected state ambiguous.\n\nEvidence: workspace/reassess-false-done-2026-12-17/sliceA/REPORT.md + measurements.json + screenshots uae-*/checkout-*/unlimited-dest-*/japan-390-dark.png.\n\nNext: centre-tap select + non-empty checkout verified across ALL staging destinations (not UAE only), QA retest before Done. No code fixed by auditor.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:20:40.152Z",
+      "updatedAt": "2026-12-17T19:20:40.118Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d54ae399-642c-48ae-a2e2-c482f1d8ca33",
+      "body": "Station6 retest PASS 2026-12-17: PR #9 merged e186c12, staging deploy success. UAE centre-tap 390+1440 selects radio no navigation, keyboard selects, Go to Checkout reaches /checkout/ non-empty journey, console 0 errors. No order/spend, dry-run ON, live parked. Done confirmed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:17:20.120Z",
+      "updatedAt": "2026-12-17T18:17:20.108Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "685994b1-3928-4d3c-9775-7799ccc8a603",
+      "body": "Validated Done 2026-12-17 (Playwright CLI, staging test.blackbyte.net, live parked, dry-run ON).\nPR #9 merged main e186c12, CI success (run 50121918706; first run QA checkout timeout unrelated pre-deploy, retrigger green), Deploy staging success, LiteSpeed purged (mu-plugin now inert).\nCentre-tap defect found+fixed: .cas-plan-panel visible inflated card 669px@390, centre hit Plan details -> navigate. Fix hidden until .open, theme 1.0.1, TDD defect test failing-first.\nQA clean URL: card 395px@390 / 356px@1440 dark, panel display none, centre=STRONG title, real mouse centre click selected radio 15 data-selected=true no navigation, Go to Checkout -> /checkout/ non-empty UAE 1GB/7d $3.50 + Hard stop terms, ae.svg naturalWidth 200, broken 0, terms 3/3, dark bg rgb(11,18,32), no overflow.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:16:11.040Z",
+      "updatedAt": "2026-12-17T18:16:11.007Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ae45010f-ea01-416a-882f-30a954b0d763",
+      "body": "QA Lane A retest 2026-12-17 ~22:00 Asia/Dubai (Playwright CLI 0.1.26, staging test.blackbyte.net only, live parked, dry-run ON, no order/spend, PR #8/main 27f077f per handoff): **FAIL — do not close.**\n\nRemaining defect (exact): geometric centre tap on UAE plan card does NOT select. 390px card0 settled rect x16 y12.1 w358 h668.9, centre (195,346.6), elementFromPoint = \"Plan details\" link; real mouse click navigated to /product/ae_1_7/, no radio selection on destination. Cause: share/affiliate panel expanded inside every card (669px tall @390, 630px @1440), pushing Plan details to centre @390; @1440 centre hits share svg icon.\n\nPassing: card-body tap selects ([f,t,f]), keyboard Space selects ([f,f,t]), Go to Checkout -> non-empty /checkout/ UAE 3GB/30d/1/$9.40 hard-stop terms (stopped before payment), ae.svg theme path 200 naturalWidth 200 broken=[], terms 3/3, light/dark x 390/1440 overflow=false md5s differ, console Errors 0, no 4xx/5xx checkout.\n\nEvidence: ~/workspace/qa-station6-2026-12-17/laneA/REPORT.md + 12/14-centre-*-settled.txt, uae-390-centre-settled-{before,after}.png, 32-probe-*, checkout-390-light.png. Fix: collapse in-card share panel / move links out of label so centre tap selects; then QA retest centre 390+1440.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:03:44.412Z",
+      "updatedAt": "2026-12-17T18:03:44.362Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8f1a082f-44b4-43f7-b6de-4a749164b991",
+      "body": "[theme-build] ALP-50 fix PR #8 https://github.com/sohail-adnan/chilly-red-test/pull/8 branch agent/theme-build/ALP-50-v2 @56e6cc1 (supersedes #6 CHANGELOG conflict). Root cause: legacy JS runtime BASE=.../plugins/chilly-ui +\"/flags/\"+cc+\".svg\" (escaped slashes) -> ae.svg 404; share panel inflates card ~594px@390 so centre tap hits share button = click no-op. Fix theme-only: functions.php rewrites var BASE to theme /assets + literal chilly-ui/flags URLs; sg.svg bundled; main.js plan-card select incl share-button tap (data-selected/aria-checked) + checkout fallback only if legacy left product empty. TDD test_alp50 failing-first->pass; tests/run.py + security_gate PASS local. Staging repro light/dark x390/1440: only ae 404 failed, label click+checkout reached /checkout/. Next: CI/QA+security parallel -> merge -> staging FTPS -> QA retest destination light/dark 390/1440 before Done. Live parked, dry-run ON. Dashboard: tracker sync requested (no dashboard write tool in this lane).",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:35:03.838Z",
+      "updatedAt": "2026-12-17T17:35:03.485Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9f0c9808-6894-4d8c-ace4-435765f74580",
+      "body": "Quality/Build sequencing 2026-12-17 ~20:50 Asia/Dubai (staging only, live parked, dry-run ON).\n\nVerified: ALP-59 In Progress (theme-build, US-004 fix ALP-50 plan-card no-op/checkout empty/ae.svg 404); ALP-50 also In Progress — same defect, count as ONE build slice, not two. No comments/evidence on ALP-59 yet.\n\nSequencing (WIP cap 3 total, 1-per-lane):\n- theme-build: ALP-59 is your sole active build. Next: failing test first reproducing ALP-50 (radio check, cart exact plan/days/qty/total, checkout non-empty <3 taps, ae.svg 404), then fix, PR to chilly-red-test, move to In Review same cycle with SHA/PR/CI/staging evidence. Validators: qa-playwright + defect-hunter retest (390+desktop, light/dark, logged-in checkout/My eSIMs).\n- backend: do NOT co-edit ALP-59/ALP-50 files; backend next pickup is ALP-57 (see ALP-57) unless Coordinator confirms cart/session root cause is server-side via handoff.\n- WIP accounting: ALP-58 In Review (validation) + ALP-59/ALP-50 (theme-build) + ALP-57 (backend, Todo->next) = cap 3 full. No other build pickup until one clears.\n\nBlocker check: legacy chilly-ui not in chilly-red-test repo (per ALP-50) — Coordinator confirm fix path before code. Internal blocker, not Sohail. Gemini way-out: if legacy plugin absent from repo, port smallest plan-card/checkout slice into repo plugin with failing test, staging-only, rather than editing live/legacy in place.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:02.057Z",
+      "updatedAt": "2026-12-17T16:52:02.009Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-36",
+  "github_issue_number": 119,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/119",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-36/architect-spec-018-architect-agent-integrationplumbingwiring-ownership",
+  "title": "[architect] SPEC-018 Architect agent — integration/plumbing/wiring ownership",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "ffa45b9f-7ea0-44af-a1b8-93807939518a",
+      "body": "Proactive closure 2026-12-17 (Sohail directive). Done: Architect agent SPEC-018 implemented, registry/dashboard verified, commit e25df94. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:35.215Z",
+      "updatedAt": "2026-12-17T15:14:35.101Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

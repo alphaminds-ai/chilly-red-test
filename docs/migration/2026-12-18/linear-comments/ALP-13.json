@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-13",
+  "github_issue_number": 96,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/96",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-13/spec-008-g3-semgrep-fixedjustified-ci-qadeploy-green",
+  "title": "[SPEC-008 G3] Semgrep fixed/justified + CI QA/Deploy green",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "81ecb84d-7520-45a7-93ba-223e5678336b",
+      "body": "Duplicate of ALP-7 (canonical, lower ID per Gemini way-out). ALP-7 closed Done with Actions green evidence.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:53.594Z",
+      "updatedAt": "2026-12-17T15:14:53.568Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

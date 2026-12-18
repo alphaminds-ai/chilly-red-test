@@ -16,7 +16,7 @@ feature. Stage artifact names below (`requirements.md`, `specs.md`,
 are Sohail's mapping, implemented with this repo's equivalents
 (`specs/NNN-*.md`, GitHub Issues/PRs, GitHub Actions) where named.
 
-Gemini is DORMANT (SPEC-056): never called, never a stage owner, validator,
+Gemini is RETIRED/REMOVED (2026-12-18, supersedes SPEC-056 dormant): never called, never a stage owner, validator,
 next owner, reviewer, or escalation. Protected roles are not weakened:
 Quality (`qa-playwright`), Security (`pentest-security`), Defect Hunter
 (`defect-hunter`), Frontend (`ui-ux-design`/`theme-build`), Integration
@@ -62,7 +62,7 @@ from the binding docs that do exist:
    `docs/KEEP-FIX-REBUILD-DECISION-TREE.md`, Stage 07 monitoring plan:
    dashboard freshness ≤10m, token budgets per stage (proxy labelled
    estimate), incident/defect feedback 07 -> 01, keep/fix/rebuild tripwires
-   escalate to Coordinator + Architect + Product (never Gemini, dormant).
+   escalate to Coordinator + Architect + Product (never Gemini, retired/removed).
 
 ## Three lines (queues) mapped to seven stages
 
@@ -86,7 +86,7 @@ numbering changes:
 
 ## Agent coverage
 
-Every operative agent (22, registry labels minus dormant `gemini`) is
+Every operative agent (22, registry labels minus retired/removed `gemini`) is
 assigned to at least one stage above or a control/service role:
 control = `coordinator`, `scrum-master`, `sdlc-management`; tracker service
 = `notion-linear` (GitHub-first tracking; Linear/Notion read-only).
@@ -103,7 +103,7 @@ Validator: `tests/agents/test_seven_stage_assembly_line.py` wired into
 `docs/PULL-WIRING.md`, `docs/TOKEN-MONITORING.md`,
 `docs/THREE-INTERCONNECTED-ASSEMBLY-LINES.md` (caps; stage numbering
 superseded by this document), `docs/STAGE6-PARALLEL-QUALITY.md` (parallel
-validation slices; now Stage 05), `specs/056-gemini-dormant.md`.
+validation slices; now Stage 05), `specs/056-gemini-dormant.md` (superseded; Gemini retired/removed).
 Audit note: `docs/ASSEMBLY-LINE-OPTIMIZATION.md` and
 `docs/SLICE-SPEC-TEMPLATE.md` were absent on main at audit time; the former
 is created by SPEC-059, the latter is not referenced as existing.
@@ -128,4 +128,4 @@ Required job names/contexts kept stable (no protection weakening):
   synthetic/monitoring staging-only, artifact `stage07-incident-report`,
   failure creates deduplicated incident ticket (fingerprint, owner
   `cicd-devsecops`, ACK 30m); HANDOFF next-owner via PR/issue comment + dispatcher (SPEC-055/057;
-  `workflow_run` trigger rejected by zizmor dangerous-triggers). Gemini dormant, never next owner.
+  `workflow_run` trigger rejected by zizmor dangerous-triggers). Gemini retired/removed, never next owner.

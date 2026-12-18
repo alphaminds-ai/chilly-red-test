@@ -1,7 +1,7 @@
 # SPEC-059 Seven-stage assembly line
 Issue #250. Sohail directed 2026-12-18. Live parked, dry-run ON, private
 `alphaminds-ai/chilly-red-test` only, Linear/Notion read-only, personal
-GitHub never. Gemini dormant (SPEC-056): no call, no next-owner role.
+GitHub never. Gemini retired/removed (2026-12-18, supersedes SPEC-056 dormant): no call, no next-owner role.
 
 ## Problem
 Factory docs used 8-station wording (SPEC-022) and old stage numbering
@@ -22,7 +22,7 @@ seven-stage mapping appended to `docs/AGENTS-REGISTRY.md` and
 job names, per-stage artifacts, deduplicated failure incident ticket).
 Out: Muse Code subscription/API key (not approved — adaptation to the
 current Muse factory, dispatcher fix per SPEC-055/SPEC-057); live deploy
-or live monitoring claim; Gemini reactivation; weakening protected roles.
+or live monitoring claim; Gemini reactivation without Sohail explicit new-agent approval plus latest-model verification; weakening protected roles.
 
 ## Seven stages and artifacts
 01 Requirements & Analysis — `requirements.md` per slice, ambiguity
@@ -56,7 +56,7 @@ SPEC-022 8-station wording; caps/backpressure unchanged.
 - AC2 Given each stage MD, when checked, then trigger, agent execution,
   versioned artifact name, gate/evidence, SLA, and HANDOFF ACK/heartbeat/
   verdict are present. (Test: T-059-2)
-- AC3 Given the operative roster (22 agents, dormant `gemini` excluded),
+- AC3 Given the operative roster (22 agents, retired/removed `gemini` excluded),
   when mapped, then every agent holds ≥1 stage or control/service role and
   Gemini is never owner/validator/next owner. (Test: T-059-3)
 - AC4 Given Stage 07, when an incident occurs, then a deduplicated ticket

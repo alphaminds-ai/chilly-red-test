@@ -2,7 +2,7 @@
 
 Owner: lane owner per task (single owner). Agents: `theme-build`, `backend`, `supplier-api`, `wordpress-platform`, `data-engineering`, `payments`, `growth-localization`, `support-chatbot` (lane owners, single-owner per task/file).
 Index: `docs/SEVEN-STAGE-ASSEMBLY-LINE.md`. Live parked, dry-run ON.
-Gemini dormant (SPEC-056) — never owner/validator/next owner here.
+Gemini retired/removed (2026-12-18, supersedes SPEC-056 dormant) — never owner/validator/next owner here.
 
 ## Purpose
 Implement one atomic task at a time per lane, test-first, small PR, branch age ≤4h.
@@ -41,7 +41,7 @@ due +1h), release lease, spawn/notify next owners — never wait for
 tracker/coordinator. Receiver ACKs immediately (`ACK <agent> <time
 Asia/Dubai> lease-30m` + heartbeat lease), updates ≤30m, verdict PASS/FAIL
 + evidence ≤1h. Blocked >30m escalates to Coordinator + Architect.
-Gemini is dormant (SPEC-056): never a next owner, validator, or escalation.
+Gemini is retired/removed (2026-12-18, supersedes SPEC-056 dormant): never a next owner, validator, or escalation.
 Live parked, dry-run ON.
 
 ## References

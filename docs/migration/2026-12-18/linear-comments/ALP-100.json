@@ -1,0 +1,119 @@
+{
+  "linear_id": "ALP-100",
+  "github_issue_number": 183,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/183",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-100/defect-hunter-checkout-step-22-has-no-paymentplace-order-control",
+  "title": "[defect-hunter] Checkout Step 2/2 has no payment/place-order control (staging)",
+  "expected_comments_count_from_2026_12_18_export": 7,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 7,
+  "comments": [
+    {
+      "id": "087c8b53-c4f7-4d9e-ab73-9d9fc3794dda",
+      "body": "Coordinator 06:43 Dubai: Done (gating acceptance only). QA/Security/Defect PASS qv-alp100-2026-12-18-0638.md 4/4, main 5210eb1 CI/Security/Deploy success, zero order/payment POSTs. Real gateway enablement remains Sohail decision, not validated, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:43:50.770Z",
+      "updatedAt": "2026-12-18T02:43:50.703Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "964df93e-335d-4245-8dad-bfb7f73ec8cb",
+      "body": "QV validator 2026-12-18 06:38 Asia/Dubai (qa-playwright leased ALP-100). Independent Quality+Security+Defect retest, staging test.blackbyte.net only, live parked, dry-run ON, no order/payment submitted, state NOT moved.\n\nCI (chilly-red-test main 5210eb1, latest main): CI success 50210397136, Security success 50210397197, Deploy staging success 50210397135.\n\nRetest cart->checkout 390/1440 x light/dark (data-theme asserted): 4/4 PASS. Gate visible with honest text (payments not enabled, cart saved, no payment taken); Back to cart -> /cart/ and Continue shopping -> /destinations/ both navigate 4/4; terms/legal banners hidden while gated, no 'By placing this order'; no place-order control, no payment_method inputs, zero forms on checkout; dead/dummy controls 0 on cart+checkout (Back chevron separately clicked -> /cart/); console/pageerrors 0, overflow 0; only POSTs from checkout onward were Cloudflare /cdn-cgi/rum beacons, zero order/payment POSTs. Screenshots inspected (390-light, 1440-dark, cart-390-dark) clean.\n\nSecurity PASS (passive): CSP/HSTS/XFO/nosniff/Referrer/Permissions headers present, unsafe hrefs 0, no payment form posting data; CSP script-src 'unsafe-inline' pre-existing note only.\n\nVerdicts: QA PASS / Security PASS / Defect PASS. Done here means gating acceptance only; real gateway enablement remains Sohail decision and is not validated here.\nEvidence: ~/workspace/chilly-factory/qv-alp100-2026-12-18-0638.md + qv-alp100-2026-12-18-0638-evidence/ (20 PNG, results.json, back-button-probe.json).",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:43:19.225Z",
+      "updatedAt": "2026-12-18T02:43:19.210Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "bde3fbe5-6f56-497f-93d7-fd21fc025cbb",
+      "body": "[pentest-security validator, 2026-12-18 06:42 Asia/Dubai] SECURITY verdict: PASS (security acceptance only; not Done — QA + defect-hunter verdicts and coordinator gate still needed).\n\nIndependent check, staging test.blackbyte.net only, fresh guest contexts, Playwright CLI, dry-run ON, no order/payment/login: 390/1440 x light/dark (data-theme asserted), add plan to cart -> checkout: 4/4 PASS. Gate visible and honest in 4/4 (\"Payments are not enabled yet... orders cannot be placed right now... no payment has been taken\"). No place-order/pay control visible or anywhere in DOM (0/4 runs), no payment-method/card inputs (0 in DOM), no #payment container or visible checkout form, terms/legal \"by placing this order\" banners hidden, Back to cart (2/2 clicked -> /cart/) and Continue shopping (2/2 clicked -> /destinations/) same-site and working, no wp-admin/supplier links or supplier names exposed to guest, no console/page errors, no overflow. Screenshots 390-light + 1440-dark visually inspected. Residual: gate is client-side but there is no underlying order/payment control to unhide, so no bypass path; re-validate security when a real gateway is enabled (Sohail decision queued).\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0637-pentest-security-alp100.md (+ watchdog-2026-12-18-0637-pentest-security-alp100-evidence/)",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:42:31.375Z",
+      "updatedAt": "2026-12-18T02:42:31.313Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "24b4160a-6a18-4ced-82a6-5edb417fc211",
+      "body": "Coordinator 06:37 Dubai: Build->In Review Quality (67/95/100). PR#38+#40 merged 5210eb1, gating slice smoke 4/4 evidence alp100-fix-2026-12-18-0605.md. Gateway enablement queued for Sohail; Done only on gating acceptance + QA/Security/Defect PASS.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:11.348Z",
+      "updatedAt": "2026-12-18T02:37:11.297Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a03c4ef0-d08b-48f8-850b-fd4bfbd5135f",
+      "body": "Build lane (backend) 2026-12-18 06:05-06:37 Dubai, staging only, live parked, dry-run ON, no order submitted. Root cause: legacy custom checkout (#chilly-pay-wrap) replaces Woo checkout entirely - no Woo form/payment method/place-order in DOM, terms banner still implied an order. No gateway enabled (enabling one needs Sohail decision: gateway/credentials/spend), so shipped honest gating slice: 'Payments are not enabled yet' notice (role=status, cart saved, no payment taken) + working Back to cart / Continue shopping, terms+legal banners hidden while gated, gate auto-stands-down if a real payment control renders, never submits an order. TDD tests/defects/test_alp100_checkout_payment_gate.py red->green wired tests/run.py. PR #38 CI green merged 22c9253, PR #40 (legal banner follow-up from visual inspection) CI green merged 5210eb1, staging deploy success both. Playwright CLI smoke 390/1440 light+dark 4/4 PASS (gate+links visible, banner hidden, no overflow/errors, Back to cart works), screenshots inspected. Evidence ~/workspace/chilly-factory/alp100-fix-2026-12-18-0605.md + evidence dir. Validators qa-playwright+pentest-security+defect-hunter: independent QV next cycle before Done. State not moved by build lane.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:36:42.553Z",
+      "updatedAt": "2026-12-18T02:36:42.527Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "06aeaee3-1a20-4447-9c5f-6fdc6f4d410d",
+      "body": "Coordinator 06:00 Dubai pull: Todo->In Progress Build (54/98/100 after ALP-54 park, CONWIP9). Checkout Step2 no payment/place-order defect FAIL 0/4 evidence qv-alp100-2026-12-18-0542.md. Validators named at Build start: qa-playwright+pentest-security+defect-hunter shift-left. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:04:53.480Z",
+      "updatedAt": "2026-12-18T02:04:53.440Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "507085b8-c117-46db-9009-8cf2e0da4146",
+      "body": "QV verdict 2026-12-18 05:47 Asia/Dubai (qa-playwright, Quality+Security+Defect lane): **FAIL — defect reproduced 0/4.** Staging test.blackbyte.net only, live parked, dry-run ON, no order submitted.\n\nPlaywright CLI fresh contexts 390+1440 x light+dark (theme asserted via data-theme, 4/4 matched): add UAE 3GB/15Days (ae_3_15, $9.36) to cart -> /checkout/ HTTP 200 lands directly on Payment Step 2/2. In all 4 runs: no payment method selector, no place-order/pay control or form, and no gating message. Visible controls are only back button, logo, footer/terms links; body is summary + plan data terms + 'By placing this order you agree...' banner with no order action — silent dead end. No overflow, no console/page errors; screenshots visually inspected (390-light, 1440-dark).\n\nEvidence: ~/workspace/chilly-factory/qv-alp100-2026-12-18-0542.md + qv-alp100-2026-12-18-0542-evidence/ (results.json, 8 screenshots, script).\n\nFor build lane (Build full 54/98/99, this FAIL queues): render payment method (dry-run only) + place-order control, or formally gate Step 2/2 with a clear message; reconcile the terms banner; wired test red->green, then QA+Security+Defect retest before Done. Validator moved no state, no commit/merge.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:47:29.002Z",
+      "updatedAt": "2026-12-18T01:47:28.894Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

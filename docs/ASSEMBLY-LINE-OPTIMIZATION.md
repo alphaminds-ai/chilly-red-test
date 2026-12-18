@@ -3,7 +3,7 @@
 Audit note 2026-12-18: this file was absent on main when SPEC-059 audited
 the repo, so it is created here with the SPEC-043 rules as recorded in the
 factory skill, remapped to the seven stages. Live parked, dry-run ON.
-Gemini dormant (SPEC-056): no way-out, review, or next-owner role;
+Gemini retired/removed (2026-12-18, supersedes SPEC-056 dormant): no way-out, review, or next-owner role;
 blocker way-outs = Coordinator + Architect.
 
 ## Pull system (gates unchanged)

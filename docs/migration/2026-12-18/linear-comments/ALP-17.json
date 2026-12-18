@@ -1,0 +1,13 @@
+{
+  "linear_id": "ALP-17",
+  "github_issue_number": 100,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/100",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-17/spec-008-w2us-c04c05-checkout-delta-price-change-device-block-crypto",
+  "title": "[SPEC-008 W2][US-C04/C05] Checkout delta: price-change, device block, crypto states, idempotency",
+  "expected_comments_count_from_2026_12_18_export": 0,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 0,
+  "comments": []
+}

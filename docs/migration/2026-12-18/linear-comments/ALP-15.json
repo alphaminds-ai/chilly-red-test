@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-15",
+  "github_issue_number": 98,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/98",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-15/spec-008-w1us-c06-email-code-auth-once-to-frontend-dashboard-gemini",
+  "title": "[SPEC-008 W1][US-C06] Email-code auth once to frontend dashboard (Gemini 003)",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "872df90a-501a-4360-bf4a-5df112cc90f9",
+      "body": "Coordinator 02:00 Asia/Dubai pull correction (SPEC-043): parked Todo — Build cap 3/3, started ~6.8h (SLA 4h breach), no update ~137m, no active executor found in idle sweep; same plugin-build lane as ALP-14. Expedite ALP-59 (active fix lane, QA FAIL 01:47) takes the Build slot inside cap. Re-pull defect>In Review>High when a Build slot frees. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:04:25.039Z",
+      "updatedAt": "2026-12-17T22:04:25.020Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ee381e1d-a25d-436a-910d-6c5579e1f2ad",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: backend + theme-build. Next: email-code auth frontend dashboard TDD slice, QA Playwright. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:00.384Z",
+      "updatedAt": "2026-12-17T15:15:00.372Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 name: Seven-stage operations
 
 # SPEC-059 Stage 07 Operations & Maintenance. Staging only while live is
-# parked; no live monitoring claim. Dry-run ON. Gemini dormant.
+# parked; no live monitoring claim. Dry-run ON. Gemini retired/removed.
 on:
   schedule:
     - cron: '*/30 * * * *'

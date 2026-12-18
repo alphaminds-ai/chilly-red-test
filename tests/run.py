@@ -56,6 +56,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_alp68_language_selector.py'
 if r.returncode: fails.append('alp68_language: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_idle_watchdog.py'],capture_output=True,text=True)
 if r.returncode: fails.append('idle_watchdog: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_qa_gate_timeout.py'],capture_output=True,text=True)
+if r.returncode: fails.append('qa_gate_timeout: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_interactive_control_hunt.py'],capture_output=True,text=True)
 if r.returncode: fails.append('interactive_control_hunt: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_alp72_my_account_login_visible.py'],capture_output=True,text=True)

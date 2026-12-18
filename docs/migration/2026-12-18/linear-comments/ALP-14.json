@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-14",
+  "github_issue_number": 97,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/97",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-14/spec-008-w1-core-dry-run-guard-audit-mcp-ability-registry-security",
+  "title": "[SPEC-008 W1] Core: dry-run guard, audit, MCP ability registry, security-auth, mail-identity",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "b1a479c2-282b-40a7-a638-ea114337c3e6",
+      "body": "Coordinator 02:10 Asia/Dubai: parked Todo — Build cap 3/3, ~6.9h started (SLA 4h breach), no active executor in idle sweep; defect ALP-67 (QA FAIL 02:10) pulls the slot defect-first. Re-pull when Build slot frees. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:10:59.673Z",
+      "updatedAt": "2026-12-17T22:10:59.657Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "65456a7a-3d4e-4b30-8353-5a890fb3820e",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: backend (Backend Engineer) + architect gate. Next: dry-run guard/audit/MCP registry spec-test slice. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:57.176Z",
+      "updatedAt": "2026-12-17T15:14:57.164Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

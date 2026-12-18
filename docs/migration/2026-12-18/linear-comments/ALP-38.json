@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-38",
+  "github_issue_number": 121,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/121",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-38/spec-021-backend-agent-server-side-logic-ownership-29-active",
+  "title": "[SPEC-021] Backend agent — server-side logic ownership (29 active)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "6b8e9d14-7fba-449f-953b-8781bd3a6403",
+      "body": "Proactive closure 2026-12-17 (Sohail directive). Done: Backend agent SPEC-021 implemented, commit 1c86e8b, dashboard verified. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:42.875Z",
+      "updatedAt": "2026-12-17T15:14:42.863Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "linear_id": "ALP-83",
+  "github_issue_number": 166,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/166",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-83/defect-hunteralp-74-p1-duplicate-legacy-bottom-nav-chilly-bottom-nav",
+  "title": "[defect-hunter][ALP-74 P1] Duplicate legacy bottom nav #chilly-bottom-nav + More dead (staging)",
+  "expected_comments_count_from_2026_12_18_export": 16,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 16,
+  "comments": [
+    {
+      "id": "ede1f9d5-b1f1-4799-a942-187a7445510d",
+      "body": "QV independent validator 2026-12-18 08:00 Asia/Dubai — VERDICT: PASS (ALP-83 scope), state not moved, coordinator decides Done.\n\nEvidence: ~/workspace/chilly-factory/qv-alp83-2026-12-18-0800.md + qv-alp83-2026-12-18-0800-evidence/ (results.json, 30 PNG), script ~/workspace/tools/playwright-cli/qv-alp83-0800.mjs. Staging only, live parked, dry-run ON.\n\nGates:\n- Single bottom nav / legacy 0: PASS — 20/20 cells (390+1440 x light+dark, data-theme asserted, cache-bust+reload; home, /local-ip-esim/, /destination/united-arab-emirates/, /cart/, /checkout/) exactly 1 .chilly-bottom-nav (visible 390, hidden 1440), legacy #chilly-bottom-nav 0, overflow 0, pageerrors 0, console errors 0.\n- More drawer: PASS — 1 control, opens #chilly-more-drawer, 5 links, aria-expanded=true, 10/10 mobile cells.\n- Visual (SPEC-040, inspected 390-dark-home, 390-light-local-ip-more, 390-light-cart-more, 1440-light-checkout): PASS with residual below.\n- Wired test: PASS — tests/defects/test_alp83_duplicate_bottom_nav.py wired tests/run.py:62, re-run PASS (count=1, legacy id=0).\n- CI: main 80d9295 (ALP-102 PR#53; SPEC-046 landed during validation) Deploy staging success, CI+Security still in_progress at last check — not claimed green; prior e80a3db CI+Security success. Confirm 80d9295 CI before Done if strict.\n- Passive security: PASS w/ known residuals — CSP/nosniff/SAMEORIGIN/HSTS/referrer/Permissions-Policy present, no x-powered-by, guest visible wp-admin/wp-login links 0/20, unsafe/http hrefs 0; CSP script-src unsafe-inline + 1 inline handler on /local-ip-esim/ remain.\n\nNon-blocking residuals: (1) /local-ip-esim/ 390 light+dark Share pill overlaps drawer Basket/Log in rows (visually confirmed) — route as visual defect; (2) drawer label drift there (Basket/Log in vs Cart/Log in / Register); (3) aria-current only on home = ALP-69 scope.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:20:36.352Z",
+      "updatedAt": "2026-12-18T04:20:36.260Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "109b6426-b55b-4c31-89cd-91a93f7dec34",
+      "body": "**Build lane 07:42 Dubai: already fixed by ALP-86 — no duplicate change made, ready for QV** (staging test.blackbyte.net only, live parked, dry-run ON, state not moved by builder)\n\nFresh Playwright CLI verification (script `~/workspace/tools/playwright-cli/alp83-0742.mjs`, evidence `~/workspace/chilly-factory/alp83-fix-2026-12-18-0742.md` + `alp83-fix-2026-12-18-0742-evidence/` results.json/run.log/18 PNG, 390-light-local-ip-more + 390-dark-home visually inspected): 390+1440 x light+dark x `/` + `/local-ip-esim/` + `/destination/united-arab-emirates/` = 12/12 HTTP 200. Every cell exactly 1 `.chilly-bottom-nav` (visible 390, hidden by design 1440), legacy `#chilly-bottom-nav` 0/0 — including `/local-ip-esim/`, the sole 06:12 HOLD blocker (was theme 0 / legacy 1), now fixed consistent with ALP-86 evidence `alp86-fix-2026-12-18-0642-evidence/results.json` (bottomNav=1, legacyNav=0, moreWorks=true). More at 390: 6/6 single control opens drawer (5 links, aria-expanded=true). data-theme light/dark correct all pages, overflow 0 in 12/12, no pageerrors (ALP-101 error also absent this run, separate ticket). aria-current: Home only on home; destination/local-ip mark none — known ALP-69 scope. Minor cosmetic: drawer Basket/Log in rows partly behind Share pill on 390 light local-ip.\n\nWired test re-run PASS: `tests/defects/test_alp83_duplicate_bottom_nav.py` (wired tests/run.py:62, PR #29 CI green merged 8261535 earlier) — count=1, legacy id=0. Passive security: CSP/nosniff/SAMEORIGIN/referrer/HSTS present, 0 unsafe or http:// hrefs, 1 residual inline handler on /local-ip-esim/.\n\nNo new PR: nothing left to change for ALP-83; a duplicate fix would be fake. Next: tracker move to In Review, QV verdict + Security sign-off. Not Done from build lane.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:01:14.901Z",
+      "updatedAt": "2026-12-18T04:01:14.763Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "933fec78-3093-4431-bb48-fbc73e5aa368",
+      "body": "Coordinator 06:37 Dubai cap enforcement: In Review->Todo HOLD on ALP-86 template; Quality cap 3 restored for merged ALP-100 validation. Re-pull when ALP-86 fix lands.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:04.699Z",
+      "updatedAt": "2026-12-18T02:37:04.656Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7e57b409-5d1e-47f4-8476-4dec175f79bc",
+      "body": "**Quality validator verdict: HOLD** (2026-12-18 ~06:15 Asia/Dubai, staging test.blackbyte.net only, live parked, dry-run ON)\n\nPlaywright CLI, 390+1440 x light+dark x home / + /local-ip-esim/ + /destination/united-arab-emirates/ = 12 cells, all 200. Evidence: `~/workspace/chilly-factory/qv-alp83-2026-12-18-0612.md` + `qv-alp83-2026-12-18-0612-evidence/` (results.json, run.log, 18 PNG).\n\nPASS on theme pages (8/8): exactly one `.chilly-bottom-nav` (visible 390, hidden by design 1440), legacy `#chilly-bottom-nav` 0/0, single More opens drawer (5 links, aria-expanded false->true), home aria-current=page on Home only, overflow 0 everywhere. Note: destination page marks no item current (eSIM not flagged) - ALP-69 scope observation.\n\nHOLD blocker: `/local-ip-esim/` 4/4 still theme nav 0, legacy `#chilly-bottom-nav` 1 visible at 390 and 1440, More is a /support/ link (no drawer), no aria-current - the known ALP-86 SEO-template residual, reported separately. Acceptance \"legacy removed on all pages\" not met until ALP-86 lands; dedupe itself holds wherever the theme renders. Re-QV /local-ip-esim/ only after ALP-86.\n\nSeparate: ALP-101 `s is not defined` pageerror on destination page 4/4 (absent elsewhere); Permissions-Policy interest-cohort warning all pages. Passive security: CSP/nosniff/SAMEORIGIN/referrer-policy/HSTS present, 0 unsafe (javascript:/data:) or http:// hrefs; 1 inline handler only on /local-ip-esim/ (ALP-86).\n\nState not moved by validator - tracker/coordinator decides. Recommend keep In Review pending ALP-86; not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:18:12.585Z",
+      "updatedAt": "2026-12-18T02:18:12.552Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "489a83de-393a-457b-a874-0c1b58601e91",
+      "body": "Coordinator 06:00 Dubai pull: In Review->Todo HOLD on ALP-86 SEO template (FAIL unchanged 05:59); frees Quality slot for merged ALP-99 validation. Re-pull when ALP-86 fix lands. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:04:57.164Z",
+      "updatedAt": "2026-12-18T02:04:57.103Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6b878bdf-786c-4f8f-aac2-d2f89549a0b7",
+      "body": "Defect-hunter 04:00 Dubai HOLD: home/destinations 8/8 + repeat PASS (1 bottom nav, legacy 0, no dup/overflow), /local-ip-esim/ legacy #chilly-bottom-nav=1 in 6/6 QA, dark ignored (ALP-86 SEO template root). Wired test/PR29/CI pass. Next: theme-build/growth fix ALP-86 template, re-QV. Evidence chilly-factory/defect-hunter-2026-12-18-0400-qa.md + -security.md. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:09:56.802Z",
+      "updatedAt": "2026-12-18T00:09:56.718Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4919687b-d808-450c-9e79-b3b4a7ba3354",
+      "body": "[defect-hunter watchdog 2026-12-18 03:32 Dubai] Re-QV after PR #29 merge 8261535. Playwright CLI staging only: home 390/1440 light+dark 200, exactly 1 .chilly-bottom-nav, legacy #chilly-bottom-nav 0, 1 More toggle, 1 drawer, no overflow PASS; /destinations/ 390 light PASS same counts; wired test PASS locally. HOLD not Done: /local-ip-esim/ 390 light still legacy #chilly-bottom-nav 1, theme nav 0, More/drawer 0, theme attr null (ALP-86 SEO template root). Next theme-build/growth-localization ALP-86 fix, then retest all pages. Evidence ~/workspace/chilly-factory/watchdog-2026-12-18-0332-defect-hunter-alp83.md + evidence dir. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:35:25.475Z",
+      "updatedAt": "2026-12-17T23:35:25.439Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e5641cd0-e07c-4fb3-bab1-fd560f069244",
+      "body": "[cicd-devsecops watchdog 2026-12-18 03:21 Dubai] ALP-83 commit/PR/CI blocker landed. PR #29 https://github.com/sohail-adnan/chilly-red-test/pull/29 branch agent/cicd-devsecops/ALP-83-wired-test: wired test tests/defects/test_alp83_duplicate_bottom_nav.py + tests/run.py + CHANGELOG only, no theme/staging code. CI run 50182576390 success (TDD+QA gates), green auto-merge per SPEC-032 merge sha 8261535, test verified present on remote main. Evidence ~/workspace/chilly-factory/watchdog-2026-12-18-0321-cicd-devsecops-alp83.md. ALP-83 stays In Review, not Done: validators qa-playwright+defect-hunter re-QV and legacy 0 on all pages incl SEO template residual (ALP-86 root) still required. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:29:28.889Z",
+      "updatedAt": "2026-12-17T23:29:28.852Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1e1b1241-1240-428d-b842-e4b2a5a8803f",
+      "body": "Defect-hunter 02:00 Dubai QA+Security: PASS 2x exactly 1 bottom nav, legacy id 0, More drawer/Escape/links work 390/1440 light/dark. Done HOLD unchanged: wired test local pass, commit+CI evidence absent. Owner build/coordinator commit via PR + CI green, then Done-eligible. Evidence defect-hunter-2026-12-18-0200-qa/security.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:52:21.924Z",
+      "updatedAt": "2026-12-17T22:52:21.878Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b6892f31-75af-4364-9196-d079d2116990",
+      "body": "[cicd-devsecops watchdog 2026-12-18 02:46 Dubai] Leased ALP-83 (In Review, High P1). CI/commit gate re-verified: local tests/defects/test_alp83_duplicate_bottom_nav.py PASS (count=1, legacy id=0), wired in local tests/run.py line 62; local chilly-red-test checkout is not a git repository, so no local commit possible here. Remote sohail-adnan/chilly-red-test main: test file absent (get_file_contents not found). Open PRs #12/#4/#1 only, none carries ALP-83 test. Build WIP cap 3 already reached, so no new build PR opened this wake. Verdict HOLD In Review, not Done. Next when a build slot frees: test-only PR (test file + run.py wiring only), CI green, then Done without re-QA per 01:47 verdict. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:48:23.336Z",
+      "updatedAt": "2026-12-17T22:48:23.273Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7d4a8674-ca39-4977-a08f-875385ae0c42",
+      "body": "Verdict 01:47 Dubai HOLD In Review: QA+Security PASS, wired test exists and passes locally, Playwright pass; missing gate = commit via PR + CI-green evidence (test still uncommitted/unverifiable remote). No re-QA needed after commit+CI. Evidence qv-2026-12-18-0142.md.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:47:44.861Z",
+      "updatedAt": "2026-12-17T21:47:44.808Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "250fe1bf-6c56-4289-942f-306f6117dd65",
+      "body": "[defect-hunter validator 2026-12-18 00:51 Dubai] Wired-test gap CLOSED locally (test-only, uncommitted, WIP cap 3 — no build/merge/deploy; staging only, live parked, dry-run ON). Added tests/defects/test_alp83_duplicate_bottom_nav.py + wired in tests/run.py (defect_gate_wiring requires it): asserts exactly 1 .chilly-bottom-nav nav across wp-content markup, legacy #chilly-bottom-nav id/selector =0, no /all-destinations/ in header.php, exactly 1 More toggle + 1 #chilly-more-drawer. Green: python3 tests/defects/test_alp83_duplicate_bottom_nav.py exit 0; full tests/run.py exit 0 (47 specs). Red (local /tmp mutation copies, staging untouched): legacy nav re-added exit 1; second .chilly-bottom-nav in footer exit 1 (count=2). Staging curl / + /destinations/: class-nav=1, legacy-id=0, matching qv-2026-12-18-0048 visual PASS. NOT Done: coordinator to commit/PR when WIP frees + Security sign-off still pending. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0051-defect-hunter.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:57:46.388Z",
+      "updatedAt": "2026-12-17T20:57:46.354Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e9971319-080c-4049-97c2-ac48a8942aac",
+      "body": "**Quality verdict 2026-12-18: PASS (visual/functional) — keep In Review, NOT Done yet.**\n\nQA 2x + spot-check: exactly 1 bottom nav (all=1, visible=1) at 390 light+dark, 0 visible at 1440 light+dark; More opens `#chilly-more-drawer` (aria-expanded=true, 5 links) in QA runs. Duplicate legacy nav / dead More not reproduced.\n\nDone blocked only on gate evidence: no red->green wired test counting visible bottom navs (package-4 notes gate inspected only first nav) and no explicit Security verdict for this issue in evidence. Next: attach wired count test (1 @390, 0 @1440, More drawer) green in CI + security sign-off, then Done without re-fix.\n\nEvidence: defect-hunter-2026-12-18-0000-qa.md + -security.md, allocation-2026-12-18/package-4.md, Playwright CLI spot-check 2026-12-18 ~00:25 Asia/Dubai staging test.blackbyte.net 390+1440 light/dark (scripts ~/workspace/tools/playwright-cli/qv-0022.mjs, qv-0022b.mjs). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:29:36.259Z",
+      "updatedAt": "2026-12-17T20:29:36.211Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f99360df-7c06-4897-bd4e-815dfc254ea8",
+      "body": "Defect-hunter 2026-12-18 QA PASS 2x: exactly 1 bottom nav, More drawer 5 links, 390 light+dark. Security lane conditional pass overall. Coordinator: validate Done gate (red->green wired test exists? SPEC-037) before Done. Evidence chilly-factory/defect-hunter-2026-12-18-0000-qa.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:14:05.898Z",
+      "updatedAt": "2026-12-17T20:14:05.869Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "30a01b1f-a4e3-41fe-ba51-ebf420714270",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:40.005Z",
+      "updatedAt": "2026-12-17T19:56:39.985Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "aa48a52c-bc21-46ef-bf9f-adb696cd0e96",
+      "body": "[SPEC-033 watchdog 23:42 Asia/Dubai] defect-hunter leased ALP-83 (P1 child of ALP-74, defects-first, 0 In Review). Verdict: NOT reproduced on staging 19:45Z — appears already fixed, do NOT mark Done yet. Playwright CLI logged-out test.blackbyte.net only: / 390 light/dark, / 1440, /destinations/, /my-account/, /support/, /cart/ all 200; #chilly-bottom-nav=0, .chilly-bottom-nav=1 (visible 390, hidden 1440), 1 More button opening #chilly-more-drawer aria-expanded false->true, aria-current follows. curl raw HTML 5/5 confirms. Dedupe: ALP-69 may own fix (unknown). Next: theme-build confirm server-side removal + red->green regression test, then qa-playwright+defect-hunter retest. Blocker internal builder/QA only. Evidence ~/workspace/chilly-factory/watchdog-2026-12-17-2342/defect-hunter.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:47:26.736Z",
+      "updatedAt": "2026-12-17T19:47:26.667Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

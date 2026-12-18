@@ -40,8 +40,8 @@ Required job names/contexts kept stable (no protection weakening):
 - 03 Planning: same gate, `tasks.mmd` dependency check when present.
 - 04 Implementation: `ci.yml` quality job Stage 04 lint/unit/build steps.
 - 05 Tests: QA gate (Playwright), Stage 05 security/OWASP steps,
-  `security.yml`, stage6 slices (= Stage 05), artifact `qa-artifacts`
-  (test reports/coverage logs).
+  `security.yml`, stage6 slices (= Stage 05), artifacts `qa-artifacts-light`/`qa-artifacts-dark`
+  (`qa-screenshots/`, test reports/coverage logs).
 - 06 Deployment: `deploy.yml` Stage 06 staging FTPS + smoke, artifact
   `stage06-release-changelog`; `release.yml` tag build. Live manual only
   after Sohail approval, dry-run ON.
@@ -49,4 +49,4 @@ Required job names/contexts kept stable (no protection weakening):
   synthetic/monitoring staging-only, artifact `stage07-incident-report`,
   failure creates deduplicated incident ticket (fingerprint, owner
   `cicd-devsecops`, ACK 30m); HANDOFF next-owner via PR/issue comment + dispatcher (SPEC-055/057;
-  `workflow_run` trigger rejected by zizmor dangerous-triggers). Gemini dormant, never next owner.
+  `workflow_run` trigger rejected by zizmor dangerous-triggers). Gemini retired/removed, never next owner.

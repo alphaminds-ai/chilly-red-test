@@ -1,0 +1,479 @@
+{
+  "linear_id": "ALP-56",
+  "github_issue_number": 139,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/139",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-56/spec-025-loop-closure-in-review-handoff-scrum-pickup-pr-discipline",
+  "title": "[SPEC-025] Loop closure — In Review handoff, Scrum pickup, PR discipline, Done-only rewards (22 agents)",
+  "expected_comments_count_from_2026_12_18_export": 28,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 31,
+  "comments": [
+    {
+      "id": "b06fa512-373b-421d-ae0d-522977e0ec13",
+      "body": "SPEC-033 watchdog 2026-12-18 16:07-16:10 Asia/Dubai: coordinator wake (idle 12982s, ALP-56), payload idle 22 / leases 2 / WIP 3. Recheck: idle 22, active leases 3/3 (defect-hunter ALP-85 to ~16:10, qa-playwright ALP-90 to ~16:25, wordpress-platform #219 to ~16:32), build WIP 3/3. Spawn withheld — leasing coordinator now would exceed the 3-lease cap and jump the queued pentest-security ALP-105 In Review validator and cicd-devsecops ALP-85 defect lanes; no duplicate spawn, no subagent spawn tool in this hook worker. Queue audit: no open coordinator defect, no open Urgent (ALP-5 Done, ALP-11/12/13 Duplicate); only In Review item is ALP-105 High (validator pentest-security, queued); coordinator queue ALP-28 High In Progress, then High Todo ALP-56, ALP-66, ALP-65, ALP-64, then ALP-29 Medium Todo. Coordinator queued after pentest/cicd for ALP-56 LOOP-06 pickup audit. Internal cap wait, not blocked-external, not Done. Live chilly.red parked, dry-run ON, no spend/destructive/credentials/legal-pricing/outward action. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1607-coordinator-alp56.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:09:35.397Z",
+      "updatedAt": "2026-12-18T12:09:35.307Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2f08bb91-16f9-4f3e-93e8-197c48510830",
+      "body": "Watchdog 2026-12-18 12:55 Dubai (scrum-master): spawn withheld — recheck leases 4/3 cap (ALP-62 ~13:00, ALP-8 ~13:10, ALP-58+ALP-85 ~13:18), WIP build 3/3, idle 21 payload/22 recheck, CONWIP 8/9 (In Progress 7 + In Review ALP-105). No open scrum defect, no scrum In Review validator; ALP-56 High Todo queued next free lease for LOOP-06 pickup audit. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1255-scrum-master-alp56.md. Not Done, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:56:33.497Z",
+      "updatedAt": "2026-12-18T08:56:33.346Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6e7ab5df-735e-4b1d-aaf0-3a26f365ddf6",
+      "body": "SPEC-033 watchdog 12:23 Dubai: coordinator wake (idle 28,807s in payload, idle 22, leases 2, WIP 3). Recheck: leases 3/3 (qa-playwright ALP-8 to 12:28, pentest-security ALP-105 to 12:39, cicd-devsecops ALP-85 to 12:43), build WIP 3/3, wake empty — spawn withheld, no lease taken, no duplicate. Queue audit: no open coordinator defect, no Urgent open; In Review only ALP-105 High already leased to pentest-security; coordinator High/Todo ALP-56 next ahead of ALP-66/65/64; CONWIP 8/9 (In Progress 7 + In Review 1). ALP-56 queued as coordinator next pickup at first free lease for LOOP-06 pickup audit. Evidence: watchdog-2026-12-18-1223-coordinator-alp56.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:24:13.814Z",
+      "updatedAt": "2026-12-18T08:24:13.763Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8972bd31-13f4-45c9-8a94-3334db134370",
+      "body": "[scrum-master] Watchdog wake 2026-12-18 08:04 Asia/Dubai (idle 15530s, idle_count 22 at poll). Flow audit via Linear CLI (99 issues): In Progress 6 (ALP-102/83/103/28/75/21), In Review 3 (ALP-86/87/88, combined qa-playwright validator already leased to 08:29 Dubai), Todo High 25. CONWIP 9/9, build WIP 3/3, active leases 3/3 (ALP-85 to 08:24, ALP-102 to 08:25, ALP-86 to 08:29 Dubai) — extra spawn/lease withheld to respect caps, no duplicate. ALP-56 (High, Todo) queued as scrum-master next pickup at first free lease for LOOP-06 pickup audit (owner+validator same cycle). Evidence: workspace/chilly-factory/watchdog-2026-12-18-0804-scrum-master-alp56.md. Not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:05:48.553Z",
+      "updatedAt": "2026-12-18T04:05:48.507Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f9b3e9d2-e88c-4b01-a18b-0d04455233b7",
+      "body": "Scrum-master flow slice 2026-12-18 03:36 Dubai (watchdog lease, evidence: watchdog-2026-12-18-0336-scrum-master-alp56.md). Verified via Linear CLI + heartbeat: In Review 3 (ALP-83 HOLD re-QV, ALP-84 no validator lease evidenced, ALP-85 HOLD 503/no live lease), In Progress 6, Todo High 26, CONWIP 9/9 and build WIP 3/3 — at cap, no breach evidenced, no new pull without completion/park. Top gap: coordinator allocation — 13 lanes stale ~212 min awaiting coordinator pull, coordinator lane itself ~93 min stale/lease expired. Next owners: coordinator (allocation + ALP-84 validator lease to qa-playwright), defect-hunter/theme-build (ALP-83/ALP-86 fix), cicd-devsecops/backend then pentest-security (ALP-85 root cause + retest), notion-linear (record In Review validator ownership; all 3 assignee null). ALP-56 stays Todo, not Done; no state/priority/label/assignee changed by this slice.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:40:18.266Z",
+      "updatedAt": "2026-12-17T23:40:18.200Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e77b7f2e-9bd0-4ed6-9a5b-ae6f5c8fc38c",
+      "body": "[coordinator watchdog 2026-12-18 00:59 Dubai] Leased ALP-56. In Review High: ALP-83/84/67 owned by active validators (qa/defect/security, no duplicate spawn); ALP-69/71 Done. ALP-83 wired test green locally (47 specs), next commit/PR via GitHub MCP push-files (snapshot no .git) + Security re-sign-off. Stale PR #12 to close, PR22 CI 403 blocker named on ALP-28. Idle 21 at wake, wip_build 3 cap. Evidence: chilly-factory/watchdog-2026-12-18-0059-cicd-coordinator.md. Live parked, dry-run ON. Agent: coordinator",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:02:53.135Z",
+      "updatedAt": "2026-12-17T21:02:53.043Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ee828682-588d-4656-a92f-586c315bd40c",
+      "body": "No-idle allocation evidence complete 2026-12-18. All nine packages produced agent-by-agent evidence. Package 1 confirmed duplicate currency root cause on staging. Package 2 found ten hardcoded footer chip links returning not found, masked by older footer. Package 3 verified one plugin and one theme in Git, sixteen of seventeen surfaces absent. Package 4 confirmed search fails for UAE and United, currency conversion works, security headers still need tightening. Package 5 defined story revalidation and ready queue. Package 6 proved WP admin stories are twenty-six High, not twenty-four. Package 7 defined support journeys and guardrails. Package 8 found pull request 20 merged, 21 green but quality/security evidence for exact commit unverified, 22 conflict and gate failing, main integration failing with cause unknown. Package 9 confirmed twenty-two agents leased across nine packages. No code was edited in this allocation cycle, nothing merged or deployed, live parked, dry-run on. Next coordinator action: pull next slices within station limits, starting currency fix and search defect, and park excess tracker work. Evidence folder workspace/chilly-factory/allocation-2026-12-18/",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:06:10.300Z",
+      "updatedAt": "2026-12-17T20:06:10.051Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "378814b7-51ff-4ec7-983c-ca32d5290137",
+      "body": "No-idle allocation 2026-12-18 00:02 Asia/Dubai. Sohail directed that no agent waits in queue or sits idle. All 22 agents are allocated exactly once across nine active packages, with heartbeat leases for 45 minutes and spawned workers producing evidence. Package 1: ALP-67 currency, theme-build/backend/ui-ux-design. Package 2: ALP-69/71 navigation and footer, growth-localization. Package 3: ALP-75 plugin extraction preparation, architect/database-admin/wordpress-platform. Package 4: ALP-74 quality, defect-hunter/qa-playwright/pentest-security. Package 5: ALP-58/59 and ALP-60-63 stories, product/data-engineering/supplier-api. Package 6: ALP-77-82 WP admin preparation, payments/legal-compliance/sdlc-management. Package 7: ALP-88 support, support-chatbot. Package 8: pull request and gate diagnosis, cicd-devsecops/coordinator. Package 9: tracker enforcement, scrum-master/notion-linear/gemini. Only package 1 is code-build in this cycle so the build limit is respected; other packages are validation, design, intake or service preparation with named evidence. Live site parked. Dry-run remains on. Evidence: workspace/chilly-factory/allocation-2026-12-18/ALLOCATION.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:03:37.127Z",
+      "updatedAt": "2026-12-17T20:03:37.060Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6f75229c-3bde-4a0a-b2ae-ec100196c675",
+      "body": "Tracker 23:42-23:47 Asia/Dubai (SPEC-014/025/027/028/029/032/033/037) — enforcement, not just tracking.\n\nLinear live: 86 issues — In Progress 27 (WIP cap 3 BREACH, park-16 still unapplied), In Review 0, Todo 13 (High ALP-83/84/85/74/63/62/61/60), Backlog 29, Done 14, Duplicate 3. Stale >2h In Progress: ALP-14/15/21/32/33/34 (4.5h), ALP-22, ALP-55, ALP-42, ALP-30, ALP-64.\nHeartbeat 22 lanes: defect-hunter ALP-83 + pentest-security ALP-63 fresh (<1m), coordinator/product/scrum/gemini fresh; qa-playwright lease EXPIRED 9m (age 39m, frontend sweep subagent running 42m — heartbeat not updated = assignment != heartbeat); ui-ux-design idle 63m, growth-localization done/idle 56m; theme-build/backend/cicd leases expire ~1m; many lanes \"slice done awaiting QA/coordinator\" = idle-in-effect. wip_build:0 contradicts 27 In Progress.\nNotion body fresh 23:38 but already behind 23:41 Linear updates (ALP-61/27/10). Dashboard snapshot 23:30 Dubai, refresh running 23:46; dashboard Notion entry still 18:56, stories 0/46 vs Notion 2/46, all-working labels vs heartbeat — dashboard stale-flagged.\n\nSame-cycle pickups (owner + validator, defects before features, no new spawn — SPEC-042 lean + Scrum defect + frontend-QA lanes already active, dedupe):\n1. coordinator/scrum (SPEC-042 lane): park excess In Progress to Todo keeping build WIP 3 = ALP-67 currency, ALP-83 dup bottom-nav, ALP-59 buy<3taps (or ALP-58); move slice-done ALP-54/75/56/28 to In Review. Pickup <=30m, verdict <=2h.\n2. qa-playwright (validator) + pentest-security + defect-hunter parallel: validate ALP-67/69/71 reopened defects; Done only red->green wired test + Playwright CLI 390/1440 light/dark evidence (SPEC-037). Refresh qa heartbeat now.\n3. ui-ux-design (idle): ALP-61 device-check visual spec + ALP-23 tokens prep (validation/prep, not build WIP). growth-localization (idle): ALP-19 RTL/currency prep tied ALP-67.\n4. notion-linear: sync Notion+dashboard after park/In Review moves; fix 0/46 vs 2/46 and agent labels from heartbeat.\nBlockers: internal only (CI QA gate red PR#20/21/22, In Review=0, park unapplied) — Gemini way-out: fix gate defects first, no waiver, merge only green. Morning/Sohail queue unchanged: auto-merge/branch-protection, analytics IDs, legal copy, controlled paid order. Live parked, dry-run ON, staging only.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:48:10.547Z",
+      "updatedAt": "2026-12-17T19:48:10.452Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "80fcb2de-11b7-4ca2-bd75-73c577a49a76",
+      "body": "[watchdog 23:38 Dubai, scrum-master lane, lease 30m] LOOP-06 pickup audit done (flow only, coordinator applies; live parked, dry-run ON). Linear: 86 issues, In Progress 27 vs WIP cap 3, In Review 0, heartbeat wip_build=0 false, park-16 unapplied. Validation queue ALP-56/54/75/28/69/71/41/67: NO validator currently leased (qa lease expired on ALP-69; defect-hunter/pentest-security/ui-ux idle unleased) - validators are the bottleneck. Next same cycle: coordinator moves slice-done ALP-56/58/59 -> In Review with LOOP-02 handoffs, applies park-16, wip_build=3; lease qa->ALP-56, defect->ALP-71, pentest->ALP-41, ui-ux->ALP-69; no new build pull until In Review <3. No Sohail blocker. Evidence: workspace/chilly-factory/watchdog-2026-12-17-2338/scrum-master.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:41:40.342Z",
+      "updatedAt": "2026-12-17T19:41:40.308Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "474680e4-27a9-4896-97d2-1cca1d987aec",
+      "body": "[watchdog 23:34 Dubai, coordinator lane] Validation slice done — verdict: sdlc slice sufficient to enter In Review, NOT Done; loop closure not operationally proven (0 In Review factory-wide). In Review state exists. Tests re-run locally pass (loop_closure, idle_watchdog 82 checks/22 charters); LC-A2 FAIL 11 stale>2h, LC-A3 partial; heartbeat wip_build:0 vs 26 In Progress. Blockers all internal: LOOP-02 handoff no commit SHA/PR/CI; no validator leased; park-16 unapplied; LOOP-01/04/05/08 unevidenced (Done only). Next in order: coordinator commits+posts handoff, moves ALP-56 In Review, applies park-16, wip_build=3 → qa-playwright primary validator ≤2h → defect-hunter LC-A2/A3 recount → scrum-master LOOP-06 pickup ALP-54/75/28/69/71/41 → notion-linear LOOP-04. Evidence: chilly-factory/watchdog-2026-12-17-2334/coordinator.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:37:34.763Z",
+      "updatedAt": "2026-12-17T19:37:34.742Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ea13f336-f41d-40c9-81ac-4fa0e2d0e79f",
+      "body": "Factory Tracker accountability audit 2026-12-17 23:27 Asia/Dubai (Sohail: why is tracker not tracking?)\n\nVerdict: tracker IS running (heartbeat notion-linear 23:25, Linear fresh 23:26, Notion comment 23:25, dashboard snapshot 23:24) but tracking != enforcement. Failures:\n1. Notion progress page BODY stale since 18:56 Dubai (14:56Z, 4.5h) - only comments updated, body rewrite pending since 22:47 promise.\n2. Dashboard lag: 70 issues/Done16/InProgress21 vs Linear 86/Done14/InProgress26/Todo13/Backlog30; agents 18 working/4 queued/0 idle vs heartbeat 8 idle + 3 expired leases (coordinator/product/scrum 54m). Assignment labels, not heartbeat truth.\n3. WIP breach unenforced: 26 In Progress vs cap 3, 0 In Review, park-16 list (23:24 scrum-tracker) not applied, stale >2h = 11 (ALP-64,30,42,55,22,34,33,32,21,15,14).\n4. Idle not chased to execution: ui-ux 45m, wordpress/support/payments/legal/gemini 72m, defect/pentest 18m idle while ALP-74 children ALP-83..90 Todo created 23:26.\n\nFixes this cycle: dashboard refresh triggered 23:28 Dubai; this comment + Notion comment; heartbeat notion-linear refreshed. Coordinator/Scrum must now: apply park-16 to Todo, move validation slices to In Review, spawn idle validators (qa+pentest+defect) + ui-ux ALP-69/73, rewrite Notion body. No Done without SPEC-037/040 evidence. Live parked, dry-run ON.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:28:14.430Z",
+      "updatedAt": "2026-12-17T19:28:14.400Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "bb407983-85bc-444f-ad9e-83ed6586fbdd",
+      "body": "Lane3 Scrum tracker 2026-12-17 23:24 Dubai: WIP BREACH 26 In Progress vs cap 3, 0 In Review, heartbeat wip_build=0, Notion progress page ~4.5h stale, dashboard empty. Build WIP3 keep: ALP-67, ALP-59, ALP-58. Validation queue (QA+Security+defect): ALP-54, ALP-75, ALP-56, ALP-28, ALP-69, ALP-71, ALP-41. Park to Todo (16, not Done): ALP-70,31,8,66,65,64,30,42,55,22,34,33,32,21,15,14. Stale >2h: ALP-64,30,42,55,22,34,33,32,21,15,14. Ready High: ALP-74,63,60,62,61 then ALP-76,9,10,53,51,45,46,23,24. Medium: ALP-19,27,25,26,29. Expired leases: coordinator/product/scrum-master. Full allocation: workspace/chilly-factory/scrum-tracker-2026-12-17-2324.md. Coordinator please apply state moves + In Review; notion-linear refresh Notion/dashboard this cycle.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:25:04.016Z",
+      "updatedAt": "2026-12-17T19:25:03.574Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "da08d9ae-1fd0-4528-932b-47b282862839",
+      "body": "[sdlc-management] ALP-56 loop-closure audit slice done, awaiting QA/coordinator (not Done).\nAudit 2026-12-17 19:21Z via Linear CLI: In Review=0 (no validators waiting); In Progress first 25, 11 updatedAt >2h (LC-A2 FAIL e.g. ALP-64/30/42/55/22), no assignee shown; heartbeat leases cover subset only (LC-A3 partial).\nFiles: docs/LOOP-CLOSURE.md (LC-A1..A5 audit checklist table + dated snapshot), tests/agents/test_loop_closure.py (asserts LC-A1..A5), tests/agents/test_idle_watchdog.py (functional cooldown/blocked-external/WIP-cap/wake-cap).\nEvidence: python3 tests/agents/test_loop_closure.py -> loop closure pass; python3 tests/agents/test_idle_watchdog.py -> idle_watchdog ok (82 checks, 22 charters). Both already wired in tests/run.py. No commit/push (coordinator), live parked, dry-run ON.\nBlocker: internal (coordinator/scrum-master) triage stale In Progress: re-lease+heartbeat, requeue, or name blocker before new pickup. Next: QA validates slice, then coordinator merges/commits.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:22:27.083Z",
+      "updatedAt": "2026-12-17T19:22:27.050Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2b2b32f6-73f1-4579-9e07-1a7a7d64808b",
+      "body": "[tracker 23:12 Asia/Dubai SPEC-014/025/027/033/037] Linear fresh 23:08 (70 issues: 16 Done, 0 In Review, 21 In Progress, 5 Todo High ALP-74/60/63/62/61, 25 Backlog). ALP-67 correctly REOPENED false-Done (duplicate legacy currency select first-load, SPEC-037 fail) owner theme-build/backend, validators qa-playwright+defect-hunter+pentest-security parallel, verdict <=2h. CONFLICT: ALP-73 Done 23:08 while header-reopen + ALP-67 evidence show duplicate select/overlap still reproducing — Done NOT accepted until reassess lane verdict + fresh-context Playwright CLI 390/1440 light/dark; if reproduced reopen same-cycle. ALP-68/72 Done 23:08/22:49 need same evidence check. Heartbeat: only qa-playwright lease valid (+22m); coordinator/product/scrum/backend leases expired 11-15m, 14/22 idle-status, activity 25-59m old except defect/pentest 5m (finished ALP-74/41 slices) — assignment != heartbeat. Active subagents 6 (search-defect, frontend-tester, plugins-verify, false-Done reassess, header ALP-73, workflow) = build WIP at cap 3, no new feature build; ready ALP-60/61/62/63 held behind defects. Same-cycle pickups: scrum-master approve ALP-74 top-10 split (dedupe #1 into ALP-67/73, #2 duplicate bottom-nav + #5 linked-404 first), notion-linear rewrite Notion progress body (stale since 18:56 Dubai, 4h16), coordinator chase expired leases/reassign >2h stale In Progress (ALP-14/15/21/32/33/34 untouched since ~19:15). Dashboard: chilly-devsecops app.db fresh 23:13, chilly-fresh-dashboard stale 17:47 — flag stale, do not trust working labels. Live parked, dry-run ON, staging only.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:15:55.283Z",
+      "updatedAt": "2026-12-17T19:15:55.245Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f1d45c3d-26a8-475d-9f9a-cb8435a1d650",
+      "body": "Coordinator validation: ALP-67 In Review merge gate PASS — parallel QA 4/4 + Security + Defect-hunter on normal staging URL, PR #10 CI/Security green, Linear ALP-67 Done confirmed with evidence comment. Live parked, dry-run ON. Residual: LiteSpeed deploy-purge step follow-up.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:55:20.913Z",
+      "updatedAt": "2026-12-17T18:55:20.895Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "280077e9-41f8-4ebc-9ae6-7427100ee22e",
+      "body": "Tracker 22:42-22:47 Asia/Dubai (SPEC-014/025/027/028/033/037) — staging only, live parked, dry-run ON.\n\nVERIFIED: Linear current (ALP-70 updated 22:44, ALP-73 High In Progress, ALP-68/72 High + ALP-69 Medium In Review, ALP-67 Done 22:31, stories 2/46). Dashboard snapshot 22:44 fresh BUT all-agent 'working' is generic label-derived and contradicts heartbeat: 14/22 idle, notion-linear heartbeat 25m stale, qa/defect heartbeat idle despite active subagents. Assignment != heartbeat (SPEC-033) — dashboard/heartbeat must not claim working without lease+activity.\nNotion STALE: progress page last edited 18:56 Dubai, ends at 28-agent/SPEC-020, no ALP-67..73/SPEC-037. Owner notion-linear: sync this cycle.\nALP-71 STALE: still Backlog though PR #17 fix merged/deployed+retest PASS reported — move to In Review for QA+Security+defect validator verdict, no Done without red->green wired test + Playwright CLI evidence (SPEC-037).\n\nACTIVE (7 subagents, do not duplicate): defect-hunt-1000, ALP-73 header, ALP-72 backend+login, ALP-56 validator, scrum idle-audit, guardrails audit. Build WIP: ALP-73+ALP-72 =2/3 OK. Linear In Progress count 20 incl spec/epic containers — scrum/coordinator to park containers Backlog so WIP is truthful.\n\nSAME-CYCLE PICKUP (validators first, defects before features):\n1. qa-playwright -> ALP-68/69/72/71 Playwright CLI 390/1440 light/dark retest verdict <=2h\n2. pentest-security -> ALP-68/69/72 security verdict (lease ALP-41 expiring, renew/transfer)\n3. defect-hunter -> ALP-71 retest + dedupe hunt findings same-cycle\n4. notion-linear -> Notion sync + heartbeat fix; cicd-devsecops -> ALP-28 done, next PR/CI gate for ALP-73\nReady queue held behind defects: ALP-60/61/62/63 High Todo (product sliced, scrum groomed ALP-60/63). Idle lanes with no ready lane work (supplier/data/db/wp/support/payments/legal/gemini/architect/sdlc) = queued, not fake-working; pull only when WIP slot frees.\nBlockers queued for morning (SPEC-032, no Sohail ask overnight): GitHub auto-merge/branch-protection permission, analytics IDs, Multibyte token, controlled paid order/dry-run OFF. Internal way-outs on dashboard.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:46:49.613Z",
+      "updatedAt": "2026-12-17T18:46:49.541Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "78c41862-0c3b-4f5d-99c4-61363c152586",
+      "body": "SPEC-033 watchdog wake 2026-12-17 22:30 Asia/Dubai: coordinator lane leased 30m to ALP-56 (High, In Progress). Task: In Review validator coordination — ALP-67 currency defect High is sole In Review; confirm QA/security validation + merge gate, no duplicate build. WIP: 5 prior leases active (ALP-69/72/28/41/68), build cap respected. Live chilly.red parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:32:57.983Z",
+      "updatedAt": "2026-12-17T18:32:57.926Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4c303b1c-083b-44be-9503-2b246bf4861c",
+      "body": "Scrum audit 2026-12-17 22:18 Asia/Dubai: heartbeat 19 idle/3 leases before allocation; Linear 66 returned Done13 InProgress19 Todo7 Backlog24 Duplicate3, WIP breach stale governance. Allocated WIP3 defects ALP-67 currency theme-build, ALP-68 language growth-localization, ALP-69 bottom menu ui-ux-design; execution lanes spawned + heartbeat leases, Linear In Progress+comments. Remaining idle lanes are ready-queue only under WIP cap, validators qa/defect/security at In Review. Chase: stale In Progress owners must evidence or demote to Todo/Backlog next tracker cycle; assignment alone not execution.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:19:45.564Z",
+      "updatedAt": "2026-12-17T18:19:45.537Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d2d5d78f-6477-408d-bdc5-11d6d4f458d8",
+      "body": "Lane C merge gate 2026-12-17 21:26 Asia/Dubai (test repo only, live parked, dry-run ON): PR #3 already merged to main bd115d5 (17:22Z) ahead of sequence. PR #1 SPEC-025 open dirty/conflicting vs new main (overlap CHANGELOG.md, tests/run.py), 10 files +44/-4. PR #4 SPEC-027 open dirty/conflicting (overlap CHANGELOG.md, tests/run.py; also vs #1 docs/LOOP-CLOSURE.md, scripts/qa_gate.mjs), 11 files +171/-16, workflows present in PR. PR #2 ALP-57 defect failing-test-only open unstable (expected red until developer fix; do not merge alone), 1 file. Checks: GitHub connector get_check_runs/get_status 403 Resource not accessible by integration for all PRs - CI/security/QA evidence unverifiable via connector; browser (Actions tab) required. Decision: NO merge/deploy this cycle (quality gate: dirty + unverified checks = sloppy merge). Exact order: (1) browser verify checks on #1/#4 + main post-#3 incl staging deploy run; (2) coordinator/cicd rebase #1 onto bd115d5 resolving CHANGELOG/tests-run.py, re-run CI+security+QA; (3) merge #1; (4) rebase #4 onto new main resolving CHANGELOG/tests-run.py/LOOP-CLOSURE/qa_gate, verify ci.yml/security.yml parallel QA job green; (5) merge #4, staging FTPS auto-deploy, smoke+qa_gate staging; (6) #2 stays open until ALP-57 fix PR makes its test pass, then merge together. Agent: cicd-devsecops",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:26:58.820Z",
+      "updatedAt": "2026-12-17T17:26:58.732Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9c4ec783-d2b5-49d2-a63e-ec254f006771",
+      "body": "SPEC-030 token-efficiency rules recorded 2026-12-17 as ALP-64 (single deduped issue; searched 58 project issues first, no prior SPEC-030): https://linear.app/alphaminds/issue/ALP-64 — Owner coordinator, validator notion-linear (scrum-master secondary), labels agent:coordinator + agent:notion-linear. It plugs into this SPEC-025 loop: story budget (S ≤60k / M ≤120k / L ≤250k tokens, per-station caps) declared at pickup, 80% warning / 100% stop-and-escalate to coordinator, token estimate vs budget required in the In Review handoff comment (missing = incomplete handoff), Done still only on tester evidence — efficiency never cuts QA/Security/visual-QA evidence. Context diet, cheapest sufficient tool (Playwright CLI before MCP), dedupe-before-create, no polling/re-reads, handoffs ≤500 words. Live chilly.red parked, dry-run ON, no repo/cron/dashboard edits in this slice.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:18:02.998Z",
+      "updatedAt": "2026-12-17T17:18:02.943Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "177af42b-f141-4999-9bf4-c1c7b19a7b68",
+      "body": "PR #4 QA gate webServer-timeout fix pushed commit 46c487a: no ci-runner/webServer/8765 exists in PR #4 branch or workflow (verified search_code 0 + PR files); qa job runs node scripts/qa_gate.mjs with QA_BASE_URL default https://test.blackbyte.net. Root-cause guard added: normalizeQaBase() defaults unset/invalid to staging, parked/live domains (chillyred.online/chilly.red) normalize to staging, localhost in GitHub Actions normalizes to staging (no local PHP server). Wrapper scripts/ci/qa-gate.sh same. TDD: regression test failed first (missing guard), now pass; tests/run.py pass, security_gate 0 blocking. CI rerun on 46c487a pending verification; if QA then fails ALP-50 plan-card/ae.svg that is real staging defect. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:16:16.148Z",
+      "updatedAt": "2026-12-17T17:16:16.089Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9fd17274-7201-4299-a689-242c05554acb",
+      "body": "Tracker sweep 2026-12-17 21:12 Asia/Dubai (SPEC-014+025+027+028, staging only, live parked, dry-run ON, no spend/secrets/outward).\n\nLinear verified: 59 issues — Done 9, In Progress 17, In Review 1 (ALP-58), Todo 5, Backlog 24, Duplicate 3. Ready queue prepared ahead: ALP-60/61/62/63 High story slices + ALP-57 defect. Product ALP-42 In Progress slicing/approval batch (not idle).\n\nIn Review first: ALP-58 handoff 20:23 Dubai, security slice PASS, QA + defect-hunter evidence missing. Same-cycle pickup assigned 21:12: owner data-engineering, validators qa-playwright + defect-hunter in parallel (spawned), architect sign-off after. Pickup SLA met this cycle; verdict due <=23:12 Dubai. Done only on QA+security+defect evidence.\n\nDefects before features: ALP-50/ALP-59 In Progress (theme-build, validator qa-playwright); ALP-57 Todo defect assigned owner backend/theme-build, validator qa-playwright, queued behind ALP-59 same-lane to hold WIP cap 3 build slices (ALP-58 validation + ALP-59 + ALP-50). No new feature build pickup until a slot clears; Todo slices stay ready.\n\nIdle lanes with ready Backlog (prep only, no build WIP breach): legal-compliance ALP-27, ui-ux-design ALP-23, support-chatbot ALP-25/51, analytics ALP-10 (blocked internal: IDs are Sohail-input, config-ready way-out), localization ALP-19, finance-billing/payments ALP-24, database-admin/wordpress-platform via ALP-53. Owners to post prep evidence/next step next cycle; validators product/qa-playwright/architect respectively.\n\nStale >2h chase: ALP-24 Backlog (2.5h, finance-billing/payments/plugin-build); ALP-14/15/21/32/33/34 In Progress ~2h — owners post update or Scrum reassigns next cycle.\n\nDashboard: snapshot 20:56 Dubai, refresh already running at 21:12, agents section flagged stale-partial — do not duplicate refresh. Notion progress page last edited 18:56 Dubai (>2h stale) and registry 17:41 — notion-linear to sync this sweep; flagged, not hidden.\n\nBlockers: internal — PR #4 QA gate failure after f8ff9dd (browser check running in Chilly chat), workflow/merge sequence owner cicd-devsecops/coordinator, Gemini way-out: read exact QA log, fix qa_gate, rerun; interim local tests/run.py evidence does not replace CI green. True Sohail-input only: analytics IDs, Stitch unblock, legal sign-off when draft ready, controlled paid order/dry-run-off later. No other Sohail ask this cycle.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:14:27.742Z",
+      "updatedAt": "2026-12-17T17:14:27.672Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6c896ac5-3b85-446a-94ce-2eac0c79a57d",
+      "body": "PR #4 QA gate browser-is-not-a-function: inspected branch ee02709 — no scripts/ci/qa-gate.sh existed and qa_gate.mjs had no bare browser() call; Playwright chromium.launch verified locally, staging destination console errors 0 via Playwright MCP. TDD test tests/agents/test_qa_gate_playwright_api.py failed first, then fix: chromium.launch API guard + pwBrowser rename (no browser shadow) + scripts/ci/qa-gate.sh wrapper. Pushed f8ff9dd to PR #4 branch. Local tests/run.py PASS 30 specs, security gate 0 blocking. Local qa_gate vs staging blocked by VM tunnel (ERR_TUNNEL_CONNECTION_FAILED), not browser API. CI rerun on f8ff9dd pending; if QA then fails on ALP-50 plan-card/ae.svg that is real staging defect, separate from this code bug. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:10:25.702Z",
+      "updatedAt": "2026-12-17T17:10:25.674Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2f301a39-f999-43ff-a082-ce30e2e914b0",
+      "body": "PR #4 check diagnosis 2026-12-17 ~21:00 Dubai: CI quality FAILED root cause = cross-PR contamination. PR #4 branch tests/run.py wired tests/stories/test_us002_honest_unlimited.py (implementation cpui_plan_terms_notice is in PR #3, absent on PR #4 branch, verified 0 matches) and tests/agents/test_loop_closure.py (SPEC-025/PR #1, file absent on branch). Fix pushed: 794d772 remove both wirings + US-002/SPEC-025 changelog lines; 68ddb0a delete US-002 test file from PR #4. Local snapshot tests/run.py PASS 30, security_gate 0 blocking. Gitleaks FAILED on first pull_request run (passed on main push before): likely missing pull-requests:read permission (workflow top-level contents:read only; gitleaks-action needs PR read) — workflow edit needs browser sync, exact change: add job permissions contents:read + pull-requests:read to gitleaks job in security.yml. QA gate pending at 20:56, expected to exercise ALP-50 plan-card defect. Checks rerun on 68ddb0a; status unverified via connector (check-runs 403). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:59:04.697Z",
+      "updatedAt": "2026-12-17T16:59:04.615Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e75c08dc-c25d-42d9-84da-74d2ad07d998",
+      "body": "Idle-lane pickup 2026-12-17 20:50 Asia/Dubai — cicd-devsecops (staging test.blackbyte.net + chilly-red-test only, live parked, dry-run ON, no spend/outward/secrets/destructive). READINESS/sequence only; does NOT add a build slice (cap 3 build slices stands; ALP-58 In Review is QA-first).\n\nOwner: cicd-devsecops. Validator: qa-playwright + pentest-security. Coordinator = merge gate.\n\nPR merge-sequence checklist (execute in this order, stop on any red):\n- [ ] PR #1: confirm title prefix/branch discipline, single-owner files, CI lint/secret/TDD/security green, QA evidence linked, CHANGELOG/README, no secrets, staging-only, dry-run ON; record commit SHA + CI link here before merge.\n- [ ] PR #3 (ALP-58 US-002, commit 587f82a per tracker): QA retest FIRST (In Review pickup); PHP unit must run in CI/QA (not run locally); architect sign-off; merge only on tester evidence, never developer self-certification.\n- [ ] PR #4: rebase/retest AFTER #1/#3 land (avoid stale-base merge); rerun full CI + staging deploy verify; record SHA/CI/staging evidence + named tester.\n- [ ] After each merge: staging smoke (home/destination/checkout guest, light/dark 390/1440), confirm dry-run still ON, no live deploy.\n\nWorkflow-file browser-sync blocker (INTERNAL, not Sohail):\n- Blocker: GitHub MCP returns 403 on workflow-file sync; owner cicd-devsecops, escalation coordinator.\n- Way-out (Gemini): coordinator/cicd syncs workflow files via GitHub web UI in live browser — this subagent cannot use live browser, so exact steps: 1) open chilly-red-test repo Actions/workflows in browser; 2) compare each workflow file vs repo source of truth, paste/sync only the differing workflow YAML (no secrets/tokens in UI, reference secret names only); 3) commit on agent/cicd-devsecops/<issue> branch with trailer `Agent: cicd-devsecops`, open PR referencing ALP-56/ALP-28 + SPEC; 4) trigger workflow_dispatch on staging workflow, capture run URL; 5) comment run URL + SHA here and on ALP-28; 6) if UI also 403s, stop, screenshot error (no secrets), escalate coordinator — do not widen token scopes without Sohail approval.\n- Next ready work: prepare PR #1/#3/#4 evidence table (SHA/CI/QA/CHANGELOG) so merges are one-click once QA passes.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:02.899Z",
+      "updatedAt": "2026-12-17T16:52:02.793Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0f543acc-0bf7-48ba-a790-fa346b38f62b",
+      "body": "SPEC-028 assembly lane + proactive idle agents configured 2026-12-17: chain Research->approval->Architect/Design->Spec/TDD->Build WIP3->PR/CI->parallel QA+Security+Defect->staging->Done, handoff SLA pickup<=30m verdict<=2h, idle-pull rule all 22 charters, product ready-queue slicing. Cron tracker/coordinator/product/defect/daily updated. Tests pass 30 specs, security gate 0 blocking. Idle lanes spawned parallel pickups. Remaining internal blocker: workflow files browser sync (MCP 403), owner cicd-devsecops/coordinator, Gemini way-out GitHub UI sync; PR merge sequence #1/#3/#4 then staging QA. Live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:51:43.065Z",
+      "updatedAt": "2026-12-17T16:51:43.035Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "71243f7b-3f22-4f02-96a2-25b7fa1f673a",
+      "body": "Tracker 2026-12-17 20:42 Asia/Dubai (SPEC-014+025, staging only, live parked, dry-run ON):\n\nLinear 56: 9 Done / 17 In Progress (incl. ALP-59 pickup below) / 1 In Review / 2 Todo / 24 Backlog / 3 Duplicate. Improvement vs 20:12 (20 In Progress, 0 In Review).\n\nPICKUP SAME CYCLE: ALP-58 US-002 In Review — handoff VERIFIED (owner data-engineering, validator qa-playwright + architect sign-off, PR #3, commit 587f82a, tests/run.py 28 specs PASS, PHP unit not run locally = CI/QA must run). Added labels agent:qa-playwright + agent:architect. QA picks ALP-58 FIRST before new Todo. ALP-59 US-004 High/Bug Todo->In Progress (owner theme-build, validators qa-playwright+defect-hunter labels added; US-002 In Review freed slice WIP; fixes ALP-50, which stays defect/retest record, not a second build). ALP-60 US-001 High stays Todo (owner data-engineering, validators qa-playwright+architect labels added; one slice In Progress rule). ALP-57 Medium bug Todo held behind ALP-59 (same theme lane/files); dedupe: distinct from ALP-50 (duplicate destinations block vs UAE plan-card/ae.svg), no new duplicate.\n\n22 AGENTS: 22/22 now have a Linear lane issue after assigning idle wordpress-platform + database-admin as validators on ALP-53 (platform core/backup) and sdlc-management on ALP-56. Still no agent updated Notion this cycle (see below); database-admin/wordpress-platform have no In Progress work of their own — validate ALP-53 slice or pull next lane card, do not stay queued.\n\nWIP/STALE: 17 In Progress still >> max 3 build slices (most are spec/process/epic containers — scrum-master to split containers vs build WIP or close/park). Stale >2h, all Backlog: ALP-29, ALP-18, ALP-16, ALP-26, ALP-25, ALP-17, ALP-23, ALP-20, ALP-19 — chase: owners confirm hold-until-WIP-drops or reassign; retired labels (plugin-build, performance-accessibility, incident-oncall, localization) remap to backend/qa-playwright/cicd-devsecops/growth-localization.\n\nQA: ALP-8 logged-in matrix done 20:28 Dubai — 24 checks light/dark x 390/1440 x 6 pages, 20/24 PASS, 4/24 FAIL all /support/ ae.svg 404 (=ALP-50, deduped, no new bug). Guest 98/98 stands. Uncovered: filled-cart checkout + email-code flow. Destination/logged-in now covered except filled cart.\n\nNOTION STALE: progress page 18:56 Dubai, registry 17:41 (still pre-22-agent), handover 17:19 — notion-linear to mirror ALP-58/59/60 + QA result same cycle. DASHBOARD: snapshot 20:29 Dubai, all sections not stale-flagged, refresh running at 20:42; content lags: QA lastFull still says logged-in not covered, notion-linear/sdlc/architect shown queued/no-open-issue, US-002 story still To Do. Flagged for refresh landing.\n\nBLOCKERS (Sohail/external): ALP-9 Multibyte rates/token, ALP-10 analytics IDs, DKIM, filled-cart/email-code QA evidence, PHP-unit/CI evidence for ALP-58. No secrets/spend/outward.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:46:04.012Z",
+      "updatedAt": "2026-12-17T16:46:03.843Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "28482bdd-949b-411e-8748-6d7aff06b801",
+      "body": "## Scrum Master WIP reset — 2026-12-17 (Sohail: why no handoffs / zero user story built)\n\n### Root cause (verified live before reset)\n53 issues: 9 Done / 20 In Progress / 20 Backlog / 1 Todo / 3 Duplicate / **0 In Review**. High46 epics ALP-43..54 (excl. ALP-50 defect): 4 In Progress (ALP-43, ALP-44, ALP-46, ALP-53), 7 Backlog.\n1. **Epics were treated as build tasks.** Multi-story containers sat In Progress with no child story slice to build, test or hand off — so developers had nothing finishable and QA had nothing to pick up.\n2. **No In Review handoff ever happened** because no slice ever reached a finishable state; work accumulated In Progress (20) instead of flowing.\n3. **WIP was unlimited in practice** — 20 In Progress across SPEC/programme containers, so pickup/ownership was diffuse and stale work was invisible.\n\n### Reset applied (read-back verified after each write)\n- Epics are containers, not build WIP: **ALP-43, ALP-44, ALP-46, ALP-53 In Progress -> Backlog**. All 11 High46 epics now Backlog. Done/Duplicate and external ALP-9/ALP-10 untouched.\n- Created max 3 child story slices (search-before-create dedupe: no existing US-001/US-002/US-004 child slices, only epics):\n  - **ALP-58 [US-002] honest unlimited/FUP disclosure — In Progress** (parent ALP-43, owner data-engineering, validator qa-playwright + theme-build). Sole In Progress among new slices; developer lane builds this first.\n  - **ALP-59 [US-004] buy <3 taps / checkout never empty, fix ALP-50 — Todo** (parent ALP-44, related ALP-50, owner theme-build, validator qa-playwright + defect-hunter).\n  - **ALP-60 [US-001] search + compare plans — Todo** (parent ALP-43, owner data-engineering, validator qa-playwright + theme-build).\n  Each slice carries DoR checklist, Given/When/Then acceptance, owner lane + named validator, architect sign-off, staging-only/dry-run-ON guardrails.\n- After reset: 56 issues = 9 Done / 17 In Progress / 24 Backlog / 3 Todo / 3 Duplicate / 0 In Review. Remaining 17 In Progress are pre-existing SPEC/programme/defect items (incl. ALP-42, ALP-50, ALP-56, ALP-58) — NOT story-slice build WIP; Scrum to triage those containers next cycle, do not start new build slices beyond the 3 above.\n\n### Handoff rule (binding, SPEC-025)\n- **Build WIP limit: max 3 story slices, only 1 In Progress at a time** until flow is proven (US-002 first). Todo slice starts only when In Progress slice moves to In Review/Done or Scrum explicitly swaps and records it here.\n- Developer finish + evidence => **same cycle In Progress -> In Review** (never straight to Done, never leave finished work In Progress). Handoff comment: commit SHA, PR link, CI result/link, staging URL/evidence, AC/test IDs, named tester.\n- Tester picks **In Review first**, before Backlog/Todo. Done only on tester retest evidence + architect integration sign-off. Fail => back to In Progress + deduped bug.\n- Stale >2h with no activity/blocker update => Scrum chases, then reassigns/escalates to Coordinator. Blocked must name blocker + owner + Gemini way-out.\n- Live chilly.red parked, provisioning dry-run ON, staging/test.blackbyte.net + chilly-red-test only. No live/spend/paid action without Sohail.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:19:40.072Z",
+      "updatedAt": "2026-12-17T16:19:39.981Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fc88339c-41bf-4abb-bcfe-a0b675a48617",
+      "body": "Tracker 24/7 SPEC-014+025 — 2026-12-17 20:12 Asia/Dubai (staging only, live parked, dry-run ON, no spend/secrets/outward)\n\nLinear: 53 issues = 9 Done / 20 In Progress / 20 Backlog / 1 Todo / 3 Duplicate / 0 In Review. No Urgent ready (Urgent all Done/Duplicate); High ready in Backlog held — WIP already 20 In Progress, no new pickup until In Progress closes or moves to In Review (LOOP-06).\nIn Review handoff: FAILING — 0 In Review despite 20 In Progress; developers must move finished work In Progress -> In Review same cycle with commit/PR/CI/staging + named validator (LOOP-02), tester picks In Review first.\nQA bugs deduped same cycle: ALP-50 High plan-card no-op + ae.svg 404 In Progress (owner backend/theme-build, validator qa-playwright/defect-hunter); ALP-57 Medium /destinations/ duplicate block/IDs Todo, coordinator assigned single-owner pick + defect-hunter retest, failing-test PR #2. No new duplicate filed this cycle.\nQA: 98/98 guest manual dark/light; destination-detail defect outside gate (ALP-50); logged-in slice still uncovered — explicit SKIP-LOGGED-IN, needs throwaway staging test account (no Sohail credentials).\n22 agents: 21/22 have Linear issues; wordpress-platform has NO Linear issue — coordinator assign ready lane card. legal-compliance stale >2h (ALP-27 Backlog, updated 18:07 Dubai) — chase/reassign. sdlc-management, database-admin, growth-localization only Done issues, no open card — pull ready lane work when WIP allows. Alias-labelled old issues (plugin-build/localization/incident-oncall etc.) still in Backlog/In Progress — no new work to aliases, remap to 22 roster.\nNotion: STALE — progress page updated 18:56 Dubai, registry 17:41 Dubai; mirror current Linear/dashboard state this cycle.\nDashboard (chilly-devsecops-dashboard): full snapshot 20:10 Dubai; agents + QA sections flagged stale (partial updates 20:13, timestamp not advanced per LOOP-04); pipeline/rewards/GitHub/Linear in full snapshot.\nBlockers: ALP-9 Multibyte rates/token, ALP-10 analytics IDs (Sohail), DKIM, logged-in QA account, WIP/In Review loop.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:15:21.279Z",
+      "updatedAt": "2026-12-17T16:15:21.163Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ccc67451-b067-4dd6-9521-20d006689360",
+      "body": "Sync evidence 2026-12-17 (notion-linear): dedupe searched Linear SPEC-025/loop closure/LOOP-02/In Review handoff — no existing SPEC-025 issue, created this single issue ALP-56. Notion progress page commented same cycle: 'Chilly test.blackbyte.net — progress & pending' https://app.notion.com/p/439f20eb74b08101b6b3ee5941688fc3?pvs=204 (page 439f20eb-74b0-8101-b6b3-ee5941688fc3, comment 439f20eb-74b0-8195-ad52-001dfd8d6237, discussion 439f20eb-74b0-81d5-9a40-001c3d5af103). Enforced in description: In Review handoff (LOOP-02), Scrum pickup trigger (LOOP-06), PR branch discipline (LOOP-03), rewards Done-only (LOOP-07), 22-agent roster. Live parked, dry-run ON, staging only. Next: scrum-master/qa-playwright validate pickup on next tracker/Scrum cycle; Done only on tester evidence — not self-closed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:02:18.041Z",
+      "updatedAt": "2026-12-17T16:02:17.709Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

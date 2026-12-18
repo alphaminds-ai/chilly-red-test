@@ -18,7 +18,7 @@ STAGES = [
     ("06", "Deployment & Release", "docs/stages/06-deployment.md", "release tag"),
     ("07", "Operations & Maintenance", "docs/stages/07-operations.md", "incident ticket"),
 ]
-# Operative roster: registry agent labels minus dormant gemini (SPEC-056).
+# Operative roster: registry agent labels minus retired/removed gemini (supersedes SPEC-056 dormant).
 ACTIVE = ["architect","backend","cicd-devsecops","coordinator","data-engineering",
  "database-admin","defect-hunter","growth-localization","legal-compliance",
  "notion-linear","payments","pentest-security","product","qa-playwright",
@@ -43,8 +43,8 @@ for agent in ACTIVE:
 for line in index.splitlines():
     low = line.lower()
     if "gemini" in low and not any(w in low for w in
-            ("dormant", "never", "excluded", "minus", "not ")):
-        fails.append(f"gemini not marked dormant/excluded: {line[:90]}")
+            ("retired", "removed", "never", "excluded", "minus", "not ")):
+        fails.append(f"gemini not marked retired/removed/excluded: {line[:90]}")
 if "07 -> 01" not in index: fails.append("index missing feedback 07 -> 01")
 for needle in ("Line A", "stages 01–04", "Line B", "stage 05", "Line C",
                "stages 06–07", "cap 6", "active", "cap 3", "cap 2",
@@ -61,7 +61,7 @@ for needle in ("staging-only", "production", "Sohail", "synthetic", "TLS",
         fails.append(f"07-operations missing monitoring {needle}")
 spec = read("specs/059-seven-stage-assembly-line.md")
 for needle in ("SPEC-059", "#250", "requirements.md", "tasks.mmd",
-               "07 -> 01", "dormant"):
+               "07 -> 01", "retired/removed"):
     if needle not in spec: fails.append(f"spec missing {needle}")
 for doc in ("docs/AGENTS-REGISTRY.md",
             "docs/SOFTWARE-FACTORY-OPERATING-MODEL.md",
@@ -87,5 +87,5 @@ deploy = read(".github/workflows/deploy.yml")
 for needle in ("Stage 06", "stage06-release-changelog", "Deploy to staging via FTPS"):
     if needle not in deploy: fails.append(f"deploy.yml missing {needle}")
 if "seven_stage_gate.py" not in ci: fails.append("ci.yml missing seven_stage_gate")
-print("FAIL", fails) if fails else print("seven-stage assembly line checks pass: 7 stages, 22 agents, gemini dormant, 07->01")
+print("FAIL", fails) if fails else print("seven-stage assembly line checks pass: 7 stages, 22 agents, gemini retired/removed, 07->01")
 sys.exit(1 if fails else 0)

@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-12",
+  "github_issue_number": 95,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/95",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-12/spec-008-g2us-c08-fix-my-esimsreseller-soft-404-gemini-002",
+  "title": "[SPEC-008 G2][US-C08] Fix My eSIMs/reseller soft-404 (Gemini 002)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "cac4dc75-e7d8-4b4f-9e30-dc65220a8d5e",
+      "body": "Assignment sync 2026-12-17 (SPEC-008 G2, canonical): Owner agent:plugin-build. Validators agent:qa-playwright + agent:pentest-security. Acceptance T-E2E-C08 200 own data, T-SEC-C08 cross-customer denied, masked ICCID only. Status: In Progress, not Done without staging evidence. Related ALP-6 (theme/search surface). Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:50.382Z",
+      "updatedAt": "2026-12-17T14:07:50.342Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4ea693c8-5f6b-45d6-94d4-6fd122158017",
+      "body": "Checked by supplier-api+analytics+product agents 2026-12-17: ALP-12 is plugin-build owned (My eSIMs/reseller soft-404, Gemini 002), not supplier/analytics/product. Not taken over; no change. Validators qa-playwright+pentest-security per description.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:34.728Z",
+      "updatedAt": "2026-12-17T14:05:34.677Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "378561a4-4da4-4f66-82c6-db3c047e36d0",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:plugin-build (single owner, stay in lane). Validator: qa-playwright + pentest-security. Status: In Progress. SPEC-008 G2 canonical. Work started (plugin-build lane). Acceptance T-E2E-C08 logged-in /my-esims/ 200 own data; T-SEC-C08 cross-customer denied, masked ICCID only. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:32.166Z",
+      "updatedAt": "2026-12-17T14:05:32.113Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

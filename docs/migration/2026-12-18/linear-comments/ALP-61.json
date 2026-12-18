@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-61",
+  "github_issue_number": 144,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/144",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-61/us-003theme-build-device-esim-compatibility-carrier-lock-check-before",
+  "title": "[US-003][theme-build] Device eSIM compatibility + carrier-lock check before paying (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "3e9b5583-0bd2-4ca6-9e53-f23a2509593e",
+      "body": "[watchdog 23:38 Dubai, product lane, lease 30m] Product acceptance slice done (criteria only, NO build, stays Todo until scrum pull; live parked, dry-run ON). Added: 3-state honesty (unknown never renders compatible), carrier-lock is user-confirmed only (model name cannot verify unlock) + per-order acknowledgement (specs/004 AC4), region/SKU variants -> unknown/variant-picker, optional check never blocks/empties checkout, compatible != plan suitability. Open before build: device DB source/licence/refresh owner UNKNOWN in repo (architect gate must name it), metrics events (analytics IDs external ALP-10), success bar unknown-rate <15% top-50 models. Evidence: workspace/chilly-factory/watchdog-2026-12-17-2338/product.md. Next product queue: ALP-27 validator.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:41:38.272Z",
+      "updatedAt": "2026-12-17T19:41:38.249Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

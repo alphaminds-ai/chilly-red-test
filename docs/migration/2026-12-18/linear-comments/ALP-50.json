@@ -1,0 +1,134 @@
+{
+  "linear_id": "ALP-50",
+  "github_issue_number": 133,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/133",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-50/defect-hunterqa-uae-destination-plan-card-click-no-op-checkout-empty",
+  "title": "[defect-hunter][QA] UAE destination plan-card click no-op, checkout empty + ae.svg 404 (staging)",
+  "expected_comments_count_from_2026_12_18_export": 8,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 8,
+  "comments": [
+    {
+      "id": "855812cb-da64-409f-83a9-e1b8e2724a56",
+      "body": "Defect-hunter retest 2026-12-17 22:1x Dubai: PR #9 merged + staging deploy e186c12 success. Playwright CLI 390px UAE page: centre of first .chilly-plan-card (195,540) now hits STRONG plan title (not Plan details link); real mouse down/up -> radio checked=15, data-selected=true, no navigation. ae.svg now themes/chilly-premium/assets/flags/ae.svg HTTP 200. PASS for plan-card + flag; checkout completion not exercised (dry-run/no spend) — QA gate owns full journey before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:28:53.373Z",
+      "updatedAt": "2026-12-17T18:28:53.290Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "33055b88-c96d-4d0f-b18c-839abeed484b",
+      "body": "Station6 retest PASS 2026-12-17: PR #9 merged e186c12, staging deploy+CI+Security success, LiteSpeed+Cloudflare purge. Playwright CLI UAE 390 light centre-tap: card 395px (was 669), hit title not Plan details, radio[0]=true, no navigation; 1440 dark centre radio true; keyboard Space radio[1]=true; Go to Checkout -> /checkout/ (no order, dry-run ON); ae.svg naturalWidth 200, broken 0, console errors 0 light+dark. Done confirmed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:17:18.193Z",
+      "updatedAt": "2026-12-17T18:17:18.158Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "aaa57265-cfa9-42ed-bbbf-c986c2239728",
+      "body": "Validated Done 2026-12-17 (Playwright CLI, staging test.blackbyte.net, live parked, dry-run ON).\nPR #9 merged main e186c12, CI success (run 50121918706; first run QA checkout timeout unrelated pre-deploy, retrigger green), Deploy staging success, LiteSpeed purged (mu-plugin now inert).\nCentre-tap defect found+fixed: .cas-plan-panel visible inflated card 669px@390, centre hit Plan details -> navigate. Fix hidden until .open, theme 1.0.1, TDD defect test failing-first.\nQA clean URL: card 395px@390 / 356px@1440 dark, panel display none, centre=STRONG title, real mouse centre click selected radio 15 data-selected=true no navigation, Go to Checkout -> /checkout/ non-empty UAE 1GB/7d $3.50 + Hard stop terms, ae.svg naturalWidth 200, broken 0, terms 3/3, dark bg rgb(11,18,32), no overflow.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:16:06.219Z",
+      "updatedAt": "2026-12-17T18:16:06.202Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "718075d7-d596-4852-ac36-d9a43c852b1a",
+      "body": "QA Lane A retest 2026-12-17 ~22:00 Asia/Dubai (Playwright CLI 0.1.26, staging test.blackbyte.net only, live parked, dry-run ON, no order/spend, PR #8/main 27f077f per handoff): **FAIL — do not close.**\n\nRemaining defect (exact): geometric centre tap on UAE plan card does NOT select. 390px card0 settled rect x16 y12.1 w358 h668.9, centre (195,346.6), elementFromPoint = \"Plan details\" link; real mouse click navigated to /product/ae_1_7/, no radio selection on destination. Cause: share/affiliate panel expanded inside every card (669px tall @390, 630px @1440), pushing Plan details to centre @390; @1440 centre hits share svg icon.\n\nPassing: card-body tap selects ([f,t,f]), keyboard Space selects ([f,f,t]), Go to Checkout -> non-empty /checkout/ UAE 3GB/30d/1/$9.40 hard-stop terms (stopped before payment), ae.svg theme path 200 naturalWidth 200 broken=[], terms 3/3, light/dark x 390/1440 overflow=false md5s differ, console Errors 0, no 4xx/5xx checkout.\n\nEvidence: ~/workspace/qa-station6-2026-12-17/laneA/REPORT.md + 12/14-centre-*-settled.txt, uae-390-centre-settled-{before,after}.png, 32-probe-*, checkout-390-light.png. Fix: collapse in-card share panel / move links out of label so centre tap selects; then QA retest centre 390+1440.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:03:42.030Z",
+      "updatedAt": "2026-12-17T18:03:42.003Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0ea00b5e-a920-4755-bccf-cf02407ec210",
+      "body": "[theme-build] ALP-50 fix PR #8 https://github.com/sohail-adnan/chilly-red-test/pull/8 branch agent/theme-build/ALP-50-v2 @56e6cc1 (supersedes #6 CHANGELOG conflict). Root cause: legacy JS runtime BASE=.../plugins/chilly-ui +\"/flags/\"+cc+\".svg\" (escaped slashes) -> ae.svg 404; share panel inflates card ~594px@390 so centre tap hits share button = click no-op. Fix theme-only: functions.php rewrites var BASE to theme /assets + literal chilly-ui/flags URLs; sg.svg bundled; main.js plan-card select incl share-button tap (data-selected/aria-checked) + checkout fallback only if legacy left product empty. TDD test_alp50 failing-first->pass; tests/run.py + security_gate PASS local. Staging repro light/dark x390/1440: only ae 404 failed, label click+checkout reached /checkout/. Next: CI/QA+security parallel -> merge -> staging FTPS -> QA retest destination light/dark 390/1440 before Done. Live parked, dry-run ON. Dashboard: tracker sync requested (no dashboard write tool in this lane).",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:35:00.384Z",
+      "updatedAt": "2026-12-17T17:35:00.357Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b9bc3730-a1bb-4125-af46-80c84eb91ba6",
+      "body": "Lane D baseline retest prep 2026-12-17 ~21:30 Dubai (Playwright CLI pinned, staging only, no order/spend, no code edits). Evidence: workspace/qa-laneD-baseline-2026-12-17/REPORT.md + probe/console/network/screenshots (UAE/checkout/support 390/1440 light/dark; 1440 light shots invalid—theme persisted, md5=dark).\n\n- ae.svg: STILL FAIL naturalWidth=0, 404 x4 console /wp-content/plugins/chilly-ui/flags/ae.svg.\n- Plan-card select: PASS now, card2 click radios [f,f,f]->[f,t,f]; Go to Checkout -> non-empty /checkout/ 3GB/15d $9.36. Empty guest /checkout/->/cart/ sane.\n- Dedupe: ALP-50=defect (ae.svg remaining); ALP-57 separate dup-destinations defect (still: headings/filter/grid x2); ALP-58=terms story, not this defect.\nRetest after A/B deploy: fresh session/combo, ae/gb/jp/us 200+naturalWidth>0, each card+heading+keyboard select, checkout match, console=0, overflow=false. Keep open until ae.svg retest passes.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:33:44.335Z",
+      "updatedAt": "2026-12-17T17:33:44.283Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "29226655-5935-46ea-b2ee-107a91324103",
+      "body": "Scrum Master proactive pickup 2026-12-17 19:55 Asia/Dubai (Sohail directive): moved to In Progress, highest-severity internal-first. Owner per agent label, validator QA/defect-hunter, Architect integration gate, TDD failing-test first. External dependencies stay External tab. Next: owner activity update + PR/CI evidence same cycle; stale >2h chased/reassigned. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:56:23.788Z",
+      "updatedAt": "2026-12-17T15:56:23.765Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e6008766-b16a-4e7b-99d6-7c960fb110be",
+      "body": "Defect Hunter + Quality Engineer re-hunt 2026-12-17 ~19:46 Asia/Dubai (Sohail escalation). Staging test.blackbyte.net only, live parked, dry-run ON, no order.\n\nREPRODUCED AGAIN: Playwright MCP guest 390px /destination/united-arab-emirates/ — network still requests /wp-content/plugins/chilly-ui/flags/ae.svg with no success status (404/failure), console errors 0. Home, /destinations/, /my-esims/ console errors 0 in same slice. Plan-card click defect stands per docs/QA-ALP7-ALP8-2026-12-17.md (3/3, radio unchecked, Go to Checkout no-op).\n\nWHY IT WAS NOT REPORTED EARLIER (roadblock): QA found it outside the 98/98 guest matrix and wrote it in Git doc + ALP-8 comment, but no deduped Linear Bug was filed until tracker filed ALP-50 at 19:42 Dubai. Root causes: (1) qa_gate.mjs page list = /, /destinations/, /checkout/, /my-account/, /support/ — destination DETAIL page not in gate, so defect escaped CI gate; (2) defect-hunter 2h cron + tracker 30m cadence, filing depended on tracker sweep, not same-cycle auto-file; (3) legacy chilly-ui code not in chilly-red-test repo, so no failing-test PR could be raised from test repo — handoff stalled.\n\nQA BLOCKED explanation: dashboard QA status=working, blocker field = logged-in staging test account / deployed fixes. 98/98 was guest-only; logged-in checkout/My eSIMs/reseller + cross-customer evidence cannot run in isolated Playwright profile with no credentials. Way-out (Gemini, already approved): self-register throwaway staging account, delete after; no Sohail credentials.\n\nNEXT: backend+theme-build TDD fix (failing test first: destination detail added to qa_gate pages, plan-card click selects radio, ae.svg 200), QA retest manual dark/light + logged-in matrix, defect-hunter retest before Done. Owner backend/theme-build, validators qa-playwright + defect-hunter.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:46:37.656Z",
+      "updatedAt": "2026-12-17T15:46:37.499Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}
