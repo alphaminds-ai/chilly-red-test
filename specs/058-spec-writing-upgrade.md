@@ -19,9 +19,12 @@ individually (registry section covers all), any product/UI code.
   as validator, When the gate runs, Then it fails naming the fault. (Test: T-058-2)
 - AC3 Given CI runs tests/run.py, When the wired test executes, Then
   standard, template, registry and gate behaviour are all asserted. (Test: T-058-3)
+- AC4 Given multi-line or "not"-worded Gemini role assignment, or a
+  criterion without Given/When/Then/test ID, When the gate runs, Then
+  it fails per criterion; dormant mentions pass. (Test: T-058-4)
 
 ## Test IDs / test plan
-T-058-1/2/3 in tests/agents/test_spec_writing_standard.py, wired in
+T-058-1/2/3/4 in tests/agents/test_spec_writing_standard.py, wired in
 tests/run.py; gate exercised on template, this spec, synthetic bad specs.
 
 ## Affected pages/controls/plugins
