@@ -366,6 +366,25 @@ add_action( 'template_redirect', function () {
 		// first-load/cache variants are clean. Selects stay in DOM
 		// (picker drives rates/handlers) but hidden + aria-hidden.
 		$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );
+		// ALP-67/ALP-95: stripping the legacy nav above also removes
+		// #chilly-more-btn, but the hosting-only legacy inline script
+		// (not in this repo) still runs unguarded and throws a null
+		// addEventListener pageerror on home/destinations. Null-guard
+		// that exact script in the same pass; no-op when it is absent
+		// or already guarded upstream.
+		$html = str_replace(
+			array(
+				"b.addEventListener('click'",
+				'function closeMore(){s.classList',
+				'if(!s.contains(e.target))',
+			),
+			array(
+				"if(b&&s)b.addEventListener('click'",
+				'function closeMore(){if(!s||!b)return;s.classList',
+				'if(!s||!s.contains(e.target))',
+			),
+			$html
+		);
 		$html = preg_replace(
 			'#<a\b[^>]*\bhref=["\'][^"\']*/(?:africa-esim|americas-esim|asia-esim|caribbean-esim|europe-esim|global-esim|middle-east-esim|north-america-esim|oceania-esim|south-america-esim|esim-for-hotspot|esim-for-remote-work|esim-for-5g|esim-for-whatsapp|esim-for-business|esim-for-hajj-umrah|destination/india|destination/japan/28-days|destination/united-kingdom/28-days)/["\'][^>]*>.*?</a>#is',
 			'',
