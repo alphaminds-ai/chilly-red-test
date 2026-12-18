@@ -127,5 +127,5 @@ Required job names/contexts kept stable (no protection weakening):
 - 07 Operations: `seven-stage-ops.yml` schedule (30m) + workflow_dispatch
   synthetic/monitoring staging-only, artifact `stage07-incident-report`,
   failure creates deduplicated incident ticket (fingerprint, owner
-  `cicd-devsecops`, ACK 30m); `workflow_run` after CI writes HANDOFF
-  next-owner summary (SPEC-055). Gemini dormant, never next owner.
+  `cicd-devsecops`, ACK 30m); HANDOFF next-owner via PR/issue comment + dispatcher (SPEC-055/057;
+  `workflow_run` trigger rejected by zizmor dangerous-triggers). Gemini dormant, never next owner.
