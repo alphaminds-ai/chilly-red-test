@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly Social Login
  * Description: Passwordless login only: email code (auto-register) + social buttons. Google, Facebook, Instagram, TikTok, RedNote, Telegram, WeChat, LINE, KakaoTalk, X, LinkedIn, Microsoft, email login code/magic link for Chilly. Super-admin configured, customer role by default, existing reseller/affiliate roles preserved on link.
- * Version: 2.4.5
+ * Version: 2.4.6
  * (No Network:true header: WP skips network-only plugins on single-site staging; still network-activatable on multisite live.)
  */
 if (!defined('ABSPATH')) exit;
@@ -752,6 +752,40 @@ class Chilly_Social_Login {
         set_transient($key, $b, max(1, $b['expires_at'] - self::now()));
         return $b;
     }
+    /* Sliding-window timestamps: a list of event times, pruned to
+       (now-window, now] on every read, so no fixed-window boundary burst
+       is possible and the cap binds in every rolling window. Legacy
+       fixed-window buckets (<=2.4.5) are migrated conservatively: their
+       count is treated as events at upgrade time, so a pre-upgrade burst
+       cannot gain a fresh budget (bounded extra wait, at most one window). */
+    private static function sliding($key, $window) {
+        $v = get_transient($key); $now = self::now(); $out = [];
+        if (is_array($v) && isset($v['count'])) { // legacy bucket shape
+            $n = min(100, max(0, (int)$v['count']));
+            if ((int)($v['expires_at'] ?? 0) > $now) $out = array_fill(0, $n, $now);
+        } elseif (is_array($v)) {
+            foreach ($v as $ts) if (is_numeric($ts) && (int)$ts > $now - $window && (int)$ts <= $now) $out[] = (int)$ts;
+        } elseif (is_numeric($v) && (int)$v > 0) { // legacy plain counter
+            $out = array_fill(0, min(100, (int)$v), $now);
+        }
+        sort($out);
+        return $out;
+    }
+    private static function sliding_store($key, $window, $list) {
+        if (!$list) { delete_transient($key); return; }
+        set_transient($key, array_values($list), $window);
+    }
+    private static function sliding_add($key, $window, $ts) {
+        $list = self::sliding($key, $window); $list[] = $ts;
+        self::sliding_store($key, $window, $list);
+        return $list;
+    }
+    private static function sliding_remove_one($key, $window, $ts) {
+        $list = self::sliding($key, $window);
+        $i = array_search($ts, $list, true);
+        if ($i !== false) unset($list[$i]);
+        self::sliding_store($key, $window, $list);
+    }
     private static function code_key($email) { return 'csl_code_' . hash('sha256', strtolower($email)); }
     private static function magic_index_key($email) { return 'csl_magic_for_' . hash('sha256', strtolower($email)); }
     /* Code and magic link are one credential pair: killing one kills both. */
@@ -763,6 +797,17 @@ class Chilly_Social_Login {
         if (is_string($idx) && $idx !== '') delete_transient($idx);
         delete_transient(self::magic_index_key($email));
         delete_transient(self::code_key($email));
+    }
+    /* Is $magic_key still the current pair for $email? true/false when a
+       pointer survives, null when both pointers are gone (eviction), in
+       which case callers must not delete a pair they cannot identify. */
+    private static function magic_is_current($email, $magic_key) {
+        $idx = get_transient(self::magic_index_key($email));
+        if (is_string($idx) && $idx !== '') return $idx === $magic_key;
+        $ctx = get_transient(self::code_key($email));
+        if (is_array($ctx) && !empty($ctx['magic_key']) && is_string($ctx['magic_key']))
+            return $ctx['magic_key'] === $magic_key;
+        return null;
     }
     public static function challenge_issue() {
         $a = random_int(2, 9); $b = random_int(2, 9);
@@ -823,12 +868,21 @@ class Chilly_Social_Login {
             $rate_key = 'csl_magic_rate_' . hash('sha256', strtolower($email) . '|' . self::client_ip());
             $global_key = 'csl_magic_rate_email_' . hash('sha256', strtolower($email));
             $ip_key = 'csl_magic_rate_ip_' . hash('sha256', self::client_ip());
-            $cool_key = 'csl_magic_cool_' . hash('sha256', strtolower($email) . '|' . self::client_ip());
-            // Preserved limits: 3/15m email+IP, 6/hr email, 5/15m IP, 20s cooldown.
+            // Cooldown is per email, not email+IP: rotating IP cannot
+            // bypass it (QA/Security FAIL on PR #269).
+            $cool_key = 'csl_magic_cool_' . hash('sha256', strtolower($email));
+            /* Sliding-window send limits (timestamps, no boundary burst):
+               3/15m email+IP, 3/rolling-hour email, 5/15m IP, 20s
+               per-email cooldown. The email cap is tightened from 6/hr so
+               sends x attempts = 3 x 5 = 15 wrong guesses/hour maximum;
+               verify_code() additionally enforces a sliding 15-wrong/
+               rolling-hour bucket as a backstop for code-life carryover
+               and pre-upgrade state. Sustained: <=15 wrong/hour/email
+               (<=360/day) however IPs rotate. */
             foreach ([[$rate_key, 15 * MINUTE_IN_SECONDS, 3, 'email_ip'],
-                      [$global_key, HOUR_IN_SECONDS, 6, 'email'],
+                      [$global_key, HOUR_IN_SECONDS, 3, 'email'],
                       [$ip_key, 15 * MINUTE_IN_SECONDS, 5, 'ip']] as $b) {
-                if (self::bucket($b[0], $b[1])['count'] >= $b[2]) {
+                if (count(self::sliding($b[0], $b[1])) >= $b[2]) {
                     self::audit('send', $email, 'rate_limited_' . $b[3]);
                     throw new Exception(self::SEND_RATE);
                 }
@@ -837,14 +891,15 @@ class Chilly_Social_Login {
                 self::audit('send', $email, 'cooldown');
                 throw new Exception('Please wait a few seconds before requesting another code.');
             }
-            self::bucket_add($rate_key, 15 * MINUTE_IN_SECONDS, 1);
-            self::bucket_add($global_key, HOUR_IN_SECONDS, 1);
-            self::bucket_add($ip_key, 15 * MINUTE_IN_SECONDS, 1);
+            $sent_at = self::now();
+            self::sliding_add($rate_key, 15 * MINUTE_IN_SECONDS, $sent_at);
+            self::sliding_add($global_key, HOUR_IN_SECONDS, $sent_at);
+            self::sliding_add($ip_key, 15 * MINUTE_IN_SECONDS, $sent_at);
             set_transient($cool_key, 1, 20);
-            $rollback = function () use ($rate_key, $global_key, $ip_key, $cool_key) {
-                self::bucket_add($rate_key, 15 * MINUTE_IN_SECONDS, -1);
-                self::bucket_add($global_key, HOUR_IN_SECONDS, -1);
-                self::bucket_add($ip_key, 15 * MINUTE_IN_SECONDS, -1);
+            $rollback = function () use ($rate_key, $global_key, $ip_key, $cool_key, $sent_at) {
+                self::sliding_remove_one($rate_key, 15 * MINUTE_IN_SECONDS, $sent_at);
+                self::sliding_remove_one($global_key, HOUR_IN_SECONDS, $sent_at);
+                self::sliding_remove_one($ip_key, 15 * MINUTE_IN_SECONDS, $sent_at);
                 delete_transient($cool_key);
             };
             // Privileged accounts: uniform outward success, but no code is
@@ -915,18 +970,28 @@ class Chilly_Social_Login {
                 self::audit('verify', $email, 'attempts_exhausted');
                 throw new Exception(self::VERIFY_FAIL);
             }
+            /* Hard backstop: at most 15 wrong guesses are CHECKED per
+               email in any rolling hour. Send caps alone (3/hr x 5
+               attempts) can carry over at a window edge because a code
+               lives 10 minutes, so the sliding wrong-guess bucket is
+               enforced before the match check: the 16th guess is not
+               compared at all. Bounded policy for the correct holder:
+               refusal is the uniform error, the pair is NOT deleted and
+               no attempt is burned, and checking resumes as soon as the
+               oldest wrong guess leaves the rolling hour (the code may
+               still be inside its 10-minute life); below the cap a
+               correct code always succeeds and clears the bucket. */
+            if (count(self::sliding($fail_key, HOUR_IN_SECONDS)) >= 15) {
+                self::audit('verify', $email, 'wrong_fail_cap');
+                throw new Exception(self::VERIFY_FAIL);
+            }
             $expect = hash_hmac('sha256', $code, wp_salt() . '|' . strtolower($email));
             if (!hash_equals($ctx['hash'], $expect)) {
-                // Wrong guesses always burn an attempt (5/code) and count to
-                // the 15/hr bucket, whose fixed window never extends. The
-                // bucket never deletes a code before the match check, so a
-                // victim holding the correct code is not locked out; the
-                // guessing budget is bounded by attempts/code + send caps.
-                $bucket = self::bucket_add($fail_key, HOUR_IN_SECONDS, 1);
+                $fails = self::sliding_add($fail_key, HOUR_IN_SECONDS, self::now());
                 $ctx['attempts'] = (int)($ctx['attempts'] ?? 0) + 1;
                 if ($ctx['attempts'] >= 5) self::delete_code_pair($email);
                 else set_transient($key, $ctx, max(1, (int)$ctx['expires_at'] - self::now()));
-                self::audit('verify', $email, $bucket['count'] >= 15 ? 'wrong_fail_cap' : 'wrong');
+                self::audit('verify', $email, count($fails) >= 15 ? 'wrong_fail_cap' : 'wrong');
                 throw new Exception(self::VERIFY_FAIL);
             }
             $user = get_user_by('email', $email);
@@ -995,9 +1060,23 @@ class Chilly_Social_Login {
                 'Login link expired or already used.', function () use ($key, $email) {
                 $ctx = get_transient($key); // re-read under lock: single-use
                 if (!is_array($ctx) || empty($ctx['email']) || empty($ctx['expires_at'])
-                    || self::now() >= (int)$ctx['expires_at']) {
-                    self::delete_code_pair($email);
+                    || self::now() >= (int)$ctx['expires_at']
+                    || strtolower((string)$ctx['email']) !== strtolower($email)) {
+                    /* Stale-token race: a resend may have completed while
+                       this consume waited for the lock, replacing the pair.
+                       Only delete the pair if this token is still the
+                       current pair; a stale token deletes at most itself,
+                       never the fresh code+magic pair. */
+                    if (self::magic_is_current($email, $key) === true) self::delete_code_pair($email);
+                    else delete_transient($key);
                     self::audit('magic', $email, 'expired_or_used');
+                    throw new Exception('Login link expired or already used.');
+                }
+                if (self::magic_is_current($email, $key) === false) {
+                    // Superseded token that survived resend (pointer
+                    // eviction shape): refuse, delete only itself.
+                    delete_transient($key);
+                    self::audit('magic', $email, 'superseded');
                     throw new Exception('Login link expired or already used.');
                 }
                 $user = get_user_by('email', $email);
@@ -1033,7 +1112,7 @@ if (empty($GLOBALS['chilly_social_login_bootstrapped']) && class_exists('Chilly_
         if (method_exists('Chilly_Social_Login', 'init')) Chilly_Social_Login::init();
         // One-time LiteSpeed purge on version change (mirrors Chilly UI):
         // a stale cached /my-account/ must not mask icon/CSS deploys.
-        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.5') { update_option('chilly_csl_v', '2.4.5'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
+        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.6') { update_option('chilly_csl_v', '2.4.6'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
     } catch (Throwable $e) {
         error_log('Chilly Social Login bootstrap failed: ' . $e->getMessage());
     }
