@@ -3,6 +3,9 @@ name: CI
 # SPEC-059 seven stages: 01-03 gate job, 04 implementation (quality job
 # steps), 05 tests/security/Playwright (qa shards + stage6 slices = Stage 05),
 # 06 deploy.yml, 07 seven-stage-ops.yml. Required job names unchanged.
+# All jobs run on the ephemeral self-hosted Muse VM runner
+# (Sohail 2026-12-18: hosted minutes exhausted); single runner queues
+# jobs serially. See docs/SELF-HOSTED-RUNNER.md.
 
 on:
   push:
@@ -24,22 +27,20 @@ concurrency:
 jobs:
   quality:
     name: PHP lint, secret scan, TDD, OWASP and asset build
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Set up PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
-        with:
-          php-version: '8.2'
-          coverage: none
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '20'
+      - name: Fetch source tarball (self-hosted)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+      - name: Verify self-hosted PHP and Node.js
+        run: |
+          php --version | head -1
+          node --version
+          python3 --version
       - name: Stage 04 implementation PHP lint
         run: find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
       - name: Stage 05 security secret scan
@@ -69,28 +70,26 @@ jobs:
 
   qa-shard:
     name: QA shard (${{ matrix.scheme }})
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         scheme: [light, dark]
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: '20'
+      - name: Fetch source tarball (self-hosted)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+      - name: Verify self-hosted Node.js and Playwright
+        run: |
+          node --version
+          ln -sfn /home/ghrunner/playwright/node_modules node_modules
+          node -e "import('playwright').then(m=>console.log('playwright chromium launch:', typeof m.chromium.launch))"
       - name: Check assets
         run: python3 scripts/check_assets.py
-      - name: Install Playwright Chromium
-        if: vars.QA_BASE_URL != ''
-        run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
       - name: Stage 05 Playwright QA gate shard
         timeout-minutes: 15
         if: vars.QA_BASE_URL != ''
@@ -110,7 +109,7 @@ jobs:
 
   qa:
     name: QA gate (Playwright)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 5
     needs: qa-shard
     steps:
