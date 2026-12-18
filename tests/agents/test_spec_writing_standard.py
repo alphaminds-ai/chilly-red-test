@@ -113,6 +113,41 @@ with tempfile.TemporaryDirectory() as td:
         fails.append("spec_gate rejected dormant-Gemini mention: "
                      + r.stdout[-300:])
 
+# T-058-5 (#256): negation must bind to the role it negates. A negation
+# aimed at another role ("not qa", "never qa", "Not qa: ...") must not
+# exempt a positive Gemini role; a negation bound to Gemini's own role
+# ("Gemini is not owner") must not false-positive.
+with tempfile.TemporaryDirectory() as td:
+    td = pathlib.Path(td)
+    reject = [
+        "Gemini is owner, not qa.",
+        "Gemini is owner, never qa.",
+        "Not qa: Gemini is owner.",
+        "Gemini is owner, not validator.",
+        "Gemini is reviewer, not owner.",
+        "Owner: gemini, not qa.",
+        "No qa role here: Gemini is validator.",
+    ]
+    accept = [
+        "Gemini is not owner, architect is owner.",
+        "Gemini is not qa, architect is owner.",
+        "Gemini is retired and removed, never named owner or validator.",
+        "Validators: not gemini, qa-playwright.",
+    ]
+    for i, sentence in enumerate(reject):
+        f = td / f"neg-reject-{i}.md"
+        f.write_text(template + "\n" + sentence + "\n")
+        r = gate(str(f))
+        if r.returncode == 0 or "Gemini" not in r.stdout:
+            fails.append(f"spec_gate accepted negated-other-role: {sentence}")
+    for i, sentence in enumerate(accept):
+        f = td / f"neg-accept-{i}.md"
+        f.write_text(template + "\n" + sentence + "\n")
+        r = gate(str(f))
+        if r.returncode:
+            fails.append(f"spec_gate rejected bound negation: {sentence}: "
+                         + r.stdout[-300:])
+
 print("FAIL", fails) if fails else print(
-    "spec writing standard pass (T-058-1/2/3/4)")
+    "spec writing standard pass (T-058-1/2/3/4/5)")
 sys.exit(1 if fails else 0)
