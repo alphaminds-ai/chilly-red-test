@@ -1,3 +1,5 @@
+- ALP-102 cart language label (theme-build): cart fallback language pill keeps its EN label visible at mobile widths (no flag in fallback); test `python3 tests/defects/test_alp102_cart_universal_header.py` wired in tests/run.py; chilly-premium-ui 1.1.26. Staging only, live parked, dry-run ON.
+
 # chilly-red-test
 
 TEST test.blackbyte.net - auto deploy staging on main
@@ -8,7 +10,7 @@ TEST test.blackbyte.net - auto deploy staging on main
 
 - ALP-86 round 3 home visible header + language pill (theme-build): QV 08:52 FAIL items only — home showed no visible cart, Log in display:none all widths, duplicate hidden legacy .chilly-header-right set, href order differed (legacy killCartLinks removes universal cart anchor, legacy CSS hides Log in, legacy set re-injected after one-shot clean); theme main.js persistent ensureUniversalHeader guard (observer+interval, checkout/cart untouched) removes legacy set and restores currency>toggle>language>cart>login visible (Log in hidden <=412 by design). Language pill no longer stale EN/US after Espanol: SEO shell derives locale from URL prefix server-side (code/flag/aria) and shell JS syncLangPill re-syncs from select/googtrans/storage and on choice; home pill flag syncs via syncLangFlag. Sibling locale home (/es/) now gets the uniform shell. TDD test_alp86_seo_uniform_shell.py round-3 assertions red->green wired tests/run.py; chilly-premium-ui 1.1.25, theme 1.0.10. Validators qa-playwright+pentest-security+defect-hunter. Staging only, live parked, dry-run ON.
 
-- ALP-86 round 3 follow-up (theme-build): staging smoke showed locale home /es/ still legacy shell — its header is chilly-loc-header, not header.top, so the uniform-shell transform stood down; legacy-header detection/replacement now covers both, and SEO pill aria-label resolves from the hidden select when the code comes from googtrans/storage (local-ip-esim). chilly-premium-ui 1.1.26. Staging only, live parked, dry-run ON.
+- ALP-86 round 3 follow-up (theme-build): staging smoke showed locale home /es/ still legacy shell — its header is chilly-loc-header, not header.top, so the uniform-shell transform stood down; legacy-header detection/replacement now covers both, and SEO pill aria-label resolves from the hidden select when the code comes from googtrans/storage (local-ip-esim). chilly-premium-ui 1.1.27. Staging only, live parked, dry-run ON.
 
 ## Workflow
 Build -> Test -> Validation -> Fix -> Test -> Validated -> Next step. Adaptive uniform all pages, no overflow/leaking, zero Gravatar, external-domain inventory, no aborted preloads.
