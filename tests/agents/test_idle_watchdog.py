@@ -28,14 +28,15 @@ with tempfile.TemporaryDirectory() as td:
 # LC-A5: cooldown, blocked-external, build WIP cap, wake cap
 for name,state,expect in [
  ("cooldown",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","last_wake":1900}}},[]),
+ ("verdict-cooldown-5400",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","issue":"#246","last_verdict_at":1900,"last_verdict_issue":"#246"}}},[]),
  ("blocked-external",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"blocked-external"}}},[]),
  ("wip-cap",{"wip_build":0,"lanes":{"backend":{"last_activity":1000,"status":"working","lease_until":9999},"supplier-api":{"last_activity":1000,"status":"working","lease_until":9999},"theme-build":{"last_activity":1000,"status":"working","lease_until":9999},"qa-playwright":{"last_activity":1000,"status":"idle"}}},["qa-playwright"]),
  ("stale-static-wip-ignored",{"wip_build":3,"lanes":{"backend":{"last_activity":1000,"status":"idle"},"theme-build":{"last_activity":1000,"status":"idle"}}},["theme-build","backend"]),
  ("wake-cap",{"wip_build":0,"lanes":{k:{"last_activity":1000,"status":"idle"} for k in ("qa-playwright","defect-hunter","pentest-security","coordinator")}},["defect-hunter","qa-playwright","pentest-security","coordinator"]),
  ("uiux-uncounted-valcap",{"wip_build":0,"lanes":{"backend":{"last_activity":1000,"status":"working","lease_until":9999},"theme-build":{"last_activity":1000,"status":"working","lease_until":9999},"supplier-api":{"last_activity":1000,"status":"working","lease_until":9999},"ui-ux-design":{"last_activity":1000,"status":"idle"}}},["ui-ux-design"]),
  ("val-leases-cap",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"pentest-security":{"last_activity":1000,"status":"working","lease_until":9999},"defect-hunter":{"last_activity":1000,"status":"working","lease_until":9999},"ui-ux-design":{"last_activity":1000,"status":"idle"}}},[]),
- ("leased-not-idle-gemini-dormant",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"gemini":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend"]),
- ("dormant-lease-doesnt-shrink-other",{"wip_build":0,"lanes":{"gemini":{"last_activity":1000,"status":"working","lease_until":9999},"coordinator":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"},"architect":{"last_activity":1000,"status":"idle"}}},["backend","coordinator","architect"]),
+ ("leased-not-idle-gemini-retired",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"gemini":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend"]),
+ ("retired-lease-doesnt-shrink-other",{"wip_build":0,"lanes":{"gemini":{"last_activity":1000,"status":"working","lease_until":9999},"coordinator":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"},"architect":{"last_activity":1000,"status":"idle"}}},["backend","coordinator","architect"]),
  ("unknown-lane-not-woken",{"wip_build":0,"lanes":{"Backend":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend"]),
  ("validation-leases-dont-shrink-other",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"pentest-security":{"last_activity":1000,"status":"working","lease_until":9999},"defect-hunter":{"last_activity":1000,"status":"working","lease_until":9999},"coordinator":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend","coordinator"]),
 ]:
@@ -48,14 +49,22 @@ for name,state,expect in [
    wake=[w["lane"] for w in json.loads(r.stdout)["wake"]]
    if wake!=expect: fails.append(f"watchdog {name}: {wake} != {expect}")
   except Exception as e: fails.append(f"watchdog {name} {r.stdout} {r.stderr} {e}")
-# SPEC-056: dormant lane cannot be leased or heartbeat-as-working
+# Gemini retired/removed: retired lane cannot be leased or heartbeat-as-working
 for cmd in (["lease","gemini","#1"],["heartbeat","gemini","working"]):
  checks+=1
  with tempfile.TemporaryDirectory() as td:
   st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps({"wip_build":0,"lanes":{}}))
   env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
   r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py")]+cmd,capture_output=True,text=True,env=env)
-  if r.returncode!=2 or "dormant" not in r.stdout: fails.append(f"dormant {cmd[0]} not rejected rc={r.returncode} {r.stdout}")
+  if r.returncode!=2 or "retired" not in r.stdout: fails.append(f"retired {cmd[0]} not rejected rc={r.returncode} {r.stdout}")
+# flock + verdict tracking: release --verdict persists last_verdict_at/issue under lock file
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps({"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999999999,"issue":"#246"}}}))
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+ r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"release","qa-playwright","idle","--verdict"],capture_output=True,text=True,env=env)
+ lane=json.loads(st.read_text())["lanes"]["qa-playwright"]
+ if r.returncode!=0 or not lane.get("last_verdict_at") or lane.get("last_verdict_issue")!="#246" or not (pathlib.Path(td)/"heartbeat.lock").exists(): fails.append(f"flock/verdict-tracking rc={r.returncode} {lane} {r.stdout} {r.stderr}")
 # CONWIP: decision cards excluded from active WIP (SPEC-043/055)
 checks+=1
 sys.path.insert(0,str(root/"scripts"))
