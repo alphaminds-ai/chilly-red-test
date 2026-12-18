@@ -21,6 +21,8 @@ check("ack-ceiling-30", "ack-ceiling-30m" in st["breaches"])
 st = evaluate(issue, h, parse_ts("2026-12-18T15:00:00Z"))
 check("verdict-breach-60", "verdict-60m" in st["breaches"])
 ok = h + [{"body": "ACK qa-playwright lease-30m", "created_at": "2026-12-18T13:55:00Z"},
+          {"body": "ACK pentest-security lease-30m", "created_at": "2026-12-18T13:56:00Z"},
+          {"body": "ACK defect-hunter lease-30m", "created_at": "2026-12-18T13:57:00Z"},
           {"body": "VERDICT PASS qa-playwright evidence", "created_at": "2026-12-18T14:30:00Z"},
           {"body": "VERDICT PASS pentest-security evidence", "created_at": "2026-12-18T14:31:00Z"},
           {"body": "VERDICT PASS defect-hunter evidence", "created_at": "2026-12-18T14:32:00Z"}]
@@ -77,7 +79,9 @@ one=bot+[{"body":"ACK qa-playwright lease-30m","created_at":"2026-12-18T13:55:00
  {"body":"VERDICT PASS qa-playwright evidence","created_at":"2026-12-18T14:20:00Z"}]
 st=evaluate(issue,one,parse_ts("2026-12-18T14:30:00Z"))
 check("single-pass-no-close", "close-or-merge" not in st["actions"] and st["verdict"] is None)
-allv=one+[{"body":"VERDICT PASS pentest-security evidence","created_at":"2026-12-18T14:21:00Z"},
+allv=one+[{"body":"ACK pentest-security lease-30m","created_at":"2026-12-18T13:56:00Z"},
+ {"body":"ACK defect-hunter lease-30m","created_at":"2026-12-18T13:57:00Z"},
+ {"body":"VERDICT PASS pentest-security evidence","created_at":"2026-12-18T14:21:00Z"},
  {"body":"VERDICT PASS defect-hunter evidence","created_at":"2026-12-18T14:22:00Z"}]
 st=evaluate(issue,allv,parse_ts("2026-12-18T14:30:00Z"))
 check("all-validators-pass-close", "close-or-merge" in st["actions"] and st["breaches"]==[])
@@ -89,7 +93,7 @@ check("spoof-no-verdict-ack", "close-or-merge" not in st["actions"] and st["ack"
 # validator ACK counts even when finisher omitted validator labels (QA #250)
 nolab={"number":250,"labels":[{"name":"status:in-review"},{"name":"agent:architect"},{"name":"agent:cicd-devsecops"}]}
 st=evaluate(nolab,bot+[{"body":"ACK qa-playwright lease-30m","created_at":"2026-12-18T13:55:00Z"}],parse_ts("2026-12-18T14:30:00Z"))
-check("validator-ack-counts", st["ack"] is not None and "ack-ceiling-30m" not in st["breaches"])
+check("validator-ack-counts", st["ack"] is not None and st["ack_missing"]==["pentest-security","defect-hunter"] and "ack-ceiling-30m" in st["breaches"])
 check("gemini-ack-never", evaluate(nolab,bot+[{"body":"ACK gemini lease","created_at":"2026-12-18T13:55:00Z"}],parse_ts("2026-12-18T14:30:00Z"))["ack"] is None)
 # 3 re-HANDOFF / quote before verdict never resets clocks; after FAIL it may
 reset=bot+[{"body":"HANDOFF reminder quoting earlier handoff","created_at":"2026-12-18T16:45:00Z"}]
@@ -138,6 +142,9 @@ ui={"number":255,"labels":[{"name":"status:in-review"},{"name":"agent:theme-buil
  {"name":"next-owner:pentest-security"},{"name":"next-owner:defect-hunter"},
  {"name":"next-owner:ui-ux-design"},{"name":"next-owner:gemini"}]}
 uipass=bot+[{"body":"ACK qa-playwright lease-30m","created_at":"2026-12-18T13:55:00Z"},
+ {"body":"ACK pentest-security lease-30m","created_at":"2026-12-18T13:56:00Z"},
+ {"body":"ACK defect-hunter lease-30m","created_at":"2026-12-18T13:57:00Z"},
+ {"body":"ACK ui-ux-design lease-30m","created_at":"2026-12-18T13:58:00Z"},
  {"body":"VERDICT PASS qa-playwright evidence","created_at":"2026-12-18T14:20:00Z"},
  {"body":"VERDICT PASS pentest-security evidence","created_at":"2026-12-18T14:21:00Z"},
  {"body":"VERDICT PASS defect-hunter evidence","created_at":"2026-12-18T14:22:00Z"}]
@@ -166,5 +173,35 @@ check("next-owner-builder-ack-counts", st["ack"] is not None and st["owners"]==[
 st=evaluate(fix,bot+[{"body":"ACK gemini lease","created_at":"2026-12-18T13:55:00Z"}],
             parse_ts("2026-12-18T14:30:00Z"))
 check("next-owner-gemini-never", st["ack"] is None)
+
+# #262: per-validator ACK; single ACK/verdict never masks missing slices
+c262=bot+[{"body":"ACK defect-hunter lease-30m","created_at":"2026-12-18T13:55:00Z"},
+ {"body":"VERDICT PASS defect-hunter evidence","created_at":"2026-12-18T13:58:00Z"}]
+st=evaluate(nolab,c262,parse_ts("2026-12-18T14:10:00Z"))  # builder labels only, age 20m
+check("262-validator-ack-counts", st["ack"] is not None and list(st["acks"])==["defect-hunter"])
+check("262-single-ack-missing-breach", st["ack_missing"]==["qa-playwright","pentest-security"]
+      and "ack-due-15m" in st["breaches"] and "close-or-merge" not in st["actions"]
+      and "awaiting-acks:qa-playwright,pentest-security" in st["actions"])
+four={"number":262,"labels":[{"name":"status:in-review"},{"name":"agent:qa-playwright"},
+ {"name":"agent:pentest-security"},{"name":"agent:defect-hunter"},{"name":"agent:ui-ux-design"}]}
+st=evaluate(four,c262,parse_ts("2026-12-18T14:10:00Z"))
+check("262-four-slice-masking", st["ack_missing"]==["qa-playwright","pentest-security","ui-ux-design"]
+      and "close-or-merge" not in st["actions"])
+# dispatch dedupe is per cycle; CI green is an anchored HANDOFF
+posted=[]
+fh.api=lambda m,p,payload=None: (posted.append((m,p,payload)), [] if m=="GET" else {"id":99})[1]
+fh.handle_event("repository_dispatch",{"action":"factory-handoff",
+ "client_payload":{"issue":262,"handoff_id":"cycle-a"}},"o/r")
+fh.handle_event("repository_dispatch",{"action":"factory-handoff",
+ "client_payload":{"issue":262,"handoff_id":"cycle-b"}},"o/r")
+bodies=[pl["body"] for m,p,pl in posted if m=="POST" and pl and "body" in pl]
+check("262-dispatch-cycle-keys", any("factory-handoff:262:cycle-a" in b for b in bodies)
+      and any("factory-handoff:262:cycle-b" in b for b in bodies))
+posted.clear()
+fh.handle_event("workflow_run",{"workflow_run":{"name":"CI","conclusion":"success",
+ "pull_requests":[{"number":262}],"id":123,"head_branch":"agent/x"}},"o/r")
+bodies=[pl["body"] for m,p,pl in posted if m=="POST" and pl and "body" in pl]
+check("262-ci-green-handoff", bodies and classify_comment(bodies[0])=="handoff")
+fh.api=orig
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
