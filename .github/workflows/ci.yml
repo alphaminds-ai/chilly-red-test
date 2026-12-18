@@ -38,8 +38,9 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+          rm -rf .git
       - name: Verify self-hosted PHP and Node.js
         run: |
           php --version | head -1
@@ -89,8 +90,9 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+          rm -rf .git
       - name: Verify self-hosted Node.js and Playwright
         run: |
           node --version
@@ -135,8 +137,9 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+          rm -rf .git
       - run: python3 scripts/security_gate.py && python3 scripts/stage6_gate.py --slice security
   stage6-defect:
     name: Stage 6 defect slice
@@ -151,8 +154,9 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+          rm -rf .git
       - run: python3 scripts/stage6_gate.py --slice defect && python3 tests/agents/test_stage6_parallel_quality.py
 
   stage01-03:
@@ -168,8 +172,9 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+          rm -rf .git
       - name: Stage 01 requirements/spec, 02 design contract, 03 tasks.mmd check
         run: python3 scripts/seven_stage_gate.py
       - name: Stage 01-03 upload requirements/specs/tasks report artifact
