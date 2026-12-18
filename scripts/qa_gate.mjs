@@ -79,8 +79,13 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
           if(!after[plan.idx]||after.filter(Boolean).length!==1)
             bad.push('plan-card-nondefault-not-selected:before='+plan.before+' after='+after);
           const before=page.url(); await page.evaluate(()=>{const b=[...document.querySelectorAll('a,button')].find(e=>/go to checkout/i.test(e.textContent||''))||[...document.querySelectorAll('a,button')].find(e=>/checkout/i.test(e.textContent||'')); if(b){b.scrollIntoView({block:'center'});b.click()}}).catch(()=>{});
-          await page.waitForLoadState('domcontentloaded',{timeout:20000}).catch(()=>{});
-          const url=page.url();
+          // checkout navigation poll (ALP-59): waitForLoadState resolves on
+          // the OLD page before navigation starts, so poll the URL until
+          // cart/checkout actually lands, then settle before later guards.
+          let url=page.url();
+          for(let i=0;i<30&&!/\/(cart|checkout)\//.test(url);i++){await page.waitForTimeout(500);url=page.url();}
+          await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});
+          await page.waitForTimeout(1000); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
             for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(()=>'');
