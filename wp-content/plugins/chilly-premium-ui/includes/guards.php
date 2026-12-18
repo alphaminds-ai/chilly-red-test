@@ -515,9 +515,16 @@ function cpui_guard_seo_uniform_shell() {
 	$path = isset( $_SERVER['REQUEST_URI'] )
 		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
 		: '';
-	$path = preg_replace( '#^[a-z]{2}(?:-[a-z]{2})?/#', '', $path );
-	if ( ! in_array( $path, cpui_guard_seo_slugs(), true ) ) {
+	$stripped = preg_replace( '#^[a-z]{2}(?:-[a-z]{2})?(/|$)#', '', $path );
+	// ALP-86 round 3 sibling: locale home (/es/, /fr/, ...) is the same
+	// legacy shell (no data-theme/universal controls); uniformise it too.
+	// Plain home (no locale prefix) is the premium theme, never buffered.
+	$is_locale_home = '' === $path || ( '' === $stripped && $stripped !== $path );
+	if ( ! $is_locale_home && ! in_array( $stripped, cpui_guard_seo_slugs(), true ) ) {
 		return;
+	}
+	if ( '' === $path ) {
+		return; // plain home: premium theme owns it
 	}
 	ob_start( 'cpui_guard_seo_uniform_shell_transform' );
 }
@@ -531,6 +538,38 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 	$logo      = $theme_uri . '/assets/img/chilly-red-logo-light.svg';
 	$logo_dark = $theme_uri . '/assets/img/chilly-red-logo-dark.svg';
 	$cart_n    = function_exists( 'chilly_premium_cart_count' ) ? chilly_premium_cart_count() : 0;
+	// ALP-86 round 3: language pill reflects the chosen language, never a
+	// stale EN/US default. Locale comes from the URL prefix (/es/...);
+	// shell JS re-syncs from select/googtrans/storage after a choice.
+	$locale_code  = 'en';
+	$req_path     = isset( $_SERVER['REQUEST_URI'] )
+		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+		: '';
+	if ( preg_match( '#^([a-z]{2}(?:-[a-z]{2})?)(/|$)#', $req_path, $lm )
+		&& ! in_array( $lm[1], cpui_guard_seo_slugs(), true ) ) {
+		$locale_code = $lm[1];
+	}
+	$locale_flags  = array(
+		'en' => 'us', 'es' => 'es', 'ar' => 'ae', 'hi' => 'in', 'ur' => 'pk',
+		'zh-cn' => 'cn', 'zh-tw' => 'tw', 'ko' => 'kr', 'ja' => 'jp',
+		'th' => 'th', 'vi' => 'vn', 'id' => 'id', 'ms' => 'my', 'tl' => 'ph',
+		'my' => 'mm', 'km' => 'kh', 'lo' => 'la', 'bn' => 'bd', 'ta' => 'in',
+		'te' => 'in', 'ml' => 'in', 'fr' => 'fr', 'de' => 'de', 'pt' => 'pt',
+		'ru' => 'ru',
+	);
+	$locale_labels = array(
+		'en' => 'English, US', 'es' => 'Español', 'ar' => 'العربية',
+		'hi' => 'हिन्दी', 'ur' => 'اردو', 'zh-cn' => '简体中文',
+		'zh-tw' => '繁體中文', 'ko' => '한국어', 'ja' => '日本語',
+		'th' => 'ไทย', 'vi' => 'Tiếng Việt', 'id' => 'Bahasa Indonesia',
+		'ms' => 'Bahasa Melayu', 'tl' => 'Filipino', 'my' => 'မြန်မာ',
+		'km' => 'ខ្មែរ', 'lo' => 'ລາວ', 'bn' => 'বাংলা', 'ta' => 'தமிழ்',
+		'te' => 'తెలుగు', 'ml' => 'മലയാളം', 'fr' => 'Français',
+		'de' => 'Deutsch', 'pt' => 'Português', 'ru' => 'Русский',
+	);
+	$locale_flag  = $locale_flags[ $locale_code ] ?? 'us';
+	$locale_label = $locale_labels[ $locale_code ] ?? strtoupper( $locale_code );
+	$locale_short = strtoupper( explode( '-', $locale_code )[0] );
 
 	// ALP-86 round 2: legacy currency/language <select>s are functional
 	// sources only, hidden exactly like home (visible controls are the
@@ -601,8 +640,8 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<button class="chilly-icon-btn chilly-theme-toggle" type="button" data-theme-toggle="" aria-pressed="false" aria-label="Switch to dark mode">'
 		. '<svg class="chilly-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>'
 		. '<svg class="chilly-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>'
-		. '<button class="chilly-pill chilly-lang-pill" type="button" data-chilly-language="" aria-haspopup="menu" aria-expanded="false" aria-label="Change language (English, US)">'
-		. '<img src="' . esc_url( $theme_uri . '/assets/flags/us.svg' ) . '" alt="" width="20" height="15" loading="lazy"><span>EN</span></button>'
+		. '<button class="chilly-pill chilly-lang-pill" type="button" data-chilly-language="" aria-haspopup="menu" aria-expanded="false" aria-label="' . esc_attr( 'Change language (' . $locale_label . ')' ) . '">'
+		. '<img src="' . esc_url( $theme_uri . '/assets/flags/' . $locale_flag . '.svg' ) . '" alt="" width="20" height="15" loading="lazy"><span>' . esc_html( $locale_short ) . '</span></button>'
 		. '<a class="chilly-icon-btn chilly-cart-link" href="' . esc_url( home_url( '/cart/' ) ) . '" aria-label="Cart">'
 		. '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg>'
 		. '<span class="chilly-cart-count"' . ( $cart_n ? '' : ' hidden' ) . '>' . esc_html( $cart_n ) . '</span></a>'
@@ -670,12 +709,32 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'd.style.cssText="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden";document.body.appendChild(d);'
 		. 'var s=document.createElement("script");s.src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";s.async=true;document.head.appendChild(s);}'
 		. 'try{var gt=document.cookie.match(/(?:^|; )googtrans=([^;]*)/);if(gt&&decodeURIComponent(gt[1])!=="/en/en")loadTranslate();}catch(e){}'
+		// ALP-86 round 3: pill must reflect chosen language (code, flag,
+		// aria) from URL locale, hidden-select selection, googtrans
+		// cookie or storage -- never stale EN/US after Espanol.
+		. 'var LANG_FLAGS={en:"us",es:"es",ar:"ae",hi:"in",ur:"pk","zh-cn":"cn","zh-tw":"tw",ko:"kr",ja:"jp",th:"th",vi:"vn",id:"id",ms:"my",tl:"ph",my:"mm",km:"kh",lo:"la",bn:"bd",ta:"in",te:"in",ml:"in",fr:"fr",de:"de",pt:"pt",ru:"ru"};'
+		. 'function syncLangPill(code,label){var btn=document.querySelector("[data-chilly-language]");if(!btn||!code)return;'
+		. 'code=String(code).toLowerCase();var span=btn.querySelector("span");if(span)span.textContent=code.split("-")[0].toUpperCase();'
+		. 'var img=btn.querySelector("img"),flag=LANG_FLAGS[code];if(img&&flag)img.src=img.src.replace(/\/[a-z]{2}\.svg(\?.*)?$/,"/"+flag+".svg");'
+		. 'if(label)btn.setAttribute("aria-label","Change language ("+label+")");}'
+		. 'function syncLangPillFromState(){var code=null,label=null;'
+		. 'var m=location.pathname.match(/^\/([a-z]{2}(?:-[a-z]{2})?)(\/|$)/);'
+		. 'if(m&&LANG_FLAGS[m[1]])code=m[1];'
+		. 'var sel=document.querySelector("[data-cpui-seo-language]");'
+		. 'if(sel){var o=sel.options[sel.selectedIndex];'
+		. 'if(o){var um=String(o.value).match(/\/([a-z]{2}(?:-[a-z]{2})?)\//);'
+		. 'if(um&&LANG_FLAGS[um[1]]){code=um[1];label=o.textContent.trim();}'
+		. 'else if(/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)&&o.value!=="en"){code=o.value;label=o.textContent.trim();}}}'
+		. 'if(!code){var gt=document.cookie.match(/(?:^|; )googtrans=\/en\/([a-zA-Z-]{2,5})/);if(gt&&gt[1]!=="en")code=gt[1];}'
+		. 'if(!code){try{var st=localStorage.getItem("chilly_language");if(st&&st!=="en")code=st;}catch(e){}}'
+		. 'if(code)syncLangPill(code,label);}'
 		. 'function openMenu(btn,sel){var was=btn.getAttribute("aria-expanded")==="true";closeMenus();if(was||!sel)return;'
 		. 'var menu=document.createElement("div");menu.className="chilly-picker-menu";menu.setAttribute("role","menu");'
 		. 'Array.prototype.forEach.call(sel.options,function(o){var item=document.createElement("button");item.type="button";'
 		. 'item.className="chilly-picker-menu__item";item.setAttribute("role","menuitemradio");'
 		. 'item.setAttribute("aria-checked",o.selected?"true":"false");item.textContent=o.textContent.trim();'
 		. 'item.addEventListener("click",function(){closeMenus();'
+		. 'if(sel.hasAttribute("data-cpui-seo-language")){var um=String(o.value).match(/\/([a-z]{2}(?:-[a-z]{2})?)\//);syncLangPill(um?um[1]:o.value,o.textContent.trim());}'
 		. 'if(/^https?:\/\//.test(o.value)){location.href=o.value;return;}'
 		. 'if(sel.hasAttribute("data-cpui-seo-language")&&/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)){'
 		. 'document.cookie="googtrans="+(o.value==="en"?"/en/en":"/en/"+o.value)+";path=/;max-age=31536000;SameSite=Lax";'
@@ -690,6 +749,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'if(curBtn&&saved&&/^[A-Z]{3}$/.test(saved))curBtn.querySelector(".chilly-currency-code").textContent=saved;}catch(e){}'
 		. 'if(curBtn)curBtn.addEventListener("click",function(e){e.stopPropagation();openMenu(curBtn,curSel);});'
 		. 'var langBtn=document.querySelector("[data-chilly-language]"),langSel=document.querySelector("[data-cpui-seo-language]");'
+		. 'syncLangPillFromState();'
 		. 'if(langBtn)langBtn.addEventListener("click",function(e){e.stopPropagation();'
 		. 'if(langSel&&langSel.options.length&&!/^https?:\/\//.test(langSel.options[0].value))loadTranslate();'
 		. 'openMenu(langBtn,langSel);});'
