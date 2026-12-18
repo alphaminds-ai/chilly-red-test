@@ -39,5 +39,13 @@ if '.chilly-lang-pill span{display:inline!important}' not in guards:
     fails.append('mobile lang pill EN span hidden')
 if "querySelectorAll('select')" not in js:
     fails.append('cpui rebuild does not remove legacy header selects')
+# cart/checkout hang regression (CWE-400): rebuild must be idempotent and
+# the observer debounced/self-disconnecting, with no polling interval.
+if 'setInterval(rebuild' in js:
+    fails.append('cpui rebuild polling interval can freeze cart/checkout')
+if 'obs.disconnect()' not in js:
+    fails.append('cpui observer does not disconnect during rebuild')
+if 'inOrder' not in js:
+    fails.append('cpui rebuild is not idempotent (appendChild mutation loop)')
 print('FAIL', fails) if fails else print('issue244 universal header PASS')
 sys.exit(1 if fails else 0)

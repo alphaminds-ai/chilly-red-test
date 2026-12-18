@@ -326,10 +326,19 @@
         return a;
       }]
     ];
-    Array.prototype.forEach.call(header.querySelectorAll('select'), function (sel) { sel.remove(); });
+    var selects = header.querySelectorAll('select');
     var ordered = need.map(function (item) {
       return actions.querySelector(item[0]) || item[1]();
     });
+    // Idempotent (#244 cart hang, CWE-400): appendChild of existing nodes
+    // queues childList mutations, so unconditional rebuild + a body-wide
+    // MutationObserver loops forever and freezes cart/checkout. Only
+    // touch the DOM when something is actually missing/out of order.
+    var current = Array.prototype.slice.call(actions.children);
+    var inOrder = current.length === ordered.length &&
+      ordered.every(function (el, i) { return current[i] === el; });
+    if (inOrder && !selects.length) return;
+    Array.prototype.forEach.call(selects, function (sel) { sel.remove(); });
     ordered.forEach(function (el) { actions.appendChild(el); });
     show(actions);
   }
@@ -337,14 +346,21 @@
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
-  var rebuilding = false;
+  // Debounced, self-disconnecting observer: rebuild mutations must never
+  // retrigger rebuild (see idempotent guard above). No polling interval.
+  var scheduled = false;
   var obs = new MutationObserver(function () {
-    if (rebuilding) return;
-    rebuilding = true;
-    try { rebuild(); } finally { rebuilding = false; }
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      obs.disconnect();
+      try { rebuild(); } finally {
+        if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+      }
+    }, 100);
   });
   if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  setInterval(rebuild, 1000);
 })();
 
 /* ALP-105 / US-007: local QR encoder (byte mode, ECC M, versions 1-10)
