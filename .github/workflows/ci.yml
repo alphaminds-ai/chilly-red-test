@@ -30,12 +30,16 @@ jobs:
     runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 15
     steps:
-      - name: Fetch source tarball (self-hosted)
+      - name: Fetch source shallow clone (self-hosted)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
-          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
+          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
       - name: Verify self-hosted PHP and Node.js
         run: |
           php --version | head -1
@@ -77,12 +81,16 @@ jobs:
       matrix:
         scheme: [light, dark]
     steps:
-      - name: Fetch source tarball (self-hosted)
+      - name: Fetch source shallow clone (self-hosted)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
-          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
+          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
       - name: Verify self-hosted Node.js and Playwright
         run: |
           node --version
@@ -119,24 +127,32 @@ jobs:
     runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
-      - name: Fetch source tarball (self-hosted)
+      - name: Fetch source shallow clone (self-hosted)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
-          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
+          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
       - run: python3 scripts/security_gate.py && python3 scripts/stage6_gate.py --slice security
   stage6-defect:
     name: Stage 6 defect slice
     runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
-      - name: Fetch source tarball (self-hosted)
+      - name: Fetch source shallow clone (self-hosted)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
-          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
+          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
       - run: python3 scripts/stage6_gate.py --slice defect && python3 tests/agents/test_stage6_parallel_quality.py
 
   stage01-03:
@@ -144,12 +160,16 @@ jobs:
     runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
-      - name: Stage 01 fetch source tarball (self-hosted)
+      - name: Stage 01 fetch source shallow clone (self-hosted)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
-          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
+          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
       - name: Stage 01 requirements/spec, 02 design contract, 03 tasks.mmd check
         run: python3 scripts/seven_stage_gate.py
       - name: Stage 01-03 upload requirements/specs/tasks report artifact
