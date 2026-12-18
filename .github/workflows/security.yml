@@ -1,5 +1,9 @@
 name: Security
 
+# All jobs run on the ephemeral self-hosted Muse VM runner
+# (Sohail 2026-12-18: hosted minutes exhausted, move ALL jobs),
+# job names unchanged. See docs/SELF-HOSTED-RUNNER.md.
+
 on:
   pull_request:
   push:
@@ -18,68 +22,78 @@ concurrency:
 jobs:
   gitleaks:
     name: Gitleaks secret scan
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Gitleaks (pinned binary, checksum verified)
+      - name: Clone full history (self-hosted, token via env config only)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          VERSION=8.30.1
-          curl -fsSL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
-          curl -fsSL -o /tmp/gitleaks_checksums.txt "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_checksums.txt"
-          grep "gitleaks_${VERSION}_linux_x64.tar.gz" /tmp/gitleaks_checksums.txt | sed 's|gitleaks_.*|/tmp/gitleaks.tar.gz|' | sha256sum -c -
-          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-          /tmp/gitleaks git --redact --verbose .
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git clone --quiet "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
+          cd "$RUNNER_TEMP/repo" && git checkout --quiet "${{ github.sha }}"
+      - name: Gitleaks (pinned binary preinstalled on runner, checksum verified at install)
+        run: |
+          set -euo pipefail
+          /home/ghrunner/tools/bin/gitleaks version
+          cd "$RUNNER_TEMP/repo"
+          /home/ghrunner/tools/bin/gitleaks git --redact --verbose .
 
   semgrep:
     name: Semgrep SAST
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Install Semgrep
-        run: pipx install semgrep
+      - name: Fetch source tarball (self-hosted)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+      - name: Verify self-hosted Semgrep
+        run: /home/ghrunner/tools-venv/bin/semgrep --version
       # echoed-request is excluded: it false-positives on WordPress-escaped
       # output (esc_html/esc_url/wp_kses_post helpers) in this codebase.
       # All other ERROR-severity PHP/JavaScript rules still block.
       - name: Semgrep PHP and JavaScript rules
-        run: semgrep scan --config p/php --config p/javascript --severity ERROR --error --metrics=off --exclude .github --exclude-rule php.lang.security.injection.echoed-request.echoed-request .
+        run: /home/ghrunner/tools-venv/bin/semgrep scan --config p/php --config p/javascript --severity ERROR --error --metrics=off --exclude .github --exclude-rule php.lang.security.injection.echoed-request.echoed-request .
 
   trivy:
     name: Trivy filesystem and config scan
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      # Trivy CLI via pinned container image: the pinned trivy-action
-      # revision references a setup-trivy tag that no longer resolves.
+      - name: Fetch source tarball (self-hosted)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+      # Trivy pinned binary preinstalled on the self-hosted runner
+      # (no Docker on the Muse VM; checksum verified at install).
       - name: Trivy
-        run: docker run --rm -v "$PWD:/work" -w /work ghcr.io/aquasecurity/trivy:0.58.2 fs --scanners vuln,secret,misconfig --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
+        run: |
+          /home/ghrunner/tools/bin/trivy version
+          /home/ghrunner/tools/bin/trivy fs --scanners vuln,secret,misconfig --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
 
   zizmor:
     name: zizmor workflow audit
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          persist-credentials: false
-      - name: Install zizmor
-        run: pipx install zizmor
+      - name: Fetch source tarball (self-hosted)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
+      - name: Verify self-hosted zizmor
+        run: /home/ghrunner/tools-venv/bin/zizmor --version
       - name: Audit workflows
-        run: zizmor --offline --min-severity medium .github/workflows/
+        run: /home/ghrunner/tools-venv/bin/zizmor --offline --min-severity medium .github/workflows/
 
   syft:
     name: Syft SBOM
@@ -92,31 +106,37 @@ jobs:
         run: |
           curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
           tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
-      - name: Generate SBOM (Syft)
-        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+      - name: Generate SBOM (Syft pinned binary preinstalled on runner)
+        run: |
+          /home/ghrunner/tools/bin/syft version
+          /home/ghrunner/tools/bin/syft scan dir:. -o spdx-json=sbom.spdx.json
+          test -s sbom.spdx.json
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          path: .
-          format: spdx-json
-          output-file: sbom.spdx.json
-          artifact-name: sbom-spdx
-          upload-artifact: true
-          upload-release-assets: false
+          name: sbom-spdx
+          path: sbom.spdx.json
+          if-no-files-found: error
+          retention-days: 14
 
   zap:
     if: github.event_name != 'pull_request'
     name: OWASP ZAP baseline (staging)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: ZAP baseline scan of staging (pinned ZAP preinstalled on runner)
+        run: |
+          set -o pipefail
+          ls /home/ghrunner/tools/zap/zap.sh
+          /home/ghrunner/tools/zap/zap-baseline.py -t https://test.blackbyte.net -I -r zap-report.html 2>&1 | tee zap-baseline.log
+      - name: Upload ZAP report artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          persist-credentials: false
-      - name: ZAP baseline scan of staging
-        uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
-        with:
-          target: https://test.blackbyte.net
-          allow_issue_writing: false
-          fail_action: true
-          artifact_name: zap-report
-          cmd_options: '-I'
+          name: zap-report
+          path: |
+            zap-report.html
+            zap-baseline.log
+          if-no-files-found: ignore
+          retention-days: 14
