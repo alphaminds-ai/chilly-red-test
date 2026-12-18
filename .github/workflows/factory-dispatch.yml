@@ -52,10 +52,14 @@ jobs:
         with:
           ref: main  # never execute PR-head code with write token
           persist-credentials: false
-      - name: Run factory handover dispatcher
+      - name: Run factory handover dispatcher (default-branch code only)
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/factory_handover.py
+      - name: Pull request trigger proof (no PR-head code, no token use)
+        if: github.event_name == 'pull_request'
+        run: echo 'factory-dispatch pull_request trigger fired; dispatcher runs from main after merge'
       - name: Staging smoke after successful deploy
         if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy staging' && github.event.workflow_run.conclusion == 'success'
         run: |
