@@ -29,6 +29,6 @@ for token in ["closest('[data-chilly-currency]')", "closest('[data-chilly-langua
     if token not in main: fails.append(f'main.js missing delegated binding {token}')
 if '.cpui-cart-cluster .chilly-pill' not in guards:
     fails.append('guards.php missing neutral cart-cluster pill CSS')
-if '1.1.16' not in plugin: fails.append('plugin version not bumped to 1.1.16')
+if '1.1.18' not in plugin: fails.append('plugin version not bumped to 1.1.18')
 print('FAIL', fails) if fails else print('alp102 cart universal header PASS')
 sys.exit(1 if fails else 0)

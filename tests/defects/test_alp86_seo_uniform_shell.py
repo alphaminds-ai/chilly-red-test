@@ -44,6 +44,7 @@ for needle, label in [
     ("ln.remove()", "JS-injected legacy bottom nav must be removed"),
     ("MutationObserver", "legacy nav re-injection must be observed/removed"),
     (".chilly-logo__img{max-width:104px", "mobile header must shrink to fit 390"),
+    ("main p{color:#cbd5e1}", "dark intro/body text contrast"),
 ]:
     if needle not in guards:
         fails.append(label)
