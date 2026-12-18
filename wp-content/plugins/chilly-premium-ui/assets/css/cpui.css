@@ -292,3 +292,7 @@ html[data-theme="light"] .cpui a{color:var(--cpui-red);}
 .cpui .cpui-install-tabs [role="tab"]{min-height:44px;padding:.5rem 1.1rem;border-radius:999px;
   border:1px solid var(--cpui-border);background:var(--cpui-surface-2);color:var(--cpui-text);cursor:pointer;font:inherit;}
 .cpui .cpui-install-tabs [role="tab"][aria-selected="true"]{background:var(--cpui-red);border-color:var(--cpui-red);color:#ffffff;}
+
+/* ALP-90 remainder: latent desktop bottom-nav non-active links were red
+   (3.94:1 on dark if nav ever shown >390px); pin ink like buttons. */
+.chilly-bottom-nav a.chilly-bottom-nav__item:not(.is-active){color:inherit!important;}
