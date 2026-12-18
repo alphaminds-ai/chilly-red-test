@@ -1,3 +1,5 @@
+- ALP-102 cart language label (theme-build): cart fallback language pill keeps its EN label visible at mobile widths (no flag in fallback); test `python3 tests/defects/test_alp102_cart_universal_header.py` wired in tests/run.py; chilly-premium-ui 1.1.26. Staging only, live parked, dry-run ON.
+
 # chilly-red-test
 
 TEST test.blackbyte.net - auto deploy staging on main

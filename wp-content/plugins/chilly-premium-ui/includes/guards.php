@@ -243,7 +243,8 @@ function cpui_guard_head_css() {
 		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";position:static!important;transform:none!important;animation:none!important;background:none!important;width:auto!important;height:auto!important;white-space:nowrap;color:var(--muted,#6b7280);font-weight:600}';
 	// ALP-102: cart fallback reuses universal controls; keep them neutral
 	// (legacy header-button CSS paints bare buttons red outside the actions cluster).
-	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}';
+	// ALP-102 follow-up: theme mobile CSS hides .chilly-lang-pill span (flag stays on home); cart fallback has no flag, so keep EN label visible or pill is blank at 390.
+	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill span{display:inline!important}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
 
