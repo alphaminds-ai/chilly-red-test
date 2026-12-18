@@ -44,3 +44,6 @@ GitHub Actions, 25-agent loop SPEC-013, docs/DEVSECOPS-AUTONOMOUS-LOOP.md. Live 
 
 ## US-002 honest unlimited (ALP-43)
 Plan cards show honest terms before checkout via `cpui_plan_terms_notice()` (chilly-premium-ui helpers): fixed data = hard stop; unlimited = daily allowance + fair-use speed cap or "fair-use speed not stated"; unknown = "Data terms not stated". Test: `python3 tests/stories/test_us002_honest_unlimited.py` (in tests/run.py).
+
+## ALP-86 SEO uniform header (round 2)
+Legacy SEO pages (/esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-esim/) render the same universal header controls and floating bottom-nav as home via the chilly-premium-ui guard shell (legacy currency/language selects hidden as picker sources). Test: `python3 tests/defects/test_alp86_seo_uniform_shell.py` (in tests/run.py). Staging only, live parked, dry-run ON.
