@@ -1,7 +1,7 @@
 /**
  * Chilly Premium UI — scoped front-end behaviour.
- * Everything is queried inside .cpui containers; no global handlers,
- * no supplier calls, no network requests at all.
+ * Everything is queried inside .cpui containers (plus the legacy
+ * .chilly-destinations listing, ALP-104); no supplier calls, no network.
  */
 (function () {
   'use strict';
@@ -16,6 +16,14 @@
     var empty = grid.parentElement
       ? grid.parentElement.querySelector('.cpui-filter-empty')
       : null;
+    // ALP-104: header count must reflect filtered results, not the total.
+    var countEl = null;
+    var scope = grid.closest ? grid.closest('.cpui') : null;
+    if (scope) {
+      scope.querySelectorAll('.cpui-section-head .cpui-muted').forEach(function (el) {
+        if (/^\d+ destinations?$/.test(el.textContent.trim())) countEl = el;
+      });
+    }
 
     function apply() {
       var q = input.value.trim().toLowerCase();
@@ -26,9 +34,69 @@
         if (show) visible++;
       });
       if (empty) empty.hidden = visible !== 0;
+      if (countEl) countEl.textContent = visible + (visible === 1 ? ' destination' : ' destinations');
     }
     input.addEventListener('input', apply);
     if (input.value) apply(); // honour ?cpui_q= pre-fill from home search
+  });
+
+
+  /* ---- ALP-104: legacy /all-destinations/ empty-state ----
+     That listing is page content (.chilly-destinations, chips
+     .chilly-dest-tabs [data-filter], .chilly-dest-search, cards
+     .chilly-dest-card) with its own inline filtering; zero-result
+     chip/search states left a blank grid with no message, and the
+     nowrap chip row clipped "Fixed Data" at 390px. Inject an
+     empty-state with a way back and wrap the chip row. */
+  document.querySelectorAll('.chilly-destinations').forEach(function (root) {
+    var grid = root.querySelector('.chilly-dest-grid');
+    if (!grid || root.querySelector('[data-alp104-empty]')) return;
+    var tabs = root.querySelector('.chilly-dest-tabs');
+    if (tabs) { tabs.style.flexWrap = 'wrap'; tabs.style.overflowX = 'visible'; }
+    var empty = document.createElement('div');
+    empty.setAttribute('data-alp104-empty', '');
+    empty.setAttribute('role', 'status');
+    empty.hidden = true;
+    empty.style.cssText = 'text-align:center;padding:2rem 1rem;color:var(--cpui-muted,inherit)';
+    var msg = document.createElement('p');
+    msg.textContent = 'No destinations match your search.';
+    msg.style.cssText = 'margin:0 0 1rem';
+    var reset = document.createElement('button');
+    reset.type = 'button';
+    reset.textContent = 'View all destinations';
+    reset.style.cssText = 'min-height:44px;padding:.6em 1.4em;border-radius:999px;cursor:pointer';
+    reset.addEventListener('click', function () {
+      var search = root.querySelector('.chilly-dest-search');
+      if (search && search.value) {
+        search.value = '';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      var all = root.querySelector('.chilly-dest-tabs [data-filter="all"]');
+      if (all) all.click();
+      sync();
+    });
+    empty.appendChild(msg);
+    empty.appendChild(reset);
+    grid.parentNode.insertBefore(empty, grid.nextSibling);
+    function sync() {
+      var visible = 0;
+      grid.querySelectorAll('.chilly-dest-card').forEach(function (card) {
+        if (card.style.display !== 'none' && card.getClientRects().length) visible++;
+      });
+      empty.hidden = visible !== 0;
+    }
+    function syncSoon() { window.requestAnimationFrame(sync); }
+    root.querySelectorAll('.chilly-dest-tabs [data-filter]').forEach(function (chip) {
+      chip.addEventListener('click', syncSoon);
+    });
+    var search = root.querySelector('.chilly-dest-search');
+    if (search) search.addEventListener('input', syncSoon);
+    if (window.MutationObserver) {
+      new MutationObserver(syncSoon).observe(grid, {
+        attributes: true, attributeFilter: ['style', 'class'], subtree: true, childList: true
+      });
+    }
+    sync();
   });
 
   /* ---- Demo login form: sends nothing, explains itself ---- */
