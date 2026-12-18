@@ -53,6 +53,9 @@ if ".chilly-added-live" in css and "var(--surface)" not in css.split(".chilly-ad
 if ".wc-block-store-notices .wc-block-components-notice-banner.is-success" not in css:
     fails.append("notice banner needs store-notices-scoped specificity (dark contrast)")
 
+if ".wc-block-components-notice-banner__content a.button" not in css:
+    fails.append("View cart link needs content-scoped button colour (dark contrast)")
+
 run = (ROOT / "tests/run.py").read_text()
 if "test_alp103_add_to_cart_feedback" not in run:
     fails.append("test not wired in tests/run.py")
