@@ -62,8 +62,6 @@
 /docs/localization* @sohail-adnan
 # Agent: incident-oncall
 /docs/incident* @sohail-adnan
-# Agent: gemini
-/docs/gemini* @sohail-adnan
 
 # Agent: defect-hunter
 /tests/defects/ @sohail-adnan

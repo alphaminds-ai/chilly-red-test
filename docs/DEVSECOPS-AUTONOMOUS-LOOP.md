@@ -5,12 +5,12 @@ Coordinator (Muse) orchestrates; notion-linear tracker follows up. Sohail only f
 2 BUILD owning agent branch agent/<slug>/<issue>, single owner/file, commit trailer Agent: <slug>.
 3 PR template: issue, spec, tests, screenshots, security impact, rollback. Labels agent:<slug>.
 4 CI GitHub Actions (red = blocked): validate→test→security→build→QA.
-5 REVIEW qa-playwright + pentest-security (security paths) + Gemini advisory; coordinator merges only green.
+5 REVIEW qa-playwright + pentest-security (security paths) + Architect/Defect Hunter/Frontend/Integration as applicable (SPEC-060, Gemini retired/removed); coordinator merges only green.
 6 CD staging auto FTPS test.blackbyte.net, smoke, Playwright validate, DAST scheduled.
 7 REPORT notion-linear updates Linear/Notion/dashboards with evidence links only; bugs auto-filed deduped.
 8 LOOP next ready issue; 3 failed attempts → Blocked/escalate. Daily release-manager tag candidate; rollback manual ROLLBACK-STAGING.
 ## Agent → stage map
-product/user-stories/tdd-sdd=Plan; ui-ux-design/theme-build/plugin-build/localization=Build; supplier-api/payments/finance-billing/legal-compliance/analytics/support-chatbot/seo-backlinks/mail-role-email=lane build+validate; qa-playwright/performance-accessibility=QA gate; pentest-security/cicd-devsecops=Security/CI; browser-github=GitHub workflows/secrets UI; release-manager/incident-oncall=Release/operate; notion-linear=tracker; gemini=advisory review; coordinator=orchestrate/merge/escalate.
+product/user-stories/tdd-sdd=Plan; ui-ux-design/theme-build/plugin-build/localization=Build; supplier-api/payments/finance-billing/legal-compliance/analytics/support-chatbot/seo-backlinks/mail-role-email=lane build+validate; qa-playwright/performance-accessibility=QA gate; pentest-security/cicd-devsecops=Security/CI; browser-github=GitHub workflows/secrets UI; release-manager/incident-oncall=Release/operate; notion-linear=tracker; coordinator=orchestrate/merge/escalate.
 ## Schedules (autonomous)
 Every 30m: status + notion-linear tracker (existing crons). Every 2h: coordinator loop picks ready issues, assigns, reviews PRs, files bugs. Daily: DAST, dependency/SBOM rescan, release candidate, dashboard/Notion digest. Weekly: ZAP, secret-rotation check, retro/gap review.
 ## Gaps found 2026-12-17

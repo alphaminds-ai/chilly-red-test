@@ -14,7 +14,7 @@
 
 ## Tools & access verified (2026-12-17 audit)
 - **GitHub** MCP `chilly-red-test` (per-PR traceability: spec/test IDs, CI/QA evidence; workflows browser-only, MCP 403), **Linear** + **Notion** connectors (gate/audit status), **Software Factories dashboard** activity via Coordinator/artifact actions.
-- **Gemini** `custom.google-gemini` advisory gap/traceability review only (no secrets/PII; gates decided on repo/CI/QA evidence).
+- **Gap/traceability review:** Architect/Quality/Product (SPEC-060; gates decided on repo/CI/QA evidence).
 - **No direct grant:** Playwright/Stitch/Figma, WordPress MCP, da2mcp, pipeline/deploy — QA/architect/pentest/cicd-devsecops own those gates/evidence.
 - **Skills/coverage:** lifecycle gates G0-G8/traceability/change control + absorbed `tdd-sdd` sub-skill; relevant Muse skill `web_app_build_verification`. Gap: no automated traceability tool; check is PR/Linear/spec cross-reference.
 - **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.

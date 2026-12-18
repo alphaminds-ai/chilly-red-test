@@ -1,6 +1,6 @@
 # Pull wiring — job done -> next owner pulls (SPEC-055)
 
-> **SPEC-056 DORMANT (Sohail, 2026-12-18):** Gemini is DORMANT, not deleted, and not trusted for review until Sohail reactivates it after latest-model verification. Only gemini-3.1-flash-lite was available; stronger/latest models were unavailable or quota-blocked. Do not call the Gemini API or route reviews/escalations/blocker way-outs to Gemini. Owners now: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product. Gemini mentions below are historical unless they say dormant. Issue #225.
+> **SPEC-060 RETIRED (Sohail, 2026-12-18 18:02 Asia/Dubai, supersedes SPEC-056 dormant):** Gemini is retired and removed from the agent roster, assignment, next-owner labels, dispatcher/watchdog and dashboard. Do not call the Gemini API and do not route reviews, escalations, blocker way-outs, continuous improvement or PIP to Gemini. Owners: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product; keep/fix/rebuild = Coordinator + Architect + Product. Historical Gemini mentions below are retired/superseded record only. Issue #225.
 
 Sohail, 2026-12-18: agents must pull as soon as the job is done.
 Audit 16:55 Asia/Dubai found no event/pull trigger existed.
@@ -20,7 +20,7 @@ owners. Never wait for tracker/coordinator.
 Receiver: ACK immediately (comment `ACK <agent> <time Asia/Dubai> lease-30m`
 + heartbeat lease), updates <=30m, verdict PASS/FAIL + evidence <=1h.
 Validation cap 3 parallel slices separate from Build WIP 3; CONWIP 9.
-Gemini is never a next owner while dormant (SPEC-056); dispatcher must not
+Gemini is retired/removed and never a next owner (SPEC-060); dispatcher/watchdog must not
 spawn/notify it. Reviews pull Architect/Quality/Security/Defect Hunter/
 Frontend/Integration/Product as applicable.
 Assignment/label/card alone is NOT execution; ack+heartbeat+evidence is.

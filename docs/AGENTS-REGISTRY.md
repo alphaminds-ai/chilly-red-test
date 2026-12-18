@@ -1,6 +1,6 @@
 # Permanent Agent Registry — Chilly (test only, live parked)
 
-> **SPEC-056 DORMANT (Sohail, 2026-12-18):** Gemini is DORMANT, not deleted, and not trusted for review until Sohail reactivates it after latest-model verification. Only gemini-3.1-flash-lite was available; stronger/latest models were unavailable or quota-blocked. Do not call the Gemini API or route reviews/escalations/blocker way-outs to Gemini. Owners now: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product. Gemini mentions below are historical unless they say dormant. Issue #225.
+> **SPEC-060 RETIRED (Sohail, 2026-12-18 18:02 Asia/Dubai, supersedes SPEC-056 dormant):** Gemini is retired and removed from the agent roster, assignment, next-owner labels, dispatcher/watchdog and dashboard. Do not call the Gemini API and do not route reviews, escalations, blocker way-outs, continuous improvement or PIP to Gemini. Owners: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product; keep/fix/rebuild = Coordinator + Architect + Product. Historical Gemini mentions below are retired/superseded record only. Issue #225.
 
 Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, only work their task, track changes in Git.
 
@@ -43,7 +43,6 @@ Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, 
 | `performance-accessibility` | Performance/Accessibility | Core Web Vitals, performance budgets, WCAG accessibility, adaptive UI audits | `docs/performance* docs/accessibility* specs/*performance*` | Perf/a11y findings and budgets; fixes via owning theme/plugin agent handoff |
 | `localization` | Localization | i18n/l10n, RTL, locale routing, translation quality, currency/language UX | `docs/localization* specs/*localization*` | Locale/translation specs; no hardcoded product data, chrome uniform all locales |
 | `incident-oncall` | Incident/Oncall | Incident response, alerts, status comms, postmortems, oncall runbooks | `docs/incident* specs/*incident*` | Incident coordination/postmortem; fixes via owning agent, no live changes without approval |
-| `gemini` | Gemini — DORMANT (SPEC-056, not deleted) | No operative duties while dormant; historical independent second-opinion review | `docs/gemini* specs/*gemini*` | Advisory docs only; Coordinator validates facts, owning agent implements; no secrets/PII to Gemini, no code/live/spend |
 
 ## Handoff protocol
 
@@ -61,7 +60,7 @@ All agents continuously work their lane and update activity in Linear and/or Not
 ## Streamlined registry v2 (SPEC-016, 2026-12-17) — 24 active agents
 Merged aliases (no new work): `user-stories`->`product`, `browser-github`->`cicd-devsecops`, `release-manager`->`cicd-devsecops`, `finance-billing`->`payments`.
 Added: `catalog-data` (catalog/destination/price/partner-feed data quality, `docs/catalog* tests/catalog/`), `wordpress-platform` (WP/hosting/DB/cron/backup, `docs/platform*`).
-Active 24: ui-ux-design, theme-build, plugin-build, qa-playwright, pentest-security, seo-backlinks, supplier-api, cicd-devsecops, tdd-sdd, notion-linear, mail-role-email, payments, coordinator, product, analytics, support-chatbot, legal-compliance, performance-accessibility, localization, incident-oncall, gemini, defect-hunter, catalog-data, wordpress-platform.
+Historical active 24 (2026-12-17, included since-retired gemini): ui-ux-design, theme-build, plugin-build, qa-playwright, pentest-security, seo-backlinks, supplier-api, cicd-devsecops, tdd-sdd, notion-linear, mail-role-email, payments, coordinator, product, analytics, support-chatbot, legal-compliance, performance-accessibility, localization, incident-oncall, gemini, defect-hunter, catalog-data, wordpress-platform.
 Specialist-only: one owner per file/task/PR/issue, owned paths only, cross-lane handoff Coordinator+Linear.
 Regular updates: GitHub branch/trailer/PR/CHANGELOG/CI evidence every change; Linear issue-before-build + start/stage/blocker/PR/CI-QA/done + proactive highest-severity ready lane pickup; Notion mirror spec/decision same cycle + daily digest; dashboard activity/progress/next/evidence, stale>2h chased/reassigned.
 
@@ -85,9 +84,13 @@ Active 29: previous 28 (SPEC-020) + backend. See `docs/BACKEND-OPERATING-MODEL.m
 ## Software Factory reconsolidation (SPEC-022, 2026-12-17) — 22 active agents
 29 -> 22 active, 8 stations, stable slugs, factory display names (Factory Director, Factory Tracker, Product Owner, Lifecycle Manager, Solution Architect, Experience Designer, Frontend Engineer, Backend Engineer, Integration Engineer, Data Engineer, DevSecOps/SRE Engineer, Quality Engineer, Security Engineer, Growth & Localization, Customer Operations, Payments & Finance, Independent Reviewer).
 Aliases (13): `user-stories`->`product`, `browser-github`->`cicd-devsecops`, `release-manager`->`cicd-devsecops`, `finance-billing`->`payments`, `tdd-sdd`->`sdlc-management`, `incident-oncall`->`cicd-devsecops`, `mail-role-email`->`support-chatbot`, `seo-backlinks`->`growth-localization`, `localization`->`growth-localization`, `performance-accessibility`->`qa-playwright`, `plugin-build`->`backend`, `analytics`->`data-engineering`, `catalog-data`->`data-engineering`.
-Active 22: coordinator, product, scrum-master, sdlc-management, architect, ui-ux-design, theme-build, backend, supplier-api, data-engineering, database-admin, wordpress-platform, cicd-devsecops, qa-playwright, defect-hunter, pentest-security, growth-localization, support-chatbot, payments, legal-compliance, notion-linear, gemini.
+Historical active 22 (2026-12-17, included since-retired gemini): coordinator, product, scrum-master, sdlc-management, architect, ui-ux-design, theme-build, backend, supplier-api, data-engineering, database-admin, wordpress-platform, cicd-devsecops, qa-playwright, defect-hunter, pentest-security, growth-localization, support-chatbot, payments, legal-compliance, notion-linear, gemini.
 See specs/022-software-factory-reconsolidation.md + docs/SOFTWARE-FACTORY-OPERATING-MODEL.md. Regular updates GitHub/Linear/Notion/dashboard, highest-severity pickup (SPEC-014).
 
 SPEC-023 OWASP capability: pentest-security (Security Engineer) owns OWASP Top10/ASVS/WSTG/API/CI-CD coverage matrix + production authorization gates (docs/OWASP-CAPABILITY-PLAN.md); no separate agent, 22 active unchanged; live parked passive only.
 
 SPEC-024 coverage audit: 22/22 charters Tools & access + gaps, docs/AGENT-COVERAGE-AUDIT-2026-12-17.md.
+
+## Gemini retired/removed (SPEC-060, Sohail 2026-12-18 18:02 Asia/Dubai) — 21 active agents
+Gemini is removed from the roster (22 -> 21 active), `agents/gemini.md` deleted, CODEOWNERS Gemini lines removed, `agent:gemini` label removed from open issues/PRs, and dispatcher/watchdog must never spawn or notify it (`scripts/idle_watchdog.py` KNOWN excludes it; no DORMANT lane). No Gemini API call. Reassignment: improvement/PIP = Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product; keep/fix/rebuild = Coordinator + Architect + Product. Historical sections above keep their dated counts and are superseded where they list Gemini as active. Reactivation would need Sohail's explicit new-agent approval plus latest-model verification.
+Active 21: coordinator, product, scrum-master, sdlc-management, architect, ui-ux-design, theme-build, backend, supplier-api, data-engineering, database-admin, wordpress-platform, cicd-devsecops, qa-playwright, defect-hunter, pentest-security, growth-localization, support-chatbot, payments, legal-compliance, notion-linear.

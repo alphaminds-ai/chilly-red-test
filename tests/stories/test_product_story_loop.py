@@ -5,7 +5,7 @@ root = pathlib.Path(__file__).resolve().parents[2]
 spec = (root/'specs/017-product-story-gemini-loop.md').read_text()
 backlog = (root/'docs/PRODUCT-STORY-BACKLOG.md').read_text()
 fails=[]
-for k in ('product','gemini','Notion','dashboard','Sohail approval','No build','daily'):
+for k in ('product','RETIRED/SUPERSEDED','SPEC-060','Notion','dashboard','Sohail approval','No build','daily'):
     if k.lower() not in spec.lower(): fails.append(f'spec missing {k}')
 ideas=re.findall(r'^### (IDEA-\d+-\d+)', backlog, re.M)
 if len(ideas)<5: fails.append(f'only {len(ideas)} ideas')

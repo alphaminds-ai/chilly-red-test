@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 import pathlib,sys
 root=pathlib.Path(__file__).resolve().parents[2]
-active="coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear gemini".split()
+active="coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear".split()
 aliases={"user-stories":"product","browser-github":"cicd-devsecops","release-manager":"cicd-devsecops","finance-billing":"payments","tdd-sdd":"sdlc-management","incident-oncall":"cicd-devsecops","mail-role-email":"support-chatbot","seo-backlinks":"growth-localization","localization":"growth-localization","performance-accessibility":"qa-playwright","plugin-build":"backend","analytics":"data-engineering","catalog-data":"data-engineering"}
 reg=(root/"docs/AGENTS-REGISTRY.md").read_text(); co=(root/".github/CODEOWNERS").read_text(); fails=[]
-assert len(active)==22
+assert len(active)==21  # SPEC-060 Gemini retired/removed (22 -> 21)
 for s in active:
     if s not in reg: fails.append(f"{s} not in registry")
     if not (root/f"agents/{s}.md").exists(): fails.append(f"{s} charter missing")
@@ -32,9 +32,9 @@ if not (root/"specs/021-backend-agent.md").exists(): fails.append("SPEC-021 miss
 if not (root/"docs/BACKEND-OPERATING-MODEL.md").exists(): fails.append("backend doc missing")
 charter=(root/"agents/ui-ux-design.md").read_text()
 if "custom.google-stitch" not in charter: fails.append("Stitch access not recorded")
-for phrase in ["SPEC-022","Software Factory","22 active","Factory Director","Quality Engineer","data-engineering","growth-localization"]:
+for phrase in ["SPEC-022","Software Factory","21 active","Factory Director","Quality Engineer","data-engineering","growth-localization"]:
     if phrase not in reg: fails.append(f"factory phrase {phrase} missing registry")
 if not (root/"specs/022-software-factory-reconsolidation.md").exists(): fails.append("SPEC-022 missing")
 if not (root/"docs/SOFTWARE-FACTORY-OPERATING-MODEL.md").exists(): fails.append("factory doc missing")
-print("FAIL",fails) if fails else print("agent registry pass: 22 active agents, 13 merged aliases")
+print("FAIL",fails) if fails else print("agent registry pass: 21 active agents (SPEC-060), 13 merged aliases")
 sys.exit(1 if fails else 0)
