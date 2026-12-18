@@ -61,7 +61,6 @@ jobs:
 
   qa:
     name: QA gate (Playwright)
-    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -93,3 +92,22 @@ jobs:
           path: qa-artifacts/
           if-no-files-found: ignore
           retention-days: 7
+
+  stage6-security:
+    name: Stage 6 security slice
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/security_gate.py && python3 scripts/stage6_gate.py --slice security
+  stage6-defect:
+    name: Stage 6 defect slice
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/stage6_gate.py --slice defect && python3 tests/agents/test_stage6_parallel_quality.py
