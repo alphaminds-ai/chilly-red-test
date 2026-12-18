@@ -156,6 +156,15 @@
 		currency: { select: 'select.chilly-currency-select', key: 'chilly_currency', fallback: ['USD','AED','EUR','GBP','INR','SAR','PKR','PHP','THB','JPY','KRW','SGD','HKD','CNY','TWD','MYR','IDR','VND'] },
 		language: { select: '.chilly-language-select select, select.chilly-language-select', key: 'chilly_language', fallback: [['en','English'],['ar','العربية'],['hi','हिन्दी'],['ur','اردو'],['zh-CN','简体中文'],['zh-TW','繁體中文'],['ko','한국어'],['ja','日本語'],['th','ไทย'],['vi','Tiếng Việt'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['tl','Filipino'],['my','မြန်မာ'],['km','ខ្មែរ'],['lo','ລາວ'],['bn','বাংলা'],['ta','தமிழ்'],['te','తెలుగు'],['ml','മലയാളം'],['fr','Français'],['de','Deutsch'],['es','Español'],['pt','Português'],['ru','Русский']] }
 	};
+	/* ALP-86 round 3: language pill flag follows the chosen language
+	   (was stuck on US flag after Espanol). Flag files are theme assets;
+	   derive URL from the pill's existing img src filename swap. */
+	var LANG_FLAGS = {en:'us',es:'es',ar:'ae',hi:'in',ur:'pk','zh-cn':'cn','zh-tw':'tw',ko:'kr',ja:'jp',th:'th',vi:'vn',id:'id',ms:'my',tl:'ph',my:'mm',km:'kh',lo:'la',bn:'bd',ta:'in',te:'in',ml:'in',fr:'fr',de:'de',pt:'pt',ru:'ru'};
+	function syncLangFlag(btn, code) {
+		var img = btn ? btn.querySelector('img') : null;
+		var flag = LANG_FLAGS[String(code || 'en').toLowerCase()];
+		if (img && flag) img.src = img.src.replace(/\/[a-z]{2}\.svg(\?.*)?$/, '/' + flag + '.svg');
+	}
 	function pickerOptions(kind) {
 		var cfg = PICKERS[kind], sel = document.querySelector(cfg.select);
 		if (sel && sel.options.length) return { sel: sel, opts: Array.prototype.map.call(sel.options, function (o) { return { value: o.value, label: o.textContent.trim() }; }) };
@@ -242,7 +251,7 @@
 		document.cookie = cfg.key + '=' + encodeURIComponent(value) + ';path=/;max-age=31536000;SameSite=Lax';
 		if (btn) {
 			if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = value; else btn.textContent = value; }
-			else { var span = btn.querySelector('span'); if (span) span.textContent = value.split('-')[0].toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); }
+			else { var span = btn.querySelector('span'); if (span) span.textContent = value.split('-')[0].toUpperCase(); btn.setAttribute('aria-label', 'Change language (' + label + ')'); syncLangFlag(btn, value); }
 		}
 		if (kind === 'language') applyLanguage(value);
 		/* ALP-67: server conversion is the only numeric path; legacy select
@@ -321,7 +330,7 @@
 			if (data.sel && data.sel.value !== current) data.sel.value = current;
 			document.querySelectorAll(kind === 'currency' ? '[data-chilly-currency]' : '[data-chilly-language]').forEach(function (btn) {
 				if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = current; }
-				else { var span = btn.querySelector('span'); if (span) span.textContent = current.split('-')[0].toUpperCase(); var opt = data.opts.filter(function (o) { return o.value === current; })[0]; if (opt) btn.setAttribute('aria-label', 'Change language (' + opt.label + ')'); }
+				else { var span = btn.querySelector('span'); if (span) span.textContent = current.split('-')[0].toUpperCase(); var opt = data.opts.filter(function (o) { return o.value === current; })[0]; if (opt) btn.setAttribute('aria-label', 'Change language (' + opt.label + ')'); syncLangFlag(btn, current); }
 			});
 		});
 	}
@@ -385,7 +394,75 @@
        ALP-98 round 2: also googleapis host + late injection (observer below),
        so stale googtrans can never re-translate an English page. */
     if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"],script[src*="translate.googleapis.com"]').forEach(function(el){el.remove();});}
-  clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800); new MutationObserver(function(){hideLegacySelects();if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"],script[src*="translate.googleapis.com"]').forEach(function(el){el.remove();});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+  /* ALP-86 round 3: home visible header must equal the SEO universal set
+     (currency>toggle>language>cart>login, Log in hidden <=412 by design).
+     Legacy inline JS killCartLinks removes the universal cart anchor,
+     legacy CSS hides Log in at all widths, and the duplicate legacy
+     .chilly-header-right set is re-injected after the one-shot clean.
+     Persistent guard (cart ALP-102 pattern): remove legacy set, restore
+     cart/login in order, force visible. Checkout logo-only and cart
+     (own ALP-102 guard) are untouched. Idempotent: mutates only on
+     difference, so the observer cannot loop. */
+  function ensureUniversalHeader(){
+    if(/\/(checkout|cart)(\/|$)/.test(window.location.pathname))return;
+    var actions=document.querySelector('header .chilly-header__actions');
+    if(!actions)return;
+    var basket=document.querySelector('header .chilly-basket-btn');
+    var badge=basket?basket.querySelector('.chilly-basket-badge'):null;
+    var count=badge?parseInt(badge.textContent,10):0;
+    clean();
+    var cart=actions.querySelector('a.chilly-cart-link');
+    if(!cart){
+      cart=document.createElement('a');
+      cart.className='chilly-icon-btn chilly-cart-link';
+      cart.href=basket?basket.getAttribute('href'):'/cart/';
+      cart.setAttribute('aria-label','Cart');
+      var NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','21');svg.setAttribute('height','21');
+      svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');
+      svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+      [['circle',{cx:'9',cy:'20',r:'1.6'}],['circle',{cx:'17',cy:'20',r:'1.6'}],
+       ['path',{d:'M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6'}]].forEach(function(spec){
+        var node=document.createElementNS(NS,spec[0]);
+        Object.keys(spec[1]).forEach(function(k){node.setAttribute(k,spec[1][k]);});
+        svg.appendChild(node);
+      });
+      cart.appendChild(svg);
+      var countEl=document.createElement('span');
+      countEl.className='chilly-cart-count';countEl.textContent=count>0?String(count):'0';
+      if(!(count>0))countEl.hidden=true;
+      cart.appendChild(countEl);
+      actions.appendChild(cart);
+    }
+    var login=actions.querySelector('a.chilly-login-btn');
+    if(!login){
+      login=document.createElement('a');
+      login.className='chilly-btn chilly-btn--primary chilly-login-btn';
+      login.href='/my-account/'; login.textContent='Log in';
+      actions.appendChild(login);
+    }
+    var order=['[data-chilly-currency]','[data-theme-toggle]','[data-chilly-language]','a.chilly-cart-link','a.chilly-login-btn']
+      .map(function(sel){return actions.querySelector(sel);}).filter(Boolean);
+    var kids=Array.prototype.filter.call(actions.children,function(el){return order.indexOf(el)>=0;});
+    if(kids.join()!==order.join())order.forEach(function(el){actions.appendChild(el);});
+    [cart,login].forEach(function(el){
+      el.removeAttribute('hidden');
+      if(el===login&&window.matchMedia('(max-width: 412px)').matches){
+        if(el.style.getPropertyValue('display'))el.style.removeProperty('display');
+      }else if(el.style.getPropertyValue('display')!=='inline-flex'||el.style.getPropertyPriority('display')!=='important'){
+        el.style.setProperty('display','inline-flex','important');
+      }
+      if(el.style.getPropertyValue('visibility')!=='visible')el.style.setProperty('visibility','visible','important');
+    });
+  }
+  var ensuring=false;
+  function ensureGuarded(){if(ensuring)return;ensuring=true;try{ensureUniversalHeader();}finally{ensuring=false;}}
+  clean(); ensureGuarded();
+  document.addEventListener('DOMContentLoaded',ensureGuarded);
+  setTimeout(ensureGuarded,800);
+  if(window.matchMedia)window.matchMedia('(max-width: 412px)').addEventListener('change',ensureGuarded);
+  new MutationObserver(function(){hideLegacySelects();ensureGuarded();if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"],script[src*="translate.googleapis.com"]').forEach(function(el){el.remove();});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+  setInterval(ensureGuarded,1000);
   /* Delegated fallback for language buttons added after picker binding;
      picker buttons stopPropagation and lazy-load in openPicker instead. */
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-chilly-language]')&&window.__chillyLoadTranslate)window.__chillyLoadTranslate();});
