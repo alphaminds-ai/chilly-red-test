@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Chilly Premium UI
  * Description:       Companion UI for the Chilly Premium theme: native WooCommerce data-driven destinations, plans, account, support, guides and demo dashboards. Dry-run only — no supplier calls, no orders, no provisioning.
- * Version:           1.1.35
+ * Version:           1.1.10
  * Author:            Chilly
  * Text Domain:       chilly-premium-ui
  * Requires at least: 6.0
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CPUI_VERSION', '1.1.35' );
+define( 'CPUI_VERSION', '1.1.10' );
 define( 'CPUI_FILE', __FILE__ );
 define( 'CPUI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CPUI_URL', plugin_dir_url( __FILE__ ) );
@@ -50,10 +50,6 @@ require_once CPUI_DIR . 'includes/helpers.php';
 require_once CPUI_DIR . 'includes/shortcodes.php';
 require_once CPUI_DIR . 'includes/admin.php';
 require_once CPUI_DIR . 'includes/guards.php'; // SPEC-009 checkout/routing guards.
-require_once CPUI_DIR . 'includes/cart-checkout-budget.php'; // ALP-90 cart/checkout script budget + CSP.
-require_once CPUI_DIR . 'includes/sitemap.php'; // ALP-87 XML sitemap chain.
-require_once CPUI_DIR . 'includes/support-route.php'; // ALP-88 support/contact route.
-require_once CPUI_DIR . 'includes/install-wizard.php'; // ALP-105 US-007 QR + SM-DP+ install wizard.
 
 /**
  * Enqueue scoped front-end assets. All selectors are prefixed .cpui-
@@ -107,10 +103,6 @@ function cpui_page_definitions() {
 			'title'   => __( 'Support', 'chilly-premium-ui' ),
 			'content' => '[chilly_premium_support]',
 		),
-		'contact'         => array(
-			'title'   => __( 'Contact', 'chilly-premium-ui' ),
-			'content' => '[chilly_premium_support]',
-		),
 		'guides'          => array(
 			'title'   => __( 'Guides', 'chilly-premium-ui' ),
 			'content' => '[chilly_premium_guides]',
@@ -130,44 +122,6 @@ function cpui_page_definitions() {
 		'admin-analytics' => array(
 			'title'   => __( 'Admin Analytics', 'chilly-premium-ui' ),
 			'content' => '[chilly_premium_admin_analytics]',
-		),
-		// ALP-84: named landing pages that 404'd on staging. Honest copy
-		// only (no invented prices/coverage); live destinations grid below.
-		'esim-for-5g' => array(
-			'title'   => __( 'eSIM for 5G', 'chilly-premium-ui' ),
-			'content' => '<p>Where a plan and local network support 5G, your eSIM can use it; speed and coverage depend on the destination plan and network shown on each plan.</p>[chilly_premium_destinations]',
-		),
-		'esim-for-whatsapp' => array(
-			'title'   => __( 'eSIM for WhatsApp', 'chilly-premium-ui' ),
-			'content' => '<p>Stay reachable on WhatsApp while you travel with a data eSIM; your existing number and chats stay on your phone.</p>[chilly_premium_destinations]',
-		),
-		'esim-for-business' => array(
-			'title'   => __( 'eSIM for Business', 'chilly-premium-ui' ),
-			'content' => '<p>Data eSIMs for work travel: pick a destination, choose a plan, install by QR code, and land connected.</p>[chilly_premium_destinations]',
-		),
-		'esim-for-hajj-umrah' => array(
-			'title'   => __( 'eSIM for Hajj & Umrah', 'chilly-premium-ui' ),
-			'content' => '<p>Stay connected during Hajj and Umrah travel; check the Saudi Arabia destination plans for current data, validity and price.</p>[chilly_premium_destinations]',
-		),
-		'esim-for-hotspot' => array(
-			'title'   => __( 'eSIM for Hotspot', 'chilly-premium-ui' ),
-			'content' => '<p>Share your connection where the plan allows hotspot/tethering; each plan states its hotspot terms before you buy.</p>[chilly_premium_destinations]',
-		),
-		'esim-for-remote-work' => array(
-			'title'   => __( 'eSIM for Remote Work', 'chilly-premium-ui' ),
-			'content' => '<p>Data eSIMs for working while travelling; compare destination plans by data, validity and price.</p>[chilly_premium_destinations]',
-		),
-		'europe-esim' => array(
-			'title'   => __( 'Europe eSIM', 'chilly-premium-ui' ),
-			'content' => '<p>Browse destinations below for current Europe plans, data, validity and prices.</p>[chilly_premium_destinations]',
-		),
-		'asia-esim' => array(
-			'title'   => __( 'Asia eSIM', 'chilly-premium-ui' ),
-			'content' => '<p>Browse destinations below for current Asia plans, data, validity and prices.</p>[chilly_premium_destinations]',
-		),
-		'africa-esim' => array(
-			'title'   => __( 'Africa eSIM', 'chilly-premium-ui' ),
-			'content' => '<p>Browse destinations below for current Africa plans, data, validity and prices.</p>[chilly_premium_destinations]',
 		),
 		'supplier-ops'    => array(
 			'title'   => __( 'Supplier Operations', 'chilly-premium-ui' ),
