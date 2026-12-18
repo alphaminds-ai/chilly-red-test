@@ -117,7 +117,7 @@ jobs:
       - run: echo 'QA gate shards (light + dark) passed.'
   stage6-security:
     name: Stage 6 security slice
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -126,7 +126,7 @@ jobs:
       - run: python3 scripts/security_gate.py && python3 scripts/stage6_gate.py --slice security
   stage6-defect:
     name: Stage 6 defect slice
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -136,7 +136,7 @@ jobs:
 
   stage01-03:
     name: Stage 01-03 requirements design planning gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
       - name: Stage 01 checkout
