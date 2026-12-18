@@ -30,6 +30,8 @@ for token in ["closest('[data-chilly-currency]')", "closest('[data-chilly-langua
 if '.cpui-cart-cluster .chilly-pill' not in guards:
     fails.append('guards.php missing neutral cart-cluster pill CSS')
 if 'cpui-cart-cluster dedupe' not in cpui: fails.append('cart fallback not stabilised (dedupe, never clear complete fallback)')
-if '1.1.19' not in plugin: fails.append('plugin version not bumped to 1.1.19')
+if 'cpui-cart-cluster sync-rebuild' not in cpui: fails.append('cart fallback not synchronously rebuilt on mutation')
+if 'Choose currency' not in cpui or 'Choose language' not in cpui: fails.append('rebuild does not preserve aria-expanded for open picker')
+if '1.1.20' not in plugin: fails.append('plugin version not bumped to 1.1.20')
 print('FAIL', fails) if fails else print('alp102 cart universal header PASS')
 sys.exit(1 if fails else 0)
