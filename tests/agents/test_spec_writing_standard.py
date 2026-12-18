@@ -127,10 +127,24 @@ with tempfile.TemporaryDirectory() as td:
         "Gemini is reviewer, not owner.",
         "Owner: gemini, not qa.",
         "No qa role here: Gemini is validator.",
+        # Negation bound to one role must not exempt a second role
+        # asserted for Gemini later in the same clause (#256 retry1).
+        "Gemini is not owner but is validator.",
+        "Gemini is not qa but is owner.",
+        "Gemini is not owner and reviewer.",
+        "Gemini is not owner but reviewer.",
+        "Gemini is never owner, but is escalation.",
+        "Gemini is no longer owner but validator.",
+        "Gemini is not owner, validator.",
     ]
     accept = [
         "Gemini is not owner, architect is owner.",
         "Gemini is not qa, architect is owner.",
+        "Gemini is not owner, architect is validator.",
+        "Gemini is neither owner nor validator.",
+        "Gemini is not owner or validator.",
+        "Gemini is not owner/validator.",
+        "Gemini is never named owner, validator or reviewer.",
         "Gemini is retired and removed, never named owner or validator.",
         "Validators: not gemini, qa-playwright.",
     ]
