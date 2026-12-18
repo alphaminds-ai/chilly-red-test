@@ -84,18 +84,35 @@ with tempfile.TemporaryDirectory() as td:
     if r.returncode == 0:
         fails.append("spec_gate accepted missing file")
 
-
-# cycle1 probes (#256)
+# T-058-4: QA cycle1 defects 6-7 — multi-line / "not"-exempt Gemini role
+# assignments and per-criterion test-ID/Given-When-Then are enforced.
 with tempfile.TemporaryDirectory() as td:
     td = pathlib.Path(td)
-    for name, repl in [("neg-after-role","Owner: gemini, not backend. Validators: gemini, not qa."),
-                       ("is-owner-not-qa","Gemini is owner, not qa."),
-                       ("multiline","Validators:\n  gemini.")]:
-        f = td/(name+".md"); f.write_text(template.replace("Owner: <one agent lane>.", repl))
-        if gate(str(f)).returncode == 0: fails.append(f"spec_gate accepted {name}")
-    f = td/"ac-no-id.md"; f.write_text(template.replace("(Test: T-XXX-2)",""))
-    if gate(str(f)).returncode == 0: fails.append("spec_gate accepted AC without test ID")
+    probes = {
+        "gemini-next-line.md": template.replace(
+            "Validators named at Build start: qa-playwright +",
+            "Validators:\ngemini +"),
+        "gemini-not-exempt.md": template.replace(
+            "Owner: <one agent lane>.",
+            "Owner: gemini, not backend. Validators: gemini, not qa."),
+        "ac-no-test-id.md": template.replace(" (Test: T-XXX-2)", ""),
+        "ac-no-then.md": template.replace(
+            "Then <honest failure behaviour>", "<honest failure behaviour>"),
+    }
+    for name, body in probes.items():
+        f = td / name
+        f.write_text(body)
+        r = gate(str(f))
+        if r.returncode == 0:
+            fails.append(f"spec_gate accepted probe {name}")
+    ok = td / "gemini-dormant-ok.md"
+    ok.write_text(template + "\nGemini is dormant, never named owner "
+                  "or validator.\n")
+    r = gate(str(ok))
+    if r.returncode:
+        fails.append("spec_gate rejected dormant-Gemini mention: "
+                     + r.stdout[-300:])
 
 print("FAIL", fails) if fails else print(
-    "spec writing standard pass (T-058-1/2/3)")
+    "spec writing standard pass (T-058-1/2/3/4)")
 sys.exit(1 if fails else 0)
