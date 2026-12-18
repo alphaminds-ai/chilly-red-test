@@ -50,6 +50,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: main  # never execute PR-head code with write token
           persist-credentials: false
       - name: Run factory handover dispatcher
         env:
