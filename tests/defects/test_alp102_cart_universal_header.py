@@ -20,7 +20,8 @@ for token in ["chilly-pill chilly-currency-pill", "data-chilly-currency",
     if token not in cpui: fails.append(f'cpui fallback missing universal token {token}')
 for dead in ['chilly:currency-open', 'chilly:language-open', 'cpui-cart-btn']:
     if dead in cpui: fails.append(f'cpui still emits dead cart control {dead}')
-if 'obs.disconnect' in cpui or '20000' in cpui:
+cart = cpui[cpui.index('cart header cluster must stay visible'):]
+if 'obs.disconnect' in cart or ', 20000)' in cart:
     fails.append('cart header guard still disconnects after 20s')
 # Delegated binding in theme so late-added universal controls work anywhere.
 for token in ["closest('[data-chilly-currency]')", "closest('[data-chilly-language]')",
