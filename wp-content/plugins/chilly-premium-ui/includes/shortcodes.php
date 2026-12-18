@@ -267,6 +267,7 @@ function cpui_sc_destination_plans( $atts ) {
 					</details>
 				</aside>
 			</div>
+			<?php echo cpui_compare_table_html( $products ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper. ?>
 		<?php endif; ?>
 	</div>
 	<?php
