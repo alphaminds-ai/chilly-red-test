@@ -7,7 +7,7 @@ alerts at 15/30/60m; retry max 3 then coordinator escalation; dropped-lease
 detection; derived WIP/CONWIP caps; Gemini retired/removed (2026-12-18) never woken/assigned.
 No secret values are read, printed, or posted. Live parked, dry-run ON.
 """
-import json, os, re, sys, urllib.request, urllib.error
+import hashlib, json, os, re, sys, urllib.request, urllib.error
 from datetime import datetime, timezone
 
 VALIDATORS = ["qa-playwright", "pentest-security", "defect-hunter"]
@@ -125,7 +125,14 @@ def evaluate(issue, comments, now):
     state["ack_missing"] = [a for a in required if a not in ack_by]
     if ack_by:
         state["ack"] = min(ack_by.values())
-    if state["ack_missing"]:
+    # Verdict set first: a complete all-PASS set supersedes ACK noise
+    # (QA/defect residual on #262: ack breach + alert + close-or-merge
+    # together was contradictory; ack_missing stays truthful).
+    got = _verdicts_since(handoff_at)
+    fails = [a for a, c in got.items()
+             if re.match(r"VERDICT\s+FAIL\b", _first_line(c.get("body", "")))]
+    complete_pass = len(got) == len(required) and not fails
+    if state["ack_missing"] and not complete_pass:
         state["actions"].append("awaiting-acks:" + ",".join(state["ack_missing"]))
         if age_min > ACK_CEILING_MIN:
             state["breaches"].append("ack-ceiling-30m")
@@ -135,9 +142,6 @@ def evaluate(issue, comments, now):
             state["actions"].append("alert:owners:ack-due")
     # Verdict: validators only; close-or-merge only when EVERY required
     # validator PASSes (one PASS word/agent is never false Done, #255).
-    got = _verdicts_since(handoff_at)
-    fails = [a for a, c in got.items()
-             if re.match(r"VERDICT\s+FAIL\b", _first_line(c.get("body", "")))]
     if fails:
         state["verdict"] = max(c["created_at"] for c in got.values())
         state["actions"].append("reopen-to-builder")
@@ -164,8 +168,30 @@ def caps(active_issues, build_leases, validation_leases):
             "validation": len(validation_leases),
             "validation_ok": len(validation_leases) <= VALIDATION_CAP}
 
+_SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,64}\Z")
+
+def sanitize_id(value):
+    """Allowlist one identifier segment (#262 marker-breakout fix).
+
+    kind / cycle / handoff identifiers come from dispatch payloads and are
+    interpolated into the HTML-comment dedupe marker, HANDOFF body and
+    logs. Anything outside ^[A-Za-z0-9._-]{1,64}$ (marker terminators,
+    newlines, forged ACK/VERDICT lines, overlong values) is replaced by a
+    stable hash, so dedupe distinctness is kept but the value can never
+    break out of the marker or forge a validator slice.
+    """
+    s = "" if value is None else str(value)
+    if _SAFE_ID.match(s):
+        return s
+    return "h-" + hashlib.sha256(s.encode()).hexdigest()[:16]
+
 def alert_key(kind, ref):
-    return f"{MARKER}:{kind}:{ref}"
+    # Defense in depth: every colon-separated segment is sanitized, so a
+    # malicious kind/ref can never terminate the HTML marker. Well-formed
+    # keys are unchanged (factory-dispatch:<kind>:<ref>).
+    parts = [MARKER, sanitize_id(kind)]
+    parts += [sanitize_id(p) for p in str(ref).split(":")]
+    return ":".join(parts)
 
 # ---- GitHub event handling (Actions runtime; token from env, never printed) ----
 def api(method, path, payload=None):
@@ -194,6 +220,9 @@ def api_all(path):
         page += 1
 
 def comment_once(repo, number, key, body):
+    # Defense in depth (#262): sanitize the dedupe key segment-wise before
+    # marker/body/log use, whatever the caller passed.
+    key = ":".join(sanitize_id(p) for p in str(key).split(":"))
     existing = api_all(f"/repos/{repo}/issues/{number}/comments")
     if existing is None:
         print(f"dedupe unknown, not posting {key} (fail closed)")
@@ -217,7 +246,10 @@ def handle_event(event_name, event, repo):
         payload = event.get("client_payload") or event.get("inputs") or {}
         try: number = int(payload.get("issue") or 0)
         except (TypeError, ValueError): number = 0
-        kind = event.get("action") or payload.get("event") or "factory-handoff"
+        # kind is payload-controlled: allowlist-sanitize before marker,
+        # body or log use (#262 marker-breakout forged ACK/VERDICT).
+        kind = sanitize_id(event.get("action") or payload.get("event")
+                           or "factory-handoff")
         if number:
             add_labels(repo, number, ["status:in-review"] +
                        [f"agent:{v}" for v in VALIDATORS] +
@@ -226,9 +258,10 @@ def handle_event(event_name, event, repo):
             # second cycle (new handoff_id/run_id, or a later minute when
             # the caller supplies none) must post a fresh HANDOFF, while a
             # retry of the same cycle still dedupes.
-            cycle = (payload.get("handoff_id") or payload.get("cycle")
-                     or payload.get("run_id") or payload.get("id")
-                     or datetime.now(timezone.utc).strftime("%Y%m%d%H%M"))
+            cycle = sanitize_id(
+                payload.get("handoff_id") or payload.get("cycle")
+                or payload.get("run_id") or payload.get("id")
+                or datetime.now(timezone.utc).strftime("%Y%m%d%H%M"))
             comment_once(repo, number, alert_key(kind, f"{number}:{cycle}"),
                 f"HANDOFF (GitHub trigger `{kind}`): next owners "
                 f"{', '.join(VALIDATORS)} in parallel. ACK due +15m, "
