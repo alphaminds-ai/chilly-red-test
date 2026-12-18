@@ -47,15 +47,3 @@ Agent: coordinator
 ## 2026-12-17 — 100 stories: High 46 approved (DEC-2026-12-17-05)
 Sohail approved **High 46 of 100** eSIM stories (option A). Want 34 + Wishlist 20 deferred, not approved for build. Recorded: ALP-42 updated; 11 grouped High epics ALP-43, ALP-44, ALP-45, ALP-46, ALP-47, ALP-48, ALP-49, ALP-51, ALP-52, ALP-53, ALP-54 (project Chilly test.blackbyte Wave 1-2, Factory-22 owners, story IDs listed per epic — see `docs/PRODUCT-STORY-BACKLOG.md` + `specs/004-user-stories.md` addendum); Notion progress page comment. NOT approved: live chilly.red changes, dry-run OFF, paid order/spend/payout, Want/Wishlist build.
 Agent: notion-linear
-
-## 2026-12-18 — Partial migration to GitHub (SPEC-046)
-Sohail approved moving specifications, decisions and defect evidence from
-Notion/Linear to GitHub, updating the software factory, retaining migrated
-source data for 30 days (until 2027-01-17) before any discarding, and
-keeping data synced and accurate under the new strategy
-(`docs/GITHUB-PARTIAL-MIGRATION.md`). Live issue tracking stays in Linear
-and progress summaries stay in Notion because full migration has material
-limitations (assessment in `docs/migration/2026-12-18/`). GitHub CLI
-before GitHub MCP. NOT approved: live chilly.red changes, dry-run OFF,
-paid order/spend, discarding source data before 2027-01-17.
-Agent: coordinator
