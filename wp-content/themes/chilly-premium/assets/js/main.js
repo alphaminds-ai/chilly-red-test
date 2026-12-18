@@ -417,7 +417,21 @@
       cart.className='chilly-icon-btn chilly-cart-link';
       cart.href=basket?basket.getAttribute('href'):'/cart/';
       cart.setAttribute('aria-label','Cart');
-      cart.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg><span class="chilly-cart-count"'+(count>0?'':' hidden')+'>'+(count>0?count:0)+'</span>';
+      var NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');
+      svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('width','21');svg.setAttribute('height','21');
+      svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');
+      svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.setAttribute('aria-hidden','true');
+      [['circle',{cx:'9',cy:'20',r:'1.6'}],['circle',{cx:'17',cy:'20',r:'1.6'}],
+       ['path',{d:'M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6'}]].forEach(function(spec){
+        var node=document.createElementNS(NS,spec[0]);
+        Object.keys(spec[1]).forEach(function(k){node.setAttribute(k,spec[1][k]);});
+        svg.appendChild(node);
+      });
+      cart.appendChild(svg);
+      var countEl=document.createElement('span');
+      countEl.className='chilly-cart-count';countEl.textContent=count>0?String(count):'0';
+      if(!(count>0))countEl.hidden=true;
+      cart.appendChild(countEl);
       actions.appendChild(cart);
     }
     var login=actions.querySelector('a.chilly-login-btn');
