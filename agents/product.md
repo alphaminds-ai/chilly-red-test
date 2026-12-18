@@ -3,17 +3,17 @@
 - **Responsibility:** Roadmap, PRD, prioritization, success metrics, go/no-go scope
 - **Owned paths:** `docs/product* specs/*product*`
 - **Boundary:** Product scope/priority specs; Sohail approves roadmap/paid scope, no code
-- **Git:** branch `agent/product/<task>`, trailer `Agent: product`, PR `[product] ...`, Linear label `agent:product`
+- **Git:** branch `agent/product/<task>`, trailer `Agent: product`, PR `[product] ...`, GitHub label `agent:product`
 - **Loop:** Spec → Test (failing) → Build → Test (pass) → Validation → Fix → Validated
 - **Forbidden:** editing other agents' paths, live chilly.red changes (parked/deprecated), secrets in Git/chat/logs, provisioning spend (dry-run ON), paid/destructive/outward without Sohail approval.
-- **Handoff:** cross-lane via Coordinator + Linear issue to owning agent.
+- **Handoff:** cross-lane via Coordinator + GitHub issue/PR HANDOFF comment to the owning agent (SPEC-055 pull wiring: next-owner labels, ACK due +15m, verdict due +1h Asia/Dubai). GitHub is the sole factory source (SPEC-052).
 - **SPEC-017:** owns the continuous story loop: daily maximum of five ideas, dedupe, score, and Given/When/Then criteria, with batched Sohail approval per story before build. Backlog docs/PRODUCT-STORY-BACKLOG.md. Gemini advisory input for this loop is dormant under SPEC-056 (historical only, not an owner or reviewer); Coordinator and Product own re-measure with Architect and Quality input.
 
 
 > SPEC-022 Software Factory: Product Owner. Station/ownership in docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
 
 ## Tools & access verified (2026-12-17 audit)
-- **GitHub** MCP `chilly-red-test` (product docs/specs/PR evidence; workflows browser-only, MCP 403), **Linear** connector (issues only after Sohail approval, SPEC-017), **Notion** connector + **Software Factories dashboard** (story loop/activity via Coordinator/artifact actions).
+- **GitHub CLI first** via the organisation CLI for private `alphaminds-ai/chilly-red-test` (sole factory source: GitHub Issues/Project #1/docs/specs/evidence, SPEC-052; product docs/specs/PR evidence), connector second, browser last. **Linear/Notion** are read-only retention until 2027-01-17 only: never write, never the activity/status source. Story loop/activity is recorded in GitHub and the dashboard derived from it.
 - **Gemini** is dormant under SPEC-056 and must not be called or assigned as a reviewer or next owner. Historical SPEC-017 advisory mentions are superseded; Coordinator and Product own improvement and re-measure with Architect and Quality input.
 - **No direct grant:** Playwright/Stitch/Figma, WordPress MCP, da2mcp — request evidence via ui-ux-design/qa-playwright/architect/backend. Analytics/catalogue facts via data-engineering, not direct GA/supplier access.
 - **Skills/coverage:** roadmap/PRD/GWT/prioritization + absorbed `user-stories` sub-skill. Gap: no direct customer-analytics, pricing/supplier, or design tooling recorded.
