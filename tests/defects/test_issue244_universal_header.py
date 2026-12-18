@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""#244 one universal header component on product/cart/checkout.
+
+Regression: cart rebuilt a duplicate .cpui-cart-cluster (USD/theme/EN,
+no flag, no Cart, Log in reordered) and checkout hid nav/actions/
+bottom-nav; mobile cart hid Cart/Log in and shifted geometry.
+"""
+import pathlib, sys
+root = pathlib.Path(__file__).parents[2]
+css = (root/'wp-content/themes/chilly-premium/assets/css/main.css').read_text()
+guards = (root/'wp-content/plugins/chilly-premium-ui/includes/guards.php').read_text()
+js = (root/'wp-content/plugins/chilly-premium-ui/assets/js/cpui.js').read_text()
+fails = []
+if 'body.woocommerce-checkout .chilly-header__actions' in css and 'display:none' in css.split('body.woocommerce-checkout .chilly-header__actions')[1][:120]:
+    fails.append('checkout hides universal header actions')
+if 'cpui-cart-cluster' in js:
+    fails.append('cpui.js rebuilds duplicate cart header cluster')
+if 'cpui-cart-cluster' in guards:
+    fails.append('guards style duplicate cart header cluster')
+if 'a.chilly-login-btn,html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link{display:none' in guards:
+    fails.append('mobile cart hides Cart/Log in header controls')
+for token in ['body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions']:
+    if token not in guards:
+        fails.append(f'guards do not restore universal header on {token}')
+# UI-UX FAIL 7841847589: mobile <=560 rule hid login/cart on cart/checkout
+import re
+for m in re.finditer(r'@media\(max-width:560px\)\{([^}]*)\}', guards):
+    seg=m.group(0)
+    if ('chilly-login-btn' in seg or 'chilly-cart-link' in seg) and 'display:none' in seg:
+        fails.append('mobile max-width:560 hides login/cart on cart/checkout')
+if 'innerHTML' in js:
+    fails.append('cpui.js innerHTML assignment (SEC-02 SAST gate)')
+print('FAIL', fails) if fails else print('issue244 universal header PASS')
+sys.exit(1 if fails else 0)
