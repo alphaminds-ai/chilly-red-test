@@ -38,7 +38,7 @@ def check(now):
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
    if v.get("lease_until",0)>now: continue
-   if now-v.get("last_wake",0)<COOLDOWN and v.get("issue","") in (v.get("last_wake_issue"),v.get("last_verdict_issue")): continue  # dedupe issue+verdict
+   if now-v.get("last_wake",0)<COOLDOWN and v.get("issue","") in ("",v.get("last_wake_issue"),v.get("last_verdict_issue")): continue  # dedupe issue+verdict; unknown issue = conservative
    if now-v.get("last_verdict_at",0)<COOLDOWN and v.get("issue","")==v.get("last_verdict_issue"): continue
    if slug in BUILD and slug not in VALIDATION and wip>=3: continue
    wake.append({"lane":slug,"idle_secs":int(age),"issue":v.get("issue","")})
