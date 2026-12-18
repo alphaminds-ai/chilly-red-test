@@ -33,3 +33,11 @@ If Notion/Linear and Git disagree, Git spec + CI evidence wins; fix mirror same 
 ## Definition of Ready / Done
 Ready: Linear issue + spec/story + AC→test IDs + scope/non-goals + Sohail approval if paid/destructive/outward.
 Done: tests pass, OWASP gate pass, QA gate validated staging, CHANGELOG/README, Linear Done with evidence, Notion mirror updated, rollback noted.
+
+## Partial migration update (SPEC-046, 2026-12-18)
+Specifications, decisions and defect evidence are created in GitHub first
+(GitHub CLI before GitHub MCP) and mirrored to Notion/Linear with links in
+the same cycle. Linear remains authoritative for issue status; Notion
+remains the readable progress summary. Migrated source data is retained
+read-only until 2027-01-17. Full strategy: `docs/GITHUB-PARTIAL-MIGRATION.md`;
+manifest: `docs/migration/2026-12-18/MANIFEST.md`.
