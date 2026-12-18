@@ -1,4 +1,7 @@
 # SPEC-017 Product + User Stories + Gemini Continuous Story Loop
+
+> **RETIRED/SUPERSEDED (SPEC-060, Sohail 2026-12-18 18:02 Asia/Dubai):** Gemini is retired/removed from the roster, assignment and next-owner labels; do not call the Gemini API or route work to it. Current owners: Coordinator + Architect (blocker way-outs), Coordinator + Architect/Product/Quality (improvement/PIP), Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product (reviews). Text below is historical record, retained unaltered except this banner.
+
 Status: Implemented 2026-12-17 (test only, live chilly.red parked, dry-run ON) | Owner: product | Advisory: gemini | Validator/tracker: coordinator + notion-linear
 
 Note: `user-stories` merged into `product` in SPEC-016 (24 active agents). Product owns stories; no work assigned to the deprecated alias.

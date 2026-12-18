@@ -1,4 +1,7 @@
 # Product Story Backlog — Batch 1 decided by Sohail 2026-12-17 (SPEC-017)
+
+> **RETIRED/SUPERSEDED (SPEC-060, Sohail 2026-12-18 18:02 Asia/Dubai):** Gemini is retired/removed from the roster, assignment and next-owner labels; do not call the Gemini API or route work to it. Current owners: Coordinator + Architect (blocker way-outs), Coordinator + Architect/Product/Quality (improvement/PIP), Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product (reviews). Text below is historical record, retained unaltered except this banner.
+
 Source: product + gemini advisory (gemini-3-flash-preview, 2026-12-17), coordinator-validated. Live parked, dry-run ON. Sohail decision 2026-12-17 18:42 Asia/Dubai: approve 01, approve 02 research-only, defer 03/04/05, reject 06.
 
 ## Batch 2026-12-17 (6 ideas, first batch)

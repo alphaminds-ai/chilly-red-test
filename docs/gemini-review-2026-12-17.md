@@ -1,4 +1,7 @@
 # Gemini Advisory Review — 2026-12-17 (Agent: gemini)
+
+> **RETIRED/SUPERSEDED (SPEC-060, Sohail 2026-12-18 18:02 Asia/Dubai):** Gemini is retired/removed from the roster, assignment and next-owner labels; do not call the Gemini API or route work to it. Current owners: Coordinator + Architect (blocker way-outs), Coordinator + Architect/Product/Quality (improvement/PIP), Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product (reviews). Text below is historical record, retained unaltered except this banner.
+
 Status: Advisory only, Coordinator validates. Staging only, live parked, dry-run ON. Model gemini-3-flash-preview.
 
 | ID | Defect | Priority | Root-cause hypothesis | Acceptance test |

@@ -21,7 +21,8 @@ Loop: **Spec → Test (failing) → Build → Test (pass) → Validation → Fix
 - `specs/014-continuous-qa-activity-tracker.md` — QA continuously tests all aspects; all agents update Linear/Notion/dashboard activity, tracker 30m/coordinator 2h
 
 - `specs/015-defect-hunting-strategy.md` — dedicated defect-hunter, automated bug->Linear/Notion->test PR->developer fix->retest cycle
-- `specs/017-product-story-gemini-loop.md` — product (incl. merged user-stories) + gemini daily proactive stories, Notion/dashboard, batched Sohail approval per story
+- `specs/017-product-story-gemini-loop.md` — HISTORICAL/RETIRED (SPEC-060): product daily proactive stories, batched Sohail approval per story; review owners Coordinator + Architect/Product/Quality
+- `specs/060-gemini-retired.md` — Gemini retired/removed from roster/assignment/next-owner/watchdog (Sohail 2026-12-18 18:02 Asia/Dubai, supersedes SPEC-056)
 
 - `specs/018-architect-integration-ownership.md` — architect agent, integration ownership, story RACI
 

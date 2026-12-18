@@ -1,5 +1,16 @@
 # Decision Log — Chilly (test only, live parked)
 
+## 2026-12-18 18:02 Asia/Dubai — Gemini retired/removed (SPEC-060, Sohail)
+Supersedes SPEC-056 dormant-not-deleted below (historical). Gemini is
+removed from the agent roster (22 -> 21 active), assignment, next-owner
+labels, dispatcher/watchdog and dashboard; `agents/gemini.md` deleted and
+CODEOWNERS Gemini lines removed. Do not call Gemini. Replacement owners are:
+improvement/PIP = Coordinator + Architect/Product/Quality; blocker
+way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/
+Defect Hunter/Frontend/Integration/Product; keep/fix/rebuild =
+Coordinator + Architect + Product. Issue #225. Live parked, dry-run ON.
+
+
 ## 2026-12-18 — Gemini dormant (SPEC-056, Sohail)
 Gemini dormant, not deleted; not trusted for review until Sohail reactivates
 after latest-model verification. Only gemini-3.1-flash-lite available;

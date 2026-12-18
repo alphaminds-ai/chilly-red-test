@@ -16,6 +16,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_product_story_loop.py'],cap
 if r.returncode: fails.append('product_story_loop: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_agent_registry.py'],capture_output=True,text=True)
 if r.returncode: fails.append('agent_registry: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_gemini_retired.py'],capture_output=True,text=True)
+if r.returncode: fails.append('gemini_retired: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/guards/test_checkout_routing_guards.py'],capture_output=True,text=True)
 if r.returncode: fails.append('guards: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/theme/test_dark_light.py'],capture_output=True,text=True)

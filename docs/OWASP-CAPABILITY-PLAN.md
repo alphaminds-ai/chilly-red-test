@@ -1,5 +1,8 @@
 # OWASP Capability Plan — Security Engineer (SPEC-023, 2026-12-17)
 
+> **RETIRED/SUPERSEDED (SPEC-060, Sohail 2026-12-18 18:02 Asia/Dubai):** Gemini is retired/removed from the roster, assignment and next-owner labels; do not call the Gemini API or route work to it. Current owners: Coordinator + Architect (blocker way-outs), Coordinator + Architect/Product/Quality (improvement/PIP), Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product (reviews). Text below is historical record, retained unaltered except this banner.
+
+
 Owner: `pentest-security` (Security Engineer). No separate OWASP agent (22 active unchanged).
 Goal: 100% OWASP coverage accounted — every category mapped below; "proven" only with evidence links. Honest status 2026-12-17: checklist/SAST/SCA/secrets/DAST-baseline in CI; authenticated DAST + manual WSTG + API authz tests pending, so 100% not yet proven.
 

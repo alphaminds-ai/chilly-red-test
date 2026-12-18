@@ -8,7 +8,7 @@ Missing: (1) sprint flow, ceremonies, WIP/impediment management, retro improveme
 ## Assembly line with gates
 | Stage | Owner | Scrum-master | SDLC gate |
 |---|---|---|---|
-| Ideate/approve story | product+gemini, Sohail approves | refinement, DoR check | G0 approval recorded |
+| Ideate/approve story | product + Coordinator/Architect/Quality, Sohail approves (SPEC-060) | refinement, DoR check | G0 approval recorded |
 | Spec + AC + test IDs | tdd-sdd + lane | sprint-ready sizing | G1 spec traceable |
 | Architecture/integration design | architect | impediment watch | G2 integration note |
 | Failing test -> Build | lane agent | WIP limit, daily flow | G3 TDD evidence |
@@ -19,7 +19,7 @@ Missing: (1) sprint flow, ceremonies, WIP/impediment management, retro improveme
 | Release/live proposal | cicd + coordinator, Sohail approves | — | G8 release checklist (live parked until Sohail) |
 
 ## Scrum-master responsibilities
-Sprint/cycle planning facilitation, backlog refinement + Definition of Ready, WIP limits, daily flow/impediment board, impediment removal (Gemini way-out + owner + next action, never dead-end blocker), sprint review + retrospective + improvement actions, velocity/flow metrics (lead time, blocked time, closure rate). Owned: `docs/scrum* specs/019*`. No priority/scope decisions (product/Sohail), no assignment override (coordinator), no code.
+Sprint/cycle planning facilitation, backlog refinement + Definition of Ready, WIP limits, daily flow/impediment board, impediment removal (Coordinator + Architect way-out + owner + next action, never dead-end blocker; SPEC-060), sprint review + retrospective + improvement actions, velocity/flow metrics (lead time, blocked time, closure rate). Owned: `docs/scrum* specs/019*`. No priority/scope decisions (product/Sohail), no assignment override (coordinator), no code.
 
 ## SDLC-management responsibilities
 SDLC phase model + entry/exit gates G0-G8, traceability matrix requirements->spec->test->PR->CI/QA->release, change control (scope change = spec update + Sohail approval if paid/destructive/outward), lifecycle audit weekly, evidence completeness, release readiness checklist. Owned: `docs/sdlc* docs/SCRUM-SDLC* specs/019*`. No ceremonies, no architecture, no pipeline execution, no QA/security gate replacement.

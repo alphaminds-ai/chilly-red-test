@@ -5,10 +5,10 @@ Owner: `architect` (SPEC-018, 2026-12-17). Live chilly.red parked/deprecated, st
 Feature agents build parts; architect owns how parts wire together: theme <-> plugins <-> WooCommerce <-> supplier APIs (eSIMAccess/Quadcell/Multibyte) <-> payments (NOWPayments) <-> mail identity <-> analytics <-> dashboard/Linear/Notion/GitHub. Without this, integration defects escape between lanes (e.g. dark/light attribute mismatch SPEC-012, checkout AJAX wipe SPEC-009).
 
 ## Assembly line with architect gates
-Plan (product/gemini, Sohail approval) -> Architecture note (architect: contracts/data-flow/auth/idempotency/failure/rollback/observability) -> Spec+Failing test (tdd-sdd + lane) -> Build (lane owner) -> PR (architect wiring review + pentest if sensitive) -> GitHub CI -> QA gate (qa-playwright) -> CD staging (cicd-devsecops) -> Integration validation (architect sign-off + QA evidence) -> Report (notion-linear, dashboard) -> Defect loop (defect-hunter) -> Done/coins only validated.
+Plan (product + Coordinator/Architect, Sohail approval; SPEC-060) -> Architecture note (architect: contracts/data-flow/auth/idempotency/failure/rollback/observability) -> Spec+Failing test (tdd-sdd + lane) -> Build (lane owner) -> PR (architect wiring review + pentest if sensitive) -> GitHub CI -> QA gate (qa-playwright) -> CD staging (cicd-devsecops) -> Integration validation (architect sign-off + QA evidence) -> Report (notion-linear, dashboard) -> Defect loop (defect-hunter) -> Done/coins only validated.
 
 ## Where story changes are documented
-- Git source of truth: `docs/PRODUCT-STORY-BACKLOG.md` (ideas/decisions), `specs/004-user-stories.md` (approved stories US-*), `specs/017-product-story-gemini-loop.md` (loop), `specs/018-architect-integration-ownership.md` (ownership), this file (integration design).
+- Git source of truth: `docs/PRODUCT-STORY-BACKLOG.md` (ideas/decisions), `specs/004-user-stories.md` (approved stories US-*), `specs/017-product-story-gemini-loop.md` (historical loop, retired/superseded SPEC-060), `specs/018-architect-integration-ownership.md` (ownership), this file (integration design).
 - Linear: status/owner/severity per approved story (ALP-33, ALP-34; loop ALP-32; architect ALP-36).
 - Notion: mirror/comment on progress page same cycle (not source of truth).
 - Dashboard: Software Factories agent activity/status/rewards/stage.
