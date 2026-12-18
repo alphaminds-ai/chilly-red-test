@@ -3,8 +3,9 @@
 ## 2026-12-18 — Gemini dormant (SPEC-056, Sohail)
 Gemini dormant, not deleted; not trusted for review until Sohail reactivates
 after latest-model verification. Only gemini-3.1-flash-lite available;
-stronger/latest unavailable/quota-blocked. Do not call Gemini API. Owners:
-improvement/PIP Coordinator+Architect/Product/Quality; blocker way-outs
+stronger/latest unavailable/quota-blocked. Do not call the Gemini service.
+Reassigned owners: improvement/PIP Coordinator, Architect, Product, Quality;
+blocker way-outs
 Coordinator+Architect; reviews Architect/Quality/Security/Defect Hunter/
 Frontend/Integration/Product. Issue #225. Live parked, dry-run ON.
 
