@@ -184,8 +184,44 @@
 	}
 	function loadChillyTranslate() { loadGoogleTranslate(); }
 	window.__chillyLoadTranslate = loadChillyTranslate;
+	/* ALP-98 round 2: English switch-back had no lasting effect --
+	   googtrans=/en/es plus duplicate chilly_language cookies (different
+	   paths/domains) survived, so legacy Translate re-translated the
+	   English home to Spanish ~7s after switch-back (SPEC-037 dummy).
+	   Expire both cookies on every path/domain variant used (host-only,
+	   host, .host, parent, .parent x /, /<lang>, /<lang>/ for every
+	   picker language + current path prefixes), then re-set only
+	   chilly_language=en path=/. No googtrans survives English. */
+	function clearChillyLanguageCookies() {
+		var host = window.location.hostname, parts = host.split('.');
+		var domains = ['', host, '.' + host];
+		if (parts.length > 2) { var parent = parts.slice(1).join('.'); domains.push(parent, '.' + parent); }
+		var paths = { '/': 1 };
+		PICKERS.language.fallback.forEach(function (v) { var c = Array.isArray(v) ? v[0] : v; paths['/' + c] = 1; paths['/' + c + '/'] = 1; });
+		var seg = window.location.pathname.split('/').filter(Boolean), acc = '';
+		seg.forEach(function (x) { acc += '/' + x; paths[acc] = 1; paths[acc + '/'] = 1; });
+		['googtrans', 'chilly_language'].forEach(function (name) {
+			Object.keys(paths).forEach(function (path) {
+				domains.forEach(function (domain) {
+					document.cookie = name + '=;path=' + path + ';max-age=0;expires=Thu, 01 Jan 1970 00:00:00 GMT;SameSite=Lax' + (domain ? ';domain=' + domain : '');
+				});
+			});
+		});
+		document.cookie = 'chilly_language=en;path=/;max-age=31536000;SameSite=Lax';
+	}
 	function applyLanguage(value) {
 		if (!/^[a-z]{2,3}(-[A-Z]{2})?$/.test(value)) return; // allowlist: no cookie/combo injection
+		if (value === 'en') {
+			/* ALP-98 round 2: English = clear translation state, never
+			   googtrans=/en/en and never load Translate. If this page was
+			   translated in place, reload once cookies are gone so the
+			   original English DOM returns and cannot re-translate. */
+			var wasTranslated = /(?:^|; )googtrans=\/en\/(?!en(?:;|$))/.test(document.cookie);
+			clearChillyLanguageCookies();
+			document.documentElement.lang = 'en';
+			if (wasTranslated) window.location.reload();
+			return;
+		}
 		document.documentElement.lang = value;
 		document.cookie = 'googtrans=/en/' + value + ';path=/;max-age=31536000;SameSite=Lax';
 		loadChillyTranslate();
@@ -222,6 +258,14 @@
 		menu.className = 'chilly-picker-menu'; menu.setAttribute('role', 'menu');
 		menu.setAttribute('aria-label', kind === 'currency' ? 'Choose currency' : 'Choose language');
 		var current = data.sel ? data.sel.value : (function () { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } })();
+		/* ALP-98 round 2: picker aria-checked = actual page language,
+		   never a stale select/cookie (checked Espanol on English home). */
+		if (kind === 'language') {
+			var actualLang = (document.documentElement.lang || 'en').toLowerCase();
+			if (actualLang === 'en-us') actualLang = 'en';
+			if (actualLang === 'fil') actualLang = 'tl';
+			data.opts.forEach(function (o) { if (o.value.toLowerCase() === actualLang) current = o.value; });
+		}
 		data.opts.forEach(function (o) {
 			var item = document.createElement('button');
 			item.type = 'button'; item.className = 'chilly-picker-menu__item'; item.setAttribute('role', 'menuitemradio');
@@ -259,14 +303,37 @@
 			} else {
 				current = stored || 'USD';
 			}
+			if (kind === 'language' && actual === 'en') {
+				/* ALP-98 round 2: English page + stale translation cookies
+				   (switch-back from /es/ or /fr/) self-heals before legacy
+				   Translate can re-translate: clear every variant, sync
+				   storage/select/flag to en. Clean English page: no writes
+				   beyond storage sync. */
+				if (/(?:^|; )(?:googtrans=\/en\/(?!en(?:;|$))|chilly_language=(?!en(?:;|$)))/.test(document.cookie)) clearChillyLanguageCookies();
+				try { window.localStorage.setItem('chilly_language', 'en'); } catch (e) {}
+				document.querySelectorAll('.chilly-lang-btn').forEach(function (flagBtn) {
+					flagBtn.textContent = '\u{1F1FA}\u{1F1F8}';
+					flagBtn.setAttribute('aria-label', 'Language: English');
+				});
+			}
 			if (data.sel && data.sel.value !== current) data.sel.value = current;
 			document.querySelectorAll(kind === 'currency' ? '[data-chilly-currency]' : '[data-chilly-language]').forEach(function (btn) {
 				if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = current; }
-				else { var span = btn.querySelector('span'); if (span) span.textContent = current.split('-')[0].toUpperCase(); }
+				else { var span = btn.querySelector('span'); if (span) span.textContent = current.split('-')[0].toUpperCase(); var opt = data.opts.filter(function (o) { return o.value === current; })[0]; if (opt) btn.setAttribute('aria-label', 'Change language (' + opt.label + ')'); }
 			});
 		});
 	}
 	syncPickerInitial();
+	/* ALP-98 round 2: clear translation cookies BEFORE the English
+	   switch-back navigation (flag menu a[data-chilly-lang="en"] on
+	   /es/, /fr/, ...), so the English page never sees googtrans and
+	   cannot re-translate seconds later. Navigation itself untouched. */
+	document.addEventListener('click', function (e) {
+		var link = e.target.closest ? e.target.closest('a[data-chilly-lang="en"]') : null;
+		if (!link) return;
+		clearChillyLanguageCookies();
+		try { window.localStorage.setItem('chilly_language', 'en'); } catch (err) {}
+	}, true);
 	[['currency', '[data-chilly-currency]'], ['language', '[data-chilly-language]']].forEach(function (pair) {
 		document.querySelectorAll(pair[1]).forEach(function (btn) {
 			btn.setAttribute('data-chilly-picker', pair[0]);
@@ -298,9 +365,11 @@
   function hideLegacySelects(){document.querySelectorAll('select.chilly-currency-select').forEach(function(el){el.remove();});document.querySelectorAll('.chilly-language-select,select.chilly-language-select').forEach(function(el){el.style.setProperty('display','none','important');el.setAttribute('aria-hidden','true');el.setAttribute('tabindex','-1');});}
   function clean(){hideLegacySelects();legacy.forEach(function(sel){document.querySelectorAll(sel).forEach(function(el){el.remove();});});
     document.querySelectorAll('link[rel="preload"][href*="chilly-ui/chilly-hero"]').forEach(function(el){el.remove();});
-    /* Strip eager legacy Translate only until selector open lazy-loads it (ALP-68). */
-    if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"]').forEach(function(el){el.remove();});}
-  clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800); new MutationObserver(function(){hideLegacySelects();}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+    /* Strip eager legacy Translate only until selector open lazy-loads it (ALP-68).
+       ALP-98 round 2: also googleapis host + late injection (observer below),
+       so stale googtrans can never re-translate an English page. */
+    if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"],script[src*="translate.googleapis.com"]').forEach(function(el){el.remove();});}
+  clean(); document.addEventListener('DOMContentLoaded',clean); setTimeout(clean,800); new MutationObserver(function(){hideLegacySelects();if(!window.__chillyTranslateLoaded)document.querySelectorAll('script[src*="translate.google.com"],script[src*="translate.googleapis.com"]').forEach(function(el){el.remove();});}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
   /* Delegated fallback for language buttons added after picker binding;
      picker buttons stopPropagation and lazy-load in openPicker instead. */
   document.addEventListener('click',function(e){if(e.target.closest&&e.target.closest('[data-chilly-language]')&&window.__chillyLoadTranslate)window.__chillyLoadTranslate();});
