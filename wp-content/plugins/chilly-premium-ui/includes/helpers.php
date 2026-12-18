@@ -409,8 +409,8 @@ function cpui_plan_daily_allowance( $product ) {
 
 /**
  * US-002 / ALP-58: honest plan-terms notice, shown on every purchase
- * surface before checkout. Fixed = hard stop with no unlimited/FUP
- * wording; unlimited = daily allowance + fair-use cap, or explicit
+ * surface before checkout. Fixed = hard stop (or stated reduced speed
+ * after the allowance) with no unlimited wording; unlimited = daily allowance + fair-use cap, or explicit
  * "not stated" for whichever fact is missing (never bare "Unlimited",
  * never an invented daily allowance); unknown = not stated.
  */
@@ -430,6 +430,13 @@ function cpui_plan_terms_for_class( $class, $fup_speed_label = '', $daily_allowa
 		return __( 'Data terms not stated — check plan details before checkout.', 'chilly-premium-ui' );
 	}
 	if ( 'fixed' === $class ) {
+		if ( '' !== $fup_speed_label ) {
+			/* translators: %s: reduced speed after the fixed allowance */
+			return sprintf(
+				__( 'Fixed allowance, then reduced speed %s until validity ends.', 'chilly-premium-ui' ),
+				$fup_speed_label
+			);
+		}
 		return __( 'Hard stop when the data allowance or validity ends.', 'chilly-premium-ui' );
 	}
 	if ( '' !== $fup_speed_label && '' !== $daily_allowance ) {
@@ -649,11 +656,13 @@ function cpui_test_plan_terms_shortcode() {
 		array( 'unlimited', '1 GB/day', '512 kbps', 'TEST Unlimited stated', 'Unlimited' ),
 		array( 'unlimited', '', '', 'TEST Unlimited unknown meta', 'Unlimited' ),
 		array( 'fixed', '', '', 'TEST Fixed', '10 GB' ),
+		array( 'fixed', '', '512 kbps', 'TEST Fixed then throttled', '10 GB' ),
 		array( 'unknown', '', '', 'TEST Unknown', '' ),
 	);
 	$html = '<div class="cpui cpui-test-plan-terms">';
 	foreach ( $cards as $c ) {
-		$html .= '<div data-plan-type="' . esc_attr( $c[0] ) . '"'
+		// data-cpui-terms: terms already rendered below; injector skips.
+		$html .= '<div data-cpui-terms="1" data-plan-type="' . esc_attr( $c[0] ) . '"'
 			. ( '' !== $c[1] ? ' data-daily="' . esc_attr( $c[1] ) . '"' : '' )
 			. ( '' !== $c[2] ? ' data-fup="' . esc_attr( $c[2] ) . '"' : '' )
 			. '><strong>' . esc_html( $c[3] ) . '</strong>'
