@@ -49,14 +49,43 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     if(check.overflow)bad.push('horizontal-overflow');
     check.broken.forEach(b=>bad.push('broken-img:'+b));
     if(p.startsWith('/destination/')){ const j=await page.evaluate(()=>{const cards=[...document.querySelectorAll('input[type=radio],.plan-card,[data-plan]')]; const btn=[...document.querySelectorAll('a,button')].find(e=>/checkout/i.test(e.textContent||'')); return {cards:cards.length,checkout:!!btn}}); if(!j.cards)bad.push('plan-card-missing'); if(!j.checkout)bad.push('checkout-cta-missing');
-      // SPEC-027 plan-card-click + checkout-journey (ALP-50 regression): click must select, CTA must move to cart/checkout. No order placed.
-      if(j.cards&&w===390){ const clicked=await page.evaluate(()=>{const el=document.querySelector('.plan-card,[data-plan],input[type=radio]'); if(!el)return false; (el.closest('label')||el).click(); return true}).catch(()=>false);
-        if(!clicked)bad.push('plan-card-click-failed'); await page.waitForTimeout(800);
-        const sel=await page.evaluate(()=>!!document.querySelector('input[type=radio]:checked,.plan-card.selected,.plan-card[aria-checked="true"],[data-plan].selected,[data-selected="true"]'));
-        if(!sel)bad.push('plan-card-not-selected');
-        const before=page.url(); await page.evaluate(()=>{const b=[...document.querySelectorAll('a,button')].find(e=>/checkout/i.test(e.textContent||'')); if(b)b.click()}).catch(()=>{});
-        await page.waitForTimeout(2000); const after=page.url();
-        if(after===before&&!/\/(cart|checkout)\//.test(after))bad.push('checkout-journey-noop:'+after); } }
+      // SPEC-027/ALP-59 plan-card centre-tap + checkout-journey: tap the
+      // NON-default card centre with a real mouse click (pre-selection must
+      // not mask a no-op), assert the checked index moves to the tapped
+      // card and checkout shows that plan. No order placed.
+      // ALP-59 root cause of the 01:40 false FAIL: scrollIntoView uses
+      // smooth scrolling, so reading getBoundingClientRect immediately
+      // gives pre-scroll coords (centre y=951 in a 900px viewport) and the
+      // click lands off-card. Wait for scroll to settle + verify the hit
+      // point is inside the card before clicking.
+      if(j.cards&&(w===390||w===1440)){
+        const plan=await page.evaluate(()=>{const cards=[...document.querySelectorAll('.chilly-plan-card')];
+          const radios=cards.map(c=>c.querySelector('input[name="chilly-plan"]'));
+          const idx=radios.findIndex(r=>r&&!r.checked); if(idx<0)return null;
+          cards[idx].scrollIntoView({block:'center'});
+          return {idx,before:radios.map(r=>!!(r&&r.checked)),
+            name:(cards[idx].querySelector('strong')?.textContent||'').trim(),
+            price:(cards[idx].querySelector('.chilly-card-price')?.textContent||'').trim()};}).catch(()=>null);
+        if(!plan)bad.push('plan-card-nondefault-missing');
+        else{
+          await page.waitForTimeout(900); // smooth-scroll settle (ALP-59)
+          const pt=await page.evaluate(idx=>{const c=document.querySelectorAll('.chilly-plan-card')[idx];
+            const r=c.getBoundingClientRect(); const x=r.x+r.width/2,y=r.y+r.height/2;
+            const hit=document.elementFromPoint(x,y);
+            return {x,y,inCard:!!(hit&&hit.closest('.chilly-plan-card')===c)};},plan.idx);
+          if(!pt.inCard)bad.push('plan-card-centre-offcard:'+Math.round(pt.x)+','+Math.round(pt.y));
+          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(600);
+          const after=await page.evaluate(()=>[...document.querySelectorAll('.chilly-plan-card input[name="chilly-plan"]')].map(r=>r.checked));
+          if(!after[plan.idx]||after.filter(Boolean).length!==1)
+            bad.push('plan-card-nondefault-not-selected:before='+plan.before+' after='+after);
+          const before=page.url(); await page.evaluate(()=>{const b=[...document.querySelectorAll('a,button')].find(e=>/go to checkout/i.test(e.textContent||''))||[...document.querySelectorAll('a,button')].find(e=>/checkout/i.test(e.textContent||'')); if(b){b.scrollIntoView({block:'center'});b.click()}}).catch(()=>{});
+          await page.waitForLoadState('domcontentloaded',{timeout:20000}).catch(()=>{});
+          const url=page.url();
+          if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
+          else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
+            for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(()=>'');
+              if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(500); }
+            if(priceNum&&!txt.includes(priceNum))bad.push('checkout-plan-mismatch:tapped='+plan.name+' '+plan.price); } } } }
     // ALP-72/SPEC-035 guest My Account: unified login form inside main, above footer.
     if(p==='/my-account/'&&(w===390||w===1440)){
       const login=await page.evaluate(()=>{const main=document.querySelector('main'),footer=document.querySelector('footer');
