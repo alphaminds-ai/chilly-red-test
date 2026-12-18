@@ -152,6 +152,16 @@ with tempfile.TemporaryDirectory() as td:
         "Gemini isn't owner, however validator.",
         "Gemini, rather than architect, is owner.",
         "Validators named: qa-playwright, gemini.",
+        # Semicolon forms (#256 retry3): a semicolon is clause-internal,
+        # it must not sever a role list or an asserted role from Gemini.
+        "Validators: qa-playwright; gemini.",
+        "Gemini is not owner; nevertheless is validator.",
+        "Gemini is not owner; is validator.",
+        "Validators: qa-playwright; architect; gemini.",
+        "Validators: qa-playwright; not architect; gemini.",
+        "Owner: architect; gemini.",
+        "Gemini is not validator; nevertheless is owner.",
+        "Assign Gemini as owner.",
     ]
     accept = [
         "Gemini is not owner, architect is owner.",
@@ -169,6 +179,17 @@ with tempfile.TemporaryDirectory() as td:
         "Gemini is not owner, however architect is validator.",
         "Gemini is never owner yet is not validator.",
         "Gemini, not architect, is not owner.",
+        # Semicolon neighbours + imperative negation (#256 retry3):
+        # bound negation after a semicolon, and "never/do not assign
+        # Gemini as <role>", are prohibitions, not assertions.
+        "Validators: qa-playwright; not gemini.",
+        "Gemini is not owner; is not validator.",
+        "Gemini is retired; architect is owner.",
+        "Owner: architect; Gemini is not validator.",
+        "Never assign Gemini as owner.",
+        "Do not assign Gemini as owner.",
+        "Never name Gemini validator.",
+        "Do not assign Gemini as owner or validator.",
     ]
     for i, sentence in enumerate(reject):
         f = td / f"neg-reject-{i}.md"
