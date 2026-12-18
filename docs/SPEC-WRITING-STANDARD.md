@@ -62,7 +62,10 @@ numbered 058 or later; `python3 scripts/spec_gate.py <path>...`
 checks named files. It fails on: over 60 lines (non-epic), a missing
 required section, no Given/When/Then, no test ID, unnamed
 owner/validators, missing risk-gate triggers, placeholder text
-(TBD/TODO), or Gemini named as owner/validator/reviewer/escalation.
+(TBD/TODO), a criterion missing Given/When/Then or its own test ID
+(checked per criterion, not once anywhere), or Gemini named as
+owner/validator/reviewer/escalation (multi-line scan; a stray "not"
+after Gemini does not exempt an assignment).
 Wired test: `tests/agents/test_spec_writing_standard.py` in
 `tests/run.py`, so CI fails a non-conforming new spec. The gate
 checks shape, not truth: validators still judge content, and a
