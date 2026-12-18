@@ -163,6 +163,12 @@ html[data-theme="light"] .cpui a{color:var(--cpui-red);}
 .cpui .cpui-guide-img{border-radius:12px;aspect-ratio:16/9;object-fit:cover;width:100%;}
 .cpui .cpui-guide-card .cpui-btn{margin-top:auto;align-self:flex-start;}
 .cpui .cpui-link-list{list-style:none;margin:0;padding:0;display:grid;gap:.4rem;}
+/* ALP-90: tap targets >=24px (44 preferred) + bottom-nav contrast >=4.5:1.
+   Link-list links were 20px@390/22px@1440; legacy bare-button CSS paints
+   bottom-nav "More" red (looks active). Pin both here. */
+.cpui .cpui-link-list a{display:inline-flex;align-items:center;min-height:44px;padding-block:4px;}
+.chilly-bottom-nav button.chilly-bottom-nav__item{background:transparent!important;color:inherit!important;}
+.chilly-bottom-nav__item.is-active{background:#B90510!important;color:#fff!important;}
 .cpui .cpui-verified-list{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.35rem;font-size:.92rem;}
 .cpui .cpui-ip-item{display:flex;flex-direction:column;height:100%;}
 .cpui .cpui-ip-item .cpui-plan-card{flex:1;}
