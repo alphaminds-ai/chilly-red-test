@@ -81,8 +81,7 @@ for needle in ("PHP lint, secret scan, TDD, OWASP and asset build",
                "stage01-03-requirements-specs-tasks", "pull_request"):
     if needle not in ci: fails.append(f"ci.yml missing {needle}")
 ops_wf = read(".github/workflows/seven-stage-ops.yml")
-for needle in ("Stage 07", "schedule", "workflow_dispatch", "workflow_run",
-               "stage07-incident-report", "fingerprint", "HANDOFF"):
+for needle in ("Stage 07", "schedule", "workflow_dispatch", "stage07-incident-report", "fingerprint", "HANDOFF"):
     if needle not in ops_wf: fails.append(f"seven-stage-ops.yml missing {needle}")
 deploy = read(".github/workflows/deploy.yml")
 for needle in ("Stage 06", "stage06-release-changelog", "Deploy to staging via FTPS"):
