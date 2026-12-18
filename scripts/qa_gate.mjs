@@ -30,16 +30,22 @@ const widths=[320,360,390,412,768,1024,1440]; const fails=[];
 const DEADLINE_MS=Number(process.env.QA_DEADLINE_MS||12*60*1000);
 const startedAt=Date.now(); let cellNo=0;
 const elapsed=()=>Math.round((Date.now()-startedAt)/1000);
+const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout '+ms+'ms')),ms))]);
+// Hard watchdog (#274): a single never-settling await (e.g. evaluate
+// destroyed by navigation) must fail at the deadline, not hang to the
+// 20m CI cancellation. unref so a finished gate exits promptly.
+const watchdog=setTimeout(()=>{console.error('QA GATE FAILED\nqa-gate-watchdog-deadline-exceeded after '+elapsed()+'s');process.exit(1)},DEADLINE_MS);
+watchdog.unref?.();
 function checkDeadline(where){ if(Date.now()-startedAt>DEADLINE_MS){ console.error(`QA GATE TIMEOUT after ${elapsed()}s at ${where} (deadline ${DEADLINE_MS}ms); partial fails=${fails.length}`); if(fails.length)console.error(fails.join('\n')); process.exit(1);} }
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
-const pwBrowser=await chromium.launch();
+const pwBrowser=await chromium.launch({timeout:60000});
 const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>['light','dark'].includes(x)):['light','dark'];
 for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
   checkDeadline(`${scheme} ${w} ${p}`); cellNo++;
   console.log(`QA cell ${cellNo} ${scheme} ${w} ${p} t=${elapsed()}s`);
   const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
-  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const bad=[];
+  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const rawEvaluate=page.evaluate.bind(page); page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate'); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -231,7 +237,7 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
 checkDeadline('search-journey');
 for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
-  const page=await ctx.newPage();
+  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const rawEvaluate=page.evaluate.bind(page); page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate');
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
@@ -243,6 +249,7 @@ for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations
   await ctx.close();
 }
 await Promise.race([pwBrowser.close(),new Promise(r=>setTimeout(r,10000))]);
+clearTimeout(watchdog);
 console.log(`QA gate finished in ${elapsed()}s, cells=${cellNo}, fails=${fails.length}`);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
 console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');
