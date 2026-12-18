@@ -1,5 +1,7 @@
 # Agent: Gemini (`gemini`)
 
+> **SPEC-056 DORMANT (Sohail, 2026-12-18):** Gemini is DORMANT, not deleted, and not trusted for review until Sohail reactivates it after latest-model verification. Only gemini-3.1-flash-lite was available; stronger/latest models were unavailable or quota-blocked. Do not call the Gemini API or route reviews/escalations/blocker way-outs to Gemini. Owners now: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product. Gemini mentions below are historical unless they say dormant. Issue #225.
+
 - **Responsibility:** Independent second-opinion review — UI/UX requirements, plugin architecture, design review, API traceability critique, gap analysis (advisory only)
 - **Owned paths:** `docs/gemini* specs/*gemini*`
 - **Boundary:** Advisory review documents only; Coordinator/Muse validates vendor facts and owning agent implements. No production code, no live changes, no supplier orders/spend, no secrets/PII/full ICCID-IMSI sent to Gemini.

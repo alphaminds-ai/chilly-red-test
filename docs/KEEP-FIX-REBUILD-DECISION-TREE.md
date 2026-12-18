@@ -1,13 +1,16 @@
 # Keep / Fix / Rebuild decision tree (SPEC-053, 2026-12-18)
 
-Owner: Solution Architect + Product Owner. Reviewer: Gemini (Independent
-Reviewer, daily continuous improvement). Coordinator enforces. Live
+> **SPEC-056 DORMANT (Sohail, 2026-12-18):** Gemini is DORMANT, not deleted, and not trusted for review until Sohail reactivates it after latest-model verification. Only gemini-3.1-flash-lite was available; stronger/latest models were unavailable or quota-blocked. Do not call the Gemini API or route reviews/escalations/blocker way-outs to Gemini. Owners now: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product. Gemini mentions below are historical unless they say dormant. Issue #225.
+
+Owner: Solution Architect + Product Owner. Reviewers: Architect, Quality,
+Security, Defect Hunter, Frontend, Integration, Product (Gemini dormant,
+SPEC-056). Coordinator enforces. Live
 chilly.red parked, provisioning dry-run ON.
 
 ## Why
 Defect volume was repaired before asking whether the surface should be
 kept, fixed, or rebuilt, wasting tokens and runner minutes. This gate
-stops sunk-cost patching. Gemini review 2026-12-18 amended the draft:
+stops sunk-cost patching. Historical: Gemini review 2026-12-18 amended the draft:
 criteria are OR tripwires, not all-at-once; repair-vs-rebuild and
 validated-story rate are review outputs, not preconditions.
 
@@ -46,7 +49,7 @@ keeps fixing past a tripwire silently; silence is a defect.
 
 ## Efficiency aids beyond skills (agents must use)
 - Governance as code: tracker counts defects per surface each cycle and
-  flags tripwires; dashboard Bugs/Gemini shows gate state.
+  flags tripwires; dashboard Bugs view shows gate state.
 - Architecture fitness checks in CI: cache/session boundary, duplicate
   controls/IDs, dummy controls, overflow (existing gates SPEC-034/037/040).
 - Deterministic cache/session harness: fresh-context Playwright cart,
@@ -56,7 +59,7 @@ keeps fixing past a tripwire silently; silence is a defect.
 - Shared operating files every agent reads: this doc, AGENTS registry/
   charters, docs/SOFTWARE-FACTORY-OPERATING-MODEL.md, docs/TOKEN-
   MONITORING.md, docs/ASSEMBLY-LINE-OPTIMIZATION.md, chilly-cicd skill,
-  Minutes of Meetings (Projects toggle), Gemini dashboard.
+  Minutes of Meetings (Projects toggle).
 - Structured handoff <=12 lines: surface, tripwire, evidence, owner,
   next action, decision needed. Diff-only reviews, impact tests, cache,
   cancel superseded runs (SPEC-050/051).

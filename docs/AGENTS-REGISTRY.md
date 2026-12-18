@@ -1,5 +1,7 @@
 # Permanent Agent Registry — Chilly (test only, live parked)
 
+> **SPEC-056 DORMANT (Sohail, 2026-12-18):** Gemini is DORMANT, not deleted, and not trusted for review until Sohail reactivates it after latest-model verification. Only gemini-3.1-flash-lite was available; stronger/latest models were unavailable or quota-blocked. Do not call the Gemini API or route reviews/escalations/blocker way-outs to Gemini. Owners now: improvement/PIP = Muse Coordinator + Architect/Product/Quality; blocker way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/Defect Hunter/Frontend/Integration/Product. Gemini mentions below are historical unless they say dormant. Issue #225.
+
 Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, only work their task, track changes in Git.
 
 ## Rules (binding)
@@ -41,7 +43,7 @@ Sohail direction 2026-12-17: agents permanent, recorded, hold responsibilities, 
 | `performance-accessibility` | Performance/Accessibility | Core Web Vitals, performance budgets, WCAG accessibility, adaptive UI audits | `docs/performance* docs/accessibility* specs/*performance*` | Perf/a11y findings and budgets; fixes via owning theme/plugin agent handoff |
 | `localization` | Localization | i18n/l10n, RTL, locale routing, translation quality, currency/language UX | `docs/localization* specs/*localization*` | Locale/translation specs; no hardcoded product data, chrome uniform all locales |
 | `incident-oncall` | Incident/Oncall | Incident response, alerts, status comms, postmortems, oncall runbooks | `docs/incident* specs/*incident*` | Incident coordination/postmortem; fixes via owning agent, no live changes without approval |
-| `gemini` | Gemini | Independent second-opinion review: UI/UX requirements, plugin architecture, design/API gap analysis (advisory) | `docs/gemini* specs/*gemini*` | Advisory docs only; Coordinator validates facts, owning agent implements; no secrets/PII to Gemini, no code/live/spend |
+| `gemini` | Gemini — DORMANT (SPEC-056, not deleted) | No operative duties while dormant; historical independent second-opinion review | `docs/gemini* specs/*gemini*` | Advisory docs only; Coordinator validates facts, owning agent implements; no secrets/PII to Gemini, no code/live/spend |
 
 ## Handoff protocol
 
