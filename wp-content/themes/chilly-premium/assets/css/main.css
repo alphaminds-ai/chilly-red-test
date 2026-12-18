@@ -100,9 +100,7 @@ html[data-theme="dark"] .chilly-theme-toggle .chilly-icon-moon{display:none}
  border-radius:var(--radius-pill);background:var(--chilly-red);color:#fff;
  font:700 .7rem/19px var(--font);text-align:center}
 .chilly-login-btn{white-space:nowrap}
-/* Checkout: logo-only header frame (standing rule), same bar/logo geometry. */
-body.woocommerce-checkout .chilly-nav,body.woocommerce-checkout .chilly-header__actions,
-body.woocommerce-checkout .chilly-bottom-nav{display:none}
+/* #244: one universal header component on product/cart/checkout. */
 /* Mobile drawer (opened only from bottom-nav "More" — no hamburger anywhere) */
 .chilly-mobile-menu{border-top:1px solid var(--border);background:var(--surface);
  padding:8px var(--gutter) 16px;max-height:calc(100dvh - var(--header-h));overflow-y:auto}
