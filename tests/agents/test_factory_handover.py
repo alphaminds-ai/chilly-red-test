@@ -46,5 +46,10 @@ if wf.exists():
                   "check_run:", "repository_dispatch:", "workflow_dispatch:",
                   "factory-handoff", "factory-alert", "cancel-in-progress"]:
         check(f"workflow-{token}", token in t)
+iw = pathlib.Path(__file__).resolve().parents[2] / "scripts/idle_watchdog.py"
+if iw.exists():
+    t = iw.read_text()
+    check("cooldown-5400", "COOLDOWN=5400" in t)
+    check("verdict-dedupe", "last_verdict_issue" in t and "last_wake_issue" in t)
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
