@@ -500,6 +500,12 @@ add_shortcode( 'chilly_premium_support', 'cpui_sc_support' );
 /* Guides                                                              */
 /* ------------------------------------------------------------------ */
 
+
+/** ALP-88: page slugs hidden from guests/non-admins in generated lists. */
+function cpui_guest_hidden_page_slugs() {
+	return array( 'admin-analytics', 'supplier-ops' );
+}
+
 /**
  * [chilly_premium_guides limit="12"]
  * Latest published posts, plus published pages as a secondary list.
@@ -521,9 +527,28 @@ function cpui_sc_guides( $atts ) {
 	$pages = get_pages(
 		array(
 			'sort_column' => 'post_title',
-			'number'      => $limit,
+			'number'      => 0,
 		)
 	);
+	// ALP-88: the generated help list must never expose admin pages
+	// (admin-analytics, supplier-ops) to guests or non-admins, and
+	// must not emit empty items for untitled pages.
+	$pages = array_values(
+		array_filter(
+			(array) $pages,
+			function ( $page ) {
+				if ( '' === trim( (string) get_the_title( $page ) ) ) {
+					return false;
+				}
+				if ( in_array( $page->post_name, cpui_guest_hidden_page_slugs(), true )
+					&& ! current_user_can( 'manage_options' ) ) {
+					return false;
+				}
+				return true;
+			}
+		)
+	);
+	$pages = array_slice( $pages, 0, $limit );
 
 	ob_start();
 	?>
