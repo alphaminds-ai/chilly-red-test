@@ -23,12 +23,27 @@ const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
 const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
 if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
 const widths=[320,360,390,412,768,1024,1440]; const fails=[];
+// Issue #274 (mom-mxt4qnut-27): the gate hung ~19.5m after SKIP-LOGGED-IN
+// with zero output until the 20m CI job timeout cancelled it (PR242/243).
+// Per-combination progress logging + hard timeouts + a global deadline make
+// a stuck page fail loudly with its location instead of hanging silently.
+// No check is weakened; QA_GATE_DEADLINE_MS only bounds total runtime.
+const gateStart=Date.now();
+const gateDeadlineMs=Number(process.env.QA_GATE_DEADLINE_MS||15*60*1000);
+const elapsed=()=>Math.round((Date.now()-gateStart)/1000)+'s';
+const progress=m=>console.log('QA-GATE ['+elapsed()+'] '+m);
+const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout '+ms+'ms')),ms))]);
+progress('start base='+base+' deadline='+Math.round(gateDeadlineMs/1000)+'s');
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
-const pwBrowser=await chromium.launch();
+const pwBrowser=await chromium.launch({timeout:60000});
+progress('browser launched');
 for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
-  const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
-  const page=await ctx.newPage(); const bad=[];
+  if(Date.now()-gateStart>gateDeadlineMs){if(!fails.some(f=>f.startsWith('qa-gate-deadline')))fails.push('qa-gate-deadline-exceeded at '+scheme+' '+w+' '+p+' after '+elapsed());progress('DEADLINE EXCEEDED at '+scheme+' '+w+' '+p);break}
+  progress('page start '+scheme+' '+w+' '+p);
+  const ctx=await withTimeout(pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme}),30000,'newContext');
+  const page=await withTimeout(ctx.newPage(),30000,'newPage'); const bad=[];
+  page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -213,13 +228,16 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       toggles.forEach(s=>bad.push(s));
     }
   }catch(e){bad.push('goto:'+e.message)}
-  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`}).catch(()=>{})}
-  await ctx.close();
+  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,timeout:15000}).catch(()=>{})}
+  progress('page done '+scheme+' '+w+' '+p+' bad='+bad.length);
+  await withTimeout(ctx.close(),15000,'ctx.close').catch(e=>progress('ctx.close: '+e.message));
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
 for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]){
-  const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
-  const page=await ctx.newPage();
+  progress('search-journey start '+q);
+  const ctx=await withTimeout(pwBrowser.newContext({viewport:{width:390,height:844}}),30000,'newContext');
+  const page=await withTimeout(ctx.newPage(),30000,'newPage');
+  page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
@@ -228,8 +246,10 @@ for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emir
     if(q==='United'&&!(txt.includes('united arab emirates')&&txt.includes('united kingdom')&&txt.includes('united states')))fails.push('search-journey:United missing-united-destinations');
     if(q==='India'&&!(txt.includes('india')||txt.includes('no destinations match')))fails.push('search-journey:India neither-destination-nor-honest-nomatch');
   }catch(e){fails.push('search-journey:'+q+':'+e.message)}
-  await ctx.close();
+  progress('search-journey done '+q);
+  await withTimeout(ctx.close(),15000,'ctx.close').catch(()=>{});
 }
-await pwBrowser.close();
+await withTimeout(pwBrowser.close(),15000,'browser.close').catch(()=>{});
+progress('finish fails='+fails.length);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
 console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');
