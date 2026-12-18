@@ -89,3 +89,6 @@ See specs/022-software-factory-reconsolidation.md + docs/SOFTWARE-FACTORY-OPERAT
 SPEC-023 OWASP capability: pentest-security (Security Engineer) owns OWASP Top10/ASVS/WSTG/API/CI-CD coverage matrix + production authorization gates (docs/OWASP-CAPABILITY-PLAN.md); no separate agent, 22 active unchanged; live parked passive only.
 
 SPEC-024 coverage audit: 22/22 charters Tools & access + gaps, docs/AGENT-COVERAGE-AUDIT-2026-12-17.md.
+
+## GitHub central source of truth cutover (2026-12-18)
+Private `alphaminds-ai/chilly-red-test` is the central source of truth: GitHub Issues (ALP-1..106 migrated to #84-189), Project Chilly Software Factory #1 (106 items), repo specs/docs/evidence, private Notion page exports in `docs/migration/2026-12-18/notion/` (3 pages, no public Pages). Agents access private pages/issues/project via organisation CLI first, connector second, browser last. Linear/Notion are read-only retention until 2027-01-17; discard only with Sohail exact approval. Protect main ruleset Active, auto-merge green-only with QA/Security evidence. Runner/token efficiency: org Team 3000 pool, cancel superseded, impact checks/cache, Stage 6 parallel QA/Security/Defect slices one owner/no duplication. Live parked, dry-run ON.

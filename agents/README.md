@@ -42,3 +42,6 @@ All agents continuously work their lane and update activity in Linear and/or Not
 - [Backend](backend.md) — server-side logic/APIs/webhooks/jobs/idempotency controls (SPEC-021). 29 active agents.
 
 - Software Factory (SPEC-022): 22 active agents, 8 stations; data-engineering + growth-localization added, 9 merges. See docs/SOFTWARE-FACTORY-OPERATING-MODEL.md.
+
+## GitHub cutover (2026-12-18)
+All agents use private `alphaminds-ai/chilly-red-test` GitHub Issues/Project #1/docs as central source of truth, including private migrated pages in `docs/migration/2026-12-18/notion/` (no public Pages). Linear/Notion read-only retention until 2027-01-17. GitHub CLI first, connector second, browser last.
