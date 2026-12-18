@@ -143,6 +143,10 @@ html[data-theme="light"] .cpui a{color:var(--cpui-red);}
   text-align:left;vertical-align:top;color:var(--cpui-text);}
 .cpui .cpui-table th{color:var(--cpui-muted);font-weight:700;}
 .cpui .cpui-unknown{color:var(--cpui-warn-text);font-weight:600;}
+.cpui-compare{max-width:1100px;margin:24px auto;padding:0 16px;box-sizing:border-box;}
+.cpui .cpui-compare-scroll{overflow-x:auto;}
+.cpui .cpui-compare .cpui-table{min-width:min(100%,720px);}
+.cpui .cpui-compare td a{color:var(--cpui-text);font-weight:600;overflow-wrap:anywhere;}
 
 /* My eSIMs usage meter */
 .cpui .cpui-my-esims{display:grid;gap:1rem;}
