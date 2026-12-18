@@ -28,3 +28,25 @@ See docs/OWASP-DEVSECOPS-CHECKLIST.md — security.yml (Gitleaks/Semgrep/Trivy/a
 
 ## Notion + Linear status sync
 Stage-change sync only: Linear issue/project status + evidence links, Notion spec/story mirror + release note. Git/CI is source of truth. No secrets. See docs/NOTION-LINEAR-PIPELINE.md.
+
+## Seven-stage CI mapping (SPEC-059)
+Required job names/contexts kept stable (no protection weakening):
+`PHP lint, secret scan, TDD, OWASP and asset build` and
+`QA gate (Playwright)` unchanged; stage labels added in step/job names.
+- 01 Requirements: `ci.yml` job `Stage 01-03 requirements design planning
+  gate` (`scripts/seven_stage_gate.py`), artifact
+  `stage01-03-requirements-specs-tasks`. Trigger: pull_request/push.
+- 02 Design: same gate, design contract/spec acceptance check.
+- 03 Planning: same gate, `tasks.mmd` dependency check when present.
+- 04 Implementation: `ci.yml` quality job Stage 04 lint/unit/build steps.
+- 05 Tests: QA gate (Playwright), Stage 05 security/OWASP steps,
+  `security.yml`, stage6 slices (= Stage 05), artifacts `qa-artifacts-light`/`qa-artifacts-dark`
+  (`qa-screenshots/`, test reports/coverage logs).
+- 06 Deployment: `deploy.yml` Stage 06 staging FTPS + smoke, artifact
+  `stage06-release-changelog`; `release.yml` tag build. Live manual only
+  after Sohail approval, dry-run ON.
+- 07 Operations: `seven-stage-ops.yml` schedule (30m) + workflow_dispatch
+  synthetic/monitoring staging-only, artifact `stage07-incident-report`,
+  failure creates deduplicated incident ticket (fingerprint, owner
+  `cicd-devsecops`, ACK 30m); HANDOFF next-owner via PR/issue comment + dispatcher (SPEC-055/057;
+  `workflow_run` trigger rejected by zizmor dangerous-triggers). Gemini retired/removed, never next owner.
