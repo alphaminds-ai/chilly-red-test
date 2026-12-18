@@ -600,19 +600,53 @@ if ( function_exists( 'add_action' ) && function_exists( 'add_filter' ) ) {
 			echo cpui_cart_terms_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper.
 		}
 	);
-	add_filter(
-		'woocommerce_store_api_cart_item_data',
-		function ( $data, $cart_item ) {
-			$product = isset( $cart_item['data'] ) ? $cart_item['data'] : null;
-			if ( $product && is_array( $data ) ) {
-				$bundle                 = cpui_plan_terms_for_product( $product );
-				$data['cpui_plan_terms'] = $bundle['terms'];
-				$data['cpui_plan_class'] = $bundle['class'];
+	// Store API cart payload: registered cart-item extension, so block
+	// checkout/headless clients receive the same terms under
+	// items[].extensions.chilly-premium-ui (a plain filter on the cart
+	// item array is dropped by the Store API schema).
+	add_action(
+		'woocommerce_blocks_loaded',
+		function () {
+			if ( ! function_exists( 'woocommerce_store_api_register_endpoint_data' )
+				|| ! class_exists( 'Automattic\WooCommerce\StoreApi\Schemas\V1\CartItemSchema' ) ) {
+				return;
 			}
-			return $data;
-		},
-		10,
-		2
+			woocommerce_store_api_register_endpoint_data(
+				array(
+					'endpoint'        => Automattic\WooCommerce\StoreApi\Schemas\V1\CartItemSchema::IDENTIFIER,
+					'namespace'       => 'chilly-premium-ui',
+					'data_callback'   => function ( $cart_item ) {
+						$product = isset( $cart_item['data'] ) ? $cart_item['data'] : null;
+						if ( ! $product ) {
+							return array(
+								'cpui_plan_terms' => '',
+								'cpui_plan_class' => 'unknown',
+							);
+						}
+						$bundle = cpui_plan_terms_for_product( $product );
+						return array(
+							'cpui_plan_terms' => $bundle['terms'],
+							'cpui_plan_class' => $bundle['class'],
+						);
+					},
+					'schema_callback' => function () {
+						return array(
+							'cpui_plan_terms' => array(
+								'description' => __( 'Honest plan data terms (hard stop / fair-use cap / not stated).', 'chilly-premium-ui' ),
+								'type'        => 'string',
+								'readonly'    => true,
+							),
+							'cpui_plan_class' => array(
+								'description' => __( 'Plan class: fixed, unlimited or unknown.', 'chilly-premium-ui' ),
+								'type'        => 'string',
+								'readonly'    => true,
+							),
+						);
+					},
+					'schema_type'     => ARRAY_A,
+				)
+			);
+		}
 	);
 	add_filter(
 		'render_block',
