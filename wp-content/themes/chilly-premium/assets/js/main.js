@@ -32,10 +32,12 @@
 	}
 	// Sync toggle state with the pre-paint bootstrap in functions.php.
 	applyTheme(currentTheme(), true);
-	document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
-		btn.addEventListener('click', function () {
+	/* ALP-102: delegate so universal controls added after load (cart
+	   fallback rebuilt when legacy JS removes the server cluster) work. */
+	document.addEventListener('click', function (e) {
+		if (e.target.closest && e.target.closest('[data-theme-toggle]')) {
 			applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
-		});
+		}
 	});
 
 	/* --------------------------------------------------- header shadow */
@@ -338,9 +340,23 @@
 		document.querySelectorAll(pair[1]).forEach(function (btn) {
 			btn.setAttribute('data-chilly-picker', pair[0]);
 			btn.setAttribute('aria-haspopup', 'menu'); btn.setAttribute('aria-expanded', 'false');
-			btn.addEventListener('click', function (e) { e.stopPropagation(); openPicker(pair[0], btn); });
 		});
 	});
+	/* ALP-102: delegated picker binding for late-added universal controls
+	   (cart fallback). Capture phase so the close-on-outside-click handler
+	   below cannot immediately close a menu this click just opened. */
+	document.addEventListener('click', function (e) {
+		if (!e.target.closest) return;
+		var curBtn = e.target.closest('[data-chilly-currency]');
+		var langBtn = e.target.closest('[data-chilly-language]');
+		var btn = curBtn || langBtn;
+		if (!btn) return;
+		e.stopPropagation();
+		btn.setAttribute('data-chilly-picker', curBtn ? 'currency' : 'language');
+		btn.setAttribute('aria-haspopup', 'menu');
+		if (!btn.hasAttribute('aria-expanded')) btn.setAttribute('aria-expanded', 'false');
+		openPicker(curBtn ? 'currency' : 'language', btn);
+	}, true);
 	document.addEventListener('click', function (e) { if (!e.target.closest('.chilly-picker-menu')) closePickers(); });
 	document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePickers(); });
 	/* Bottom nav active state: real links + aria-current by path */
