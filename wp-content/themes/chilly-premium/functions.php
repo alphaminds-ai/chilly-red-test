@@ -374,12 +374,15 @@ add_action( 'template_redirect', function () {
 		// or already guarded upstream.
 		$html = str_replace(
 			array(
-				"b.addEventListener('click'",
+				// Scoped to the More handler only (ALP-95): a blanket
+				// b.addEventListener guard also rewrote destination
+				// plan forEach handlers where s is undefined.
+				"b.addEventListener('click',function(e){e.stopPropagation();var o=s.classList.toggle('open')",
 				'function closeMore(){s.classList',
 				'if(!s.contains(e.target))',
 			),
 			array(
-				"if(b&&s)b.addEventListener('click'",
+				"if(b&&s)b.addEventListener('click',function(e){e.stopPropagation();var o=s.classList.toggle('open')",
 				'function closeMore(){if(!s||!b)return;s.classList',
 				'if(!s||!s.contains(e.target))',
 			),
