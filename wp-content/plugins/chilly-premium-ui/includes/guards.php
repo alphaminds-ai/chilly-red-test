@@ -530,7 +530,10 @@ function cpui_guard_seo_uniform_shell() {
 }
 
 function cpui_guard_seo_uniform_shell_transform( $html ) {
-	if ( ! is_string( $html ) || false === strpos( $html, '<header class="top">' ) ) {
+	// Legacy shells: SEO <header class="top">, locale home chilly-loc-header.
+	if ( ! is_string( $html )
+		|| ( false === strpos( $html, '<header class="top">' )
+			&& false === strpos( $html, '<header class="chilly-loc-header">' ) ) ) {
 		return $html;
 	}
 	$home      = home_url( '/' );
@@ -581,7 +584,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 	$has_currency  = false;
 	$has_language  = false;
 	$currency_code = 'USD';
-	if ( preg_match( '#<header class="top">.*?</header>#is', $html, $hm )
+	if ( preg_match( '#<header class="(?:top|chilly-loc-header)">.*?</header>#is', $html, $hm )
 		&& preg_match_all( '#<select\b.*?</select>#is', $hm[0], $sm ) ) {
 		foreach ( $sm[0] as $select ) {
 			$is_currency = false !== strpos( $select, 'chilly-currency-select' );
@@ -647,7 +650,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<span class="chilly-cart-count"' . ( $cart_n ? '' : ' hidden' ) . '>' . esc_html( $cart_n ) . '</span></a>'
 		. '<a class="chilly-btn chilly-btn--primary chilly-login-btn" href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a>'
 		. '</div></div></header>';
-	$html = preg_replace( '#<header class="top">.*?</header>#is', $header, $html, 1 );
+	$html = preg_replace( '#<header class="(?:top|chilly-loc-header)">.*?</header>#is', $header, $html, 1 );
 
 	$footer = '<footer class="chilly-site-footer"><div class="chilly-footer-inner">'
 		. '<p class="chilly-footer-copy">© ' . esc_html( gmdate( 'Y' ) ) . ' Chilly. All rights reserved.</p>'
@@ -727,6 +730,8 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'else if(/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)&&o.value!=="en"){code=o.value;label=o.textContent.trim();}}}'
 		. 'if(!code){var gt=document.cookie.match(/(?:^|; )googtrans=\/en\/([a-zA-Z-]{2,5})/);if(gt&&gt[1]!=="en")code=gt[1];}'
 		. 'if(!code){try{var st=localStorage.getItem("chilly_language");if(st&&st!=="en")code=st;}catch(e){}}'
+		. 'if(code&&!label&&sel){Array.prototype.forEach.call(sel.options,function(o){'
+		. 'if(String(o.value).toLowerCase()===String(code).toLowerCase())label=o.textContent.trim();});}'
 		. 'if(code)syncLangPill(code,label);}'
 		. 'function openMenu(btn,sel){var was=btn.getAttribute("aria-expanded")==="true";closeMenus();if(was||!sel)return;'
 		. 'var menu=document.createElement("div");menu.className="chilly-picker-menu";menu.setAttribute("role","menu");'
