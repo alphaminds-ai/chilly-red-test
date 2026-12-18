@@ -19,3 +19,6 @@ coordinator=Factory Director, notion-linear=Factory Tracker, gemini=Independent 
 
 ## Merges
 See SPEC-022 alias table (13 aliases). Skills of merged agents are sub-skills of absorbing agent; alias charters retained for history, no new work.
+
+## Seven-stage assembly line (SPEC-059, 2026-12-18) — supersedes 8 stations above
+The 8-station model above is historical. Operative model: 01 Requirements & Analysis -> 02 Design & Architecture -> 03 Planning & Decomposition -> 04 Implementation & Build -> 05 Tests & Verification -> 06 Deployment & Release -> 07 Operations & Maintenance, feedback 07 -> 01. Index `docs/SEVEN-STAGE-ASSEMBLY-LINE.md`, stage MDs `docs/stages/01-requirements.md` … `07-operations.md`, spec `specs/059-seven-stage-assembly-line.md`, issue #250. Three lines: Line A stages 01–04 build queue (CONWIP 9, Build WIP 3), Line B stage 05 validation (queue cap 6, active cap 3, backpressure), Line C stages 06–07 release/operate (release queue cap 2, validated artifacts only, staging auto, live Sohail approval, dry-run ON). Gemini dormant SPEC-056, never owner/validator/next owner. Protected roles (Quality, Security, Defect Hunter, Frontend, Integration, Architect sign-off) not weakened.
