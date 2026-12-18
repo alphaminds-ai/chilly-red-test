@@ -171,4 +171,13 @@ if "'flags/us.svg' ); ?>\" alt=\"\" width=\"20\" height=\"15\" loading=\"lazy\">
 if fails:
     print("FAIL ALP-86 round3: " + "; ".join(fails))
     sys.exit(1)
+for needle, label in [
+    ("chilly-loc-header", "locale home legacy header must be uniformised"),
+    ("(?:top|chilly-loc-header)", "legacy header regex must cover SEO + locale home"),
+]:
+    if needle not in section:
+        fails.append(label)
+if fails:
+    print("FAIL ALP-86 round3 follow-up: " + "; ".join(fails))
+    sys.exit(1)
 print("PASS ALP-86 round 3 home visible controls + language pill sync")
