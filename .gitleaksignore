@@ -3,3 +3,5 @@
 # False positives 2026-12-18: generic-api-key matched Gemini-retired prose, no credential (SPEC-060)
 671c244b653d87bfe6d81b926ea25d343dbd73bf:docs/AGENTS-REGISTRY.md:generic-api-key:95
 671c244b653d87bfe6d81b926ea25d343dbd73bf:docs/DECISION-LOG.md:generic-api-key:7
+# Verified false positives (#244, 2026-12-18): prose about Gemini API removal
+# in docs, generic-api-key rule, no credential values. Fingerprint-scoped only.

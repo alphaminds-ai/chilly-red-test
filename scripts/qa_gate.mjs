@@ -1,3 +1,4 @@
+// Load waits capped 3s/5s + light/dark shards (#244); deadline/progress from #266.
 // Playwright QA gate: adaptive, uniform, no leaking. Usage QA_BASE_URL=https://test.blackbyte.net node scripts/qa_gate.mjs
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -33,7 +34,8 @@ function checkDeadline(where){ if(Date.now()-startedAt>DEADLINE_MS){ console.err
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch();
-for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
+const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>['light','dark'].includes(x)):['light','dark'];
+for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
   checkDeadline(`${scheme} ${w} ${p}`); cellNo++;
   console.log(`QA cell ${cellNo} ${scheme} ${w} ${p} t=${elapsed()}s`);
   const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
@@ -50,7 +52,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     if(/ERR_ABORTED/.test(err)&&((r.isNavigationRequest()&&r.frame()===page.mainFrame())||['xhr','fetch'].includes(r.resourceType())))return;
     bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
-  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
+  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
@@ -93,7 +95,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
           // cart/checkout actually lands, then settle before later guards.
           let url=page.url();
           for(let i=0;i<30&&!/\/(cart|checkout)\//.test(url);i++){await page.waitForTimeout(500);url=page.url();}
-          await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});
+          await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});
           await page.waitForTimeout(1000); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
@@ -150,7 +152,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       // Sweep the intended page, not wherever a journey (plan-card -> checkout) landed.
-      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:8000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       const sweep=await page.evaluate(()=>{
         const out=[];
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
@@ -196,14 +198,14 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
         await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel)return;
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.next}).catch(()=>{});
-        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
         const after=await page.evaluate(()=>document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie).catch(()=>null);
         if(navCount===navBefore&&after===info.snap)bad.push('select-no-effect:'+info.label);
         // Restore the original value (e.g. currency back to USD) for later checks.
         await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel||sel.value===val)return;
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.value}).catch(()=>{});
-        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
       }
       if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       // Toggles/pickers: click must change aria-expanded/class/storage/text
@@ -227,7 +229,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
 checkDeadline('search-journey');
-for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]){
+for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
   const page=await ctx.newPage();
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:30000});
