@@ -243,7 +243,22 @@
 		['currency', 'language'].forEach(function (kind) {
 			var data = pickerOptions(kind), stored = restorePicker(kind);
 			if (kind === 'currency') { var m = document.cookie.match(/(?:^|; )chilly_currency=([A-Z]{3})/); var q = new URLSearchParams(window.location.search).get('chilly_cur_set'); var srv = (q && PICKERS.currency.fallback.indexOf(q) >= 0) ? q : (m && PICKERS.currency.fallback.indexOf(m[1]) >= 0 ? m[1] : null); if (srv) stored = srv; }
-			var current = stored || (kind === 'currency' ? 'USD' : 'en');
+			/* ALP-98: language pill/select must show the language the page
+			   is actually in (documentElement.lang), never a stored
+			   preference alone -- stored 'es' on an English page rendered
+			   an ES pill over English content (dummy control, SPEC-037).
+			   Choosing a language still navigates/translates for real;
+			   Google Translate stays lazy-load on language tap (ALP-68). */
+			var current;
+			if (kind === 'language') {
+				var actual = (document.documentElement.lang || 'en').toLowerCase();
+				if (actual === 'en-us') actual = 'en';
+				if (actual === 'fil') actual = 'tl'; // /fil/ route, 'tl' option
+				current = actual;
+				data.opts.forEach(function (o) { if (o.value.toLowerCase() === actual) current = o.value; });
+			} else {
+				current = stored || 'USD';
+			}
 			if (data.sel && data.sel.value !== current) data.sel.value = current;
 			document.querySelectorAll(kind === 'currency' ? '[data-chilly-currency]' : '[data-chilly-language]').forEach(function (btn) {
 				if (kind === 'currency') { var code = btn.querySelector('.chilly-currency-code'); if (code) code.textContent = current; }
