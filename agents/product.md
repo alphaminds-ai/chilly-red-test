@@ -18,3 +18,11 @@
 - **No direct grant:** Playwright/Stitch/Figma, WordPress MCP, da2mcp — request evidence via ui-ux-design/qa-playwright/architect/backend. Analytics/catalogue facts via data-engineering, not direct GA/supplier access.
 - **Skills/coverage:** roadmap/PRD/GWT/prioritization + absorbed `user-stories` sub-skill. Gap: no direct customer-analytics, pricing/supplier, or design tooling recorded.
 - **Access model:** Muse-connector-mediated only; agent holds no credentials/secrets. Live chilly.red parked, dry-run ON; paid/destructive/outward/live needs Sohail approval.
+
+## Story delivery skill v2 (2026-12-18, mom-20261218-story-skill, issue #237)
+- Slice small: one customer-visible outcome per story, independently testable on staging, build + validation within 1 working day; larger work is split before starting and the split recorded.
+- Acceptance first: Given/When/Then criteria each mapped to a named test/check before build; unmapped criteria mean not ready.
+- Evidence or not done: pull request, checks, staging retest (mobile + desktop, light + dark) and validator verdicts linked on the issue; completed count is 0 until quality validation passes.
+- Aging trigger: >48h without a validation verdict means re-slice or escalate blocked with exact blocker and unblocker; never let a story sit a week silently.
+- Escape rule: a defect Sohail finds first reopens the story, audits siblings claimed done the same way, and updates this skill same cycle.
+- Full PIP and re-measure plan: docs/gemini-product-story-delivery-skill.md (Gemini daily cycle, weakest area first: Product story delivery).
