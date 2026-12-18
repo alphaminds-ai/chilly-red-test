@@ -136,6 +136,22 @@ with tempfile.TemporaryDirectory() as td:
         "Gemini is never owner, but is escalation.",
         "Gemini is no longer owner but validator.",
         "Gemini is not owner, validator.",
+        # List/contrast forms (#256 retry2): negation aimed at another
+        # agent, or a contrast marker, must not exempt Gemini's role.
+        "Validators: qa-playwright, not architect, gemini.",
+        "Owner is not architect but Gemini.",
+        "Gemini is never owner yet is escalation.",
+        "Gemini is not owner, however validator.",
+        "Validators: qa-playwright, architect, gemini.",
+        "Validators: not architect, gemini.",
+        "Owner: not architect but gemini.",
+        "Gemini, not architect, is owner.",
+        "Gemini is not owner, yet validator.",
+        "Gemini is never validator, however owner.",
+        "Escalation: coordinator, not architect, gemini.",
+        "Gemini isn't owner, however validator.",
+        "Gemini, rather than architect, is owner.",
+        "Validators named: qa-playwright, gemini.",
     ]
     accept = [
         "Gemini is not owner, architect is owner.",
@@ -147,6 +163,12 @@ with tempfile.TemporaryDirectory() as td:
         "Gemini is never named owner, validator or reviewer.",
         "Gemini is retired and removed, never named owner or validator.",
         "Validators: not gemini, qa-playwright.",
+        "Validators: qa-playwright, not gemini.",
+        "Owner is architect, not Gemini.",
+        "Owner is not Gemini but architect.",
+        "Gemini is not owner, however architect is validator.",
+        "Gemini is never owner yet is not validator.",
+        "Gemini, not architect, is not owner.",
     ]
     for i, sentence in enumerate(reject):
         f = td / f"neg-reject-{i}.md"
