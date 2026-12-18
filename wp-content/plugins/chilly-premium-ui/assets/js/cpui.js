@@ -52,7 +52,10 @@
     var grid = root.querySelector('.chilly-dest-grid');
     if (!grid || root.querySelector('[data-alp104-empty]')) return;
     var tabs = root.querySelector('.chilly-dest-tabs');
-    if (tabs) { tabs.style.flexWrap = 'wrap'; tabs.style.overflowX = 'visible'; }
+    if (tabs) { // page CSS uses !important nowrap/auto; inline must win
+      tabs.style.setProperty('flex-wrap', 'wrap', 'important');
+      tabs.style.setProperty('overflow-x', 'visible', 'important');
+    }
     var empty = document.createElement('div');
     empty.setAttribute('data-alp104-empty', '');
     empty.setAttribute('role', 'status');

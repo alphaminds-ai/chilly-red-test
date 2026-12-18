@@ -17,7 +17,7 @@ checks = {
  'sync on chip click': 'chilly-dest-tabs' in js,
  'sync on search input': 'chilly-dest-search' in js,
  'visible-card counting': 'chilly-dest-card' in js,
- 'chip row wraps': "flexWrap = 'wrap'" in js or 'flexWrap="wrap"' in js or "flex-wrap:wrap" in js,
+ 'chip row wraps': "setProperty('flex-wrap', 'wrap', 'important')" in js,
  'destinations count sync': 'cpui-section-head' in js and "destination" in js and 'visible' in js,
 }
 fails=[k for k,v in checks.items() if not v]
