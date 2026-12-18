@@ -1,6 +1,7 @@
 name: Security
 
 on:
+  pull_request:
   push:
     branches: [main]
   schedule:
@@ -100,6 +101,7 @@ jobs:
           upload-release-assets: false
 
   zap:
+    if: github.event_name != 'pull_request'
     name: OWASP ZAP baseline (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 20
