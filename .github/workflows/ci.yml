@@ -9,9 +9,13 @@ on:
 permissions:
   contents: read
 
+# Per-PR / per-branch group (#244): one PR's run must never cancel another
+# PR's required QA gate (cancelled 3x on PR #260). cancel-in-progress is
+# false so an in-progress required QA gate always completes; a newer run
+# for the same PR/branch queues behind it instead of cancelling it.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
 
 jobs:
   quality:
