@@ -296,7 +296,43 @@ if _node:
     elif '"aria":"Change language (Espa' not in _r.stdout or '"code":"ES"' not in _r.stdout \
             or "/flags/es.svg" not in _r.stdout:
         fails.append("aria functional: local-ip pill after Espanol wrong: " + _r.stdout.strip())
+# fix5 header control height parity (QV round 4 residual): the shell CSS
+# mirrors theme main.css but legacy locale documents load no theme assets,
+# so the theme's global *{box-sizing:border-box} is absent there. Anchor
+# controls (Log in, cart) then compute content-box: Log in min-height 44 +
+# padding 20 + border 2 = 66px (vs 44 elsewhere), cart 38 + 2 = 40px (vs
+# 38), header taller; button pills stay 38 (UA border-box). The injected
+# shell CSS must scope border-box to the whole shell so heights match the
+# universal shell on every legacy document, /es/ included.
+_shell_css = guards.split('<style id="cpui-seo-shell">', 1)[-1].split("</style>", 1)[0]
+_border_box_shell = bool(_re.search(
+    r"\.chilly-header \*[^']*\{box-sizing:border-box\}", _shell_css))
+def _rule_px(selector, prop):
+    _m = _re.search(_re.escape(selector) + r"\{[^}]*" + prop + r":(\d+)px", _shell_css)
+    return int(_m.group(1)) if _m else None
+_login_min = _rule_px(".chilly-btn", "min-height")
+_login_pad = _re.search(r"\.chilly-btn\{[^}]*padding:(\d+)px", _shell_css)
+_login_pad = int(_login_pad.group(1)) if _login_pad else None
+_cart_h = _rule_px(".chilly-icon-btn", "height")
+_pill_min = _rule_px(".chilly-pill", "min-height")
+if None in (_login_min, _login_pad, _cart_h, _pill_min):
+    fails.append("parity: shell control metrics unparsable "
+                 f"(login_min={_login_min} login_pad={_login_pad} cart={_cart_h} pill={_pill_min})")
+else:
+    _extra = 0 if _border_box_shell else 2 * _login_pad + 2
+    _login_rendered = _login_min + _extra
+    _cart_rendered = _cart_h + (0 if _border_box_shell else 2)
+    if not _border_box_shell:
+        fails.append("parity: shell CSS lacks scoped .chilly-header * "
+                     "box-sizing:border-box (theme global absent on legacy docs)")
+    if _login_rendered != 44:
+        fails.append(f"parity: Log in rendered height {_login_rendered}px != universal 44px")
+    if _cart_rendered != 38:
+        fails.append(f"parity: cart rendered height {_cart_rendered}px != universal 38px")
+    if _pill_min != 38:
+        fails.append(f"parity: pill min-height {_pill_min}px != universal 38px")
 if fails:
-    print("FAIL ALP-86 round3 fix4 functional: " + "; ".join(fails))
+    print("FAIL ALP-86 fix5: " + "; ".join(fails))
     sys.exit(1)
 print("PASS ALP-86 round3 fix4 functional locale shell + local-ip aria")
+print("PASS ALP-86 fix5 header control height parity (login 44 / cart 38 / pill 38)")
