@@ -326,35 +326,45 @@
         return a;
       }]
     ];
-    Array.prototype.forEach.call(header.querySelectorAll('select'), function (sel) { sel.remove(); });
+    var selects = header.querySelectorAll('select');
     var ordered = need.map(function (item) {
       return actions.querySelector(item[0]) || item[1]();
     });
-    // Idempotent: appendChild on an already-ordered child still moves the
-    // node and fires MutationObserver, so unconditional re-appending from
-    // the observer below self-triggered an infinite loop that blocked the
-    // cart/checkout main thread (Playwright gate hang 2026-12-18).
-    var kids = Array.prototype.slice.call(actions.children);
-    var alreadyOrdered = ordered.every(function (el) { return kids.indexOf(el) >= 0; }) &&
-      ordered.every(function (el, i) { return i === 0 || kids.indexOf(ordered[i - 1]) < kids.indexOf(el); });
-    if (!alreadyOrdered) ordered.forEach(function (el) { actions.appendChild(el); });
+    // Idempotent (#244 cart hang, CWE-400): appendChild of existing nodes
+    // queues childList mutations, so unconditional rebuild + a body-wide
+    // MutationObserver loops forever and freezes cart/checkout. Only
+    // touch the DOM when something is actually missing/out of order.
+    var current = Array.prototype.slice.call(actions.children);
+    var inOrder = current.length === ordered.length &&
+      ordered.every(function (el, i) { return current[i] === el; });
+    var alreadyOrdered = inOrder;
+    if (alreadyOrdered && !selects.length) return;
+    Array.prototype.forEach.call(selects, function (sel) { sel.remove(); });
+    ordered.forEach(function (el) { actions.appendChild(el); });
     show(actions);
   }
   rebuild();
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
-  var rebuilding = false;
+  // Debounced, self-disconnecting observer scoped to the header only
+  // (never the whole body subtree: cart/checkout blocks mutate body
+  // constantly and rebuild() itself mutates the header): rebuild
+  // mutations must never retrigger rebuild. No polling interval.
+  var scheduled = false;
   var obs = new MutationObserver(function () {
-    if (rebuilding) return;
-    rebuilding = true;
-    try { rebuild(); } finally { rebuilding = false; }
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      obs.disconnect();
+      try { rebuild(); } finally {
+        if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
+      }
+    }, 100);
   });
-  // Watch the header only, never the whole body subtree: cart/checkout
-  // blocks mutate body constantly and rebuild() itself mutates the header.
   var headerEl = document.querySelector('header.chilly-header') || document.querySelector('header');
   if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
-  setInterval(rebuild, 1000);
 })();
 
 /* ALP-105 / US-007: local QR encoder (byte mode, ECC M, versions 1-10)

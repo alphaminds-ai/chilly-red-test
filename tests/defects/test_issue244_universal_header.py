@@ -30,6 +30,23 @@ for m in re.finditer(r'@media\(max-width:560px\)\{([^}]*)\}', guards):
         fails.append('mobile max-width:560 hides login/cart on cart/checkout')
 if 'innerHTML' in js:
     fails.append('cpui.js innerHTML assignment (SEC-02 SAST gate)')
+# staging 390 cart screenshot: legacy select visible, lang pill empty, login clipped
+if 'header select{display:none!important}' not in guards:
+    fails.append('guards do not hide legacy header select on cart/checkout')
+if 'body.chilly-premium header.chilly-header .chilly-logo__img' not in guards:
+    fails.append('mobile logo shrink loses specificity to theme')
+if '.chilly-lang-pill span{display:inline!important}' not in guards:
+    fails.append('mobile lang pill EN span hidden')
+if "querySelectorAll('select')" not in js:
+    fails.append('cpui rebuild does not remove legacy header selects')
+# cart/checkout hang regression (CWE-400): rebuild must be idempotent and
+# the observer debounced/self-disconnecting, with no polling interval.
+if 'setInterval(rebuild' in js:
+    fails.append('cpui rebuild polling interval can freeze cart/checkout')
+if 'obs.disconnect()' not in js:
+    fails.append('cpui observer does not disconnect during rebuild')
+if 'inOrder' not in js:
+    fails.append('cpui rebuild is not idempotent (appendChild mutation loop)')
 
 # Playwright gate hang 2026-12-18: #244 rebuild MutationObserver on body
 # subtree + unconditional appendChild re-order = self-triggering infinite
@@ -45,14 +62,5 @@ if 'QA-COMBO' not in qa:
 if 'eval-timeout' not in qa:
     fails.append('qa_gate.mjs page.evaluate has no hard timeout (hangs to job cancel)')
 
-# staging 390 cart screenshot: legacy select visible, lang pill empty, login clipped
-if 'header select{display:none!important}' not in guards:
-    fails.append('guards do not hide legacy header select on cart/checkout')
-if 'body.chilly-premium header.chilly-header .chilly-logo__img' not in guards:
-    fails.append('mobile logo shrink loses specificity to theme')
-if '.chilly-lang-pill span{display:inline!important}' not in guards:
-    fails.append('mobile lang pill EN span hidden')
-if "querySelectorAll('select')" not in js:
-    fails.append('cpui rebuild does not remove legacy header selects')
 print('FAIL', fails) if fails else print('issue244 universal header PASS')
 sys.exit(1 if fails else 0)
