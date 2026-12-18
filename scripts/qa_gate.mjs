@@ -37,7 +37,8 @@ progress('start base='+base+' deadline='+Math.round(gateDeadlineMs/1000)+'s');
 // Hard watchdog: even if a single await never settles (e.g. page.evaluate
 // destroyed by a navigation it triggered), fail loudly at the deadline
 // instead of being cancelled silently by the CI job timeout.
-setTimeout(()=>{console.error('QA GATE FAILED\nqa-gate-watchdog-deadline-exceeded after '+elapsed());process.exit(1)},gateDeadlineMs);
+const watchdog=setTimeout(()=>{console.error('QA GATE FAILED\nqa-gate-watchdog-deadline-exceeded after '+elapsed());process.exit(1)},gateDeadlineMs);
+watchdog.unref?.(); // never keep a finished gate alive; browser handles keep loop alive while hung
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch({timeout:60000});
@@ -262,6 +263,7 @@ for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emir
   await withTimeout(ctx.close(),15000,'ctx.close').catch(()=>{});
 }
 await withTimeout(pwBrowser.close(),15000,'browser.close').catch(()=>{});
+clearTimeout(watchdog);
 progress('finish fails='+fails.length);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
 console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');
