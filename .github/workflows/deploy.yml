@@ -1,6 +1,6 @@
 name: Deploy staging
 
-# Staging only (test.blackbyte.net). Live is parked: no live deploy job.
+# SPEC-059 Stage 06 Deployment & Release. Staging only (test.blackbyte.net). Live is parked: no live deploy job.
 on:
   push:
     branches: [main]
@@ -33,14 +33,14 @@ jobs:
         with:
           php-version: '8.2'
           coverage: none
-      - name: Pre-deploy gates
+      - name: Stage 06 pre-deploy gates
         run: |
           find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
           python3 scripts/security_gate.py
           python3 scripts/check_assets.py
       - name: Write deploy marker (ALP-67 cache purge trigger)
         run: echo "$GITHUB_SHA" > wp-content/.chilly-deploy-marker
-      - name: Deploy wp-content to staging via FTPS
+      - name: Stage 06 deploy wp-content to staging via FTPS
         uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
@@ -62,8 +62,16 @@ jobs:
           curl -fsSL --retry 5 --retry-delay 5 --max-time 60 "https://test.blackbyte.net/?deploycb=$GITHUB_SHA" -o /dev/null
           sleep 2
           curl -fsSI --max-time 60 https://test.blackbyte.net/ | grep -i 'x-litespeed-cache' || true
-      - name: Smoke check staging (follow redirects)
+      - name: Stage 06 smoke check staging (follow redirects)
         run: |
           curl -fsSL --retry 5 --retry-delay 5 --max-time 60 https://test.blackbyte.net/ -o /tmp/home.html
           grep -qi 'chilly' /tmp/home.html
           echo 'Staging smoke check passed.'
+      - name: Stage 06 upload changelog artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage06-release-changelog
+          path: CHANGELOG.md
+          if-no-files-found: ignore
+          retention-days: 14

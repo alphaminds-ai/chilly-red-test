@@ -1,5 +1,9 @@
 name: CI
 
+# SPEC-059 seven stages: 01-03 gate job, 04 implementation (quality job
+# steps), 05 tests/security/Playwright (qa shards + stage6 slices = Stage 05),
+# 06 deploy.yml, 07 seven-stage-ops.yml. Required job names unchanged.
+
 on:
   push:
     branches: [main]
@@ -36,16 +40,16 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
-      - name: Lint PHP
+      - name: Stage 04 implementation PHP lint
         run: find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
-      - name: Secret scan
+      - name: Stage 05 security secret scan
         run: |
           if grep -RInE --exclude-dir=.git '(BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})' .; then
             echo '::error::Possible committed secret found'
             exit 1
           fi
           echo 'No committed secret patterns found.'
-      - name: TDD gate
+      - name: Stage 04/05 TDD gate
         run: |
           test -d specs
           test -d tests
@@ -55,9 +59,9 @@ jobs:
           else
             echo 'No PHPUnit suite in repo; spec and test directories verified.'
           fi
-      - name: OWASP DevSecOps gate
+      - name: Stage 05 OWASP DevSecOps gate
         run: python3 scripts/security_gate.py
-      - name: Asset build check
+      - name: Stage 04 asset build check
         run: |
           python3 scripts/check_assets.py
           find wp-content -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
@@ -87,7 +91,7 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Run QA gate
+      - name: Stage 05 Playwright QA gate shard
         timeout-minutes: 15
         if: vars.QA_BASE_URL != ''
         env:
@@ -95,7 +99,7 @@ jobs:
           QA_SCHEME: ${{ matrix.scheme }}
           QA_DEADLINE_MS: '720000'
         run: node scripts/qa_gate.mjs
-      - name: Upload QA artifacts
+      - name: Stage 05 upload QA test reports artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -129,3 +133,23 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 scripts/stage6_gate.py --slice defect && python3 tests/agents/test_stage6_parallel_quality.py
+
+  stage01-03:
+    name: Stage 01-03 requirements design planning gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Stage 01 checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stage 01 requirements/spec, 02 design contract, 03 tasks.mmd check
+        run: python3 scripts/seven_stage_gate.py
+      - name: Stage 01-03 upload requirements/specs/tasks report artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage01-03-requirements-specs-tasks
+          path: seven-stage-report.json
+          if-no-files-found: ignore
+          retention-days: 14
