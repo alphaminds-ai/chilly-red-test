@@ -407,10 +407,14 @@ function cpui_guard_checkout_payment_gate() {
 		}
 		function reconcile(){
 			var gate=document.getElementById('cpui-checkout-gate');
-			var terms=document.querySelectorAll('.cpui-checkout-terms,#chilly-checkout-legal');
+			var legal=document.querySelectorAll('#chilly-checkout-legal');
+			// ALP-58: plan data terms are honest pre-checkout disclosure
+			// and stay visible while gated; only the "By placing this
+			// order..." legal banner is reconciled below.
+			document.querySelectorAll('.cpui-checkout-terms').forEach(function(t){t.style.removeProperty('display');});
 			if(hasPaymentControl()){
 				if(gate) gate.remove();
-				terms.forEach(function(t){t.style.removeProperty('display');});
+				legal.forEach(function(t){t.style.removeProperty('display');});
 				return true;
 			}
 			if(gate) return false;
@@ -431,7 +435,7 @@ function cpui_guard_checkout_payment_gate() {
 			wrap.appendChild(gate);
 			// Reconcile the "By placing this order..." banner: no order
 			// can be placed while gated, so it must not imply one can.
-			terms.forEach(function(t){t.style.display='none';});
+			legal.forEach(function(t){t.style.display='none';});
 			return false;
 		}
 		if(!reconcile()){
