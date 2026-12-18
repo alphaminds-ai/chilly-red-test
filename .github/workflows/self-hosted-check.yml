@@ -1,9 +1,9 @@
 name: Self-hosted runner check
 
-# Full routine automated check on the Muse VM ephemeral self-hosted
-# runner (private repository only). Proves the runner end to end and
-# re-runs the routine gates that moved off GitHub-hosted minutes.
-# Required branch-protection checks stay on GitHub-hosted runners.
+# Full combined automated check on the Muse VM ephemeral self-hosted
+# runner (private repository only). Proves the runner end to end:
+# routine gates plus required-check tooling (PHP lint, Playwright
+# import, Gitleaks/Semgrep/Trivy/zizmor/Syft versions).
 # See docs/SELF-HOSTED-RUNNER.md.
 
 on:
@@ -48,3 +48,17 @@ jobs:
           python3 scripts/check_assets.py
           find wp-content -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
           node --check scripts/qa_gate.mjs
+      - name: Required-check tooling versions
+        run: |
+          php --version | head -1
+          /home/ghrunner/tools/bin/gitleaks version
+          /home/ghrunner/tools/bin/trivy version
+          /home/ghrunner/tools/bin/syft version
+          /home/ghrunner/tools-venv/bin/semgrep --version
+          /home/ghrunner/tools-venv/bin/zizmor --version
+      - name: PHP lint (required quality job parity)
+        run: find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l > /dev/null && echo 'php lint ok'
+      - name: Playwright import (required QA gate parity)
+        run: |
+          ln -sfn /home/ghrunner/playwright/node_modules node_modules
+          node -e "import('playwright').then(m=>console.log('playwright chromium launch:', typeof m.chromium.launch))"
