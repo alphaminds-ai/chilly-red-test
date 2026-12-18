@@ -345,3 +345,101 @@ function cpui_guard_login_panel_relocate() {
 	</script>
 	<?php
 }
+
+/* ------------------------------------------------------------------ */
+/* ALP-100 checkout Step 2/2: honest payment gate, no dead end        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Legacy custom checkout (#chilly-pay-wrap) replaces the WooCommerce
+ * checkout entirely: no Woo form, no payment-method selector and no
+ * place-order control reach the DOM, while the terms banner still
+ * says "By placing this order..." (QV FAIL 0/4, 2026-12-18). No
+ * gateway is enabled yet (dry-run ON; enabling one is Sohail's
+ * decision), so Step 2/2 must say so plainly and offer working
+ * routes back instead of a silent dead end. The gate stands down
+ * the moment a real payment control exists, never submits an order,
+ * and never renders a dummy/no-effect control (SPEC-034/037).
+ */
+add_action( 'wp_footer', 'cpui_guard_checkout_payment_gate', 9999 );
+function cpui_guard_checkout_payment_gate() {
+	if ( is_admin() ) {
+		return;
+	}
+	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
+	if ( ! $is_checkout ) {
+		$path        = isset( $_SERVER['REQUEST_URI'] )
+			? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+			: '';
+		$is_checkout = ( 'checkout' === $path );
+	}
+	if ( ! $is_checkout
+		|| ( function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() )
+		|| ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
+		return;
+	}
+	$cart_url = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' );
+	$shop_url = home_url( '/destinations/' );
+	?>
+	<style id="cpui-alp100-checkout-gate-css">
+	#cpui-checkout-gate{box-sizing:border-box;max-width:640px;margin:16px auto;padding:20px;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:left}
+	#cpui-checkout-gate h2{margin:0 0 8px;font-size:1.15rem;line-height:1.3}
+	#cpui-checkout-gate p{margin:0 0 16px;color:var(--muted,#4b5563);line-height:1.5}
+	#cpui-checkout-gate .cpui-gate-actions{display:flex;flex-wrap:wrap;gap:10px}
+	#cpui-checkout-gate a{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;text-decoration:none}
+	</style>
+	<script id="cpui-alp100-checkout-gate-js">
+	(function(){
+		if (/order-pay|order-received/.test(window.location.pathname)) return;
+		function hasPaymentControl(){
+			var sel='input[name="payment_method"],#payment,.woocommerce-checkout-payment,.wc-block-components-checkout-step--payment-method';
+			var els=document.querySelectorAll(sel);
+			for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();
+				if(r.width>0&&r.height>0&&getComputedStyle(els[i]).display!=='none') return true;}
+			var btns=document.querySelectorAll('button,a,input[type="submit"]');
+			for(var j=0;j<btns.length;j++){var t=(btns[j].textContent||btns[j].value||'').trim().toLowerCase();
+				if((t.indexOf('place order')===0||t.indexOf('pay now')===0)&&btns[j].getBoundingClientRect().height>0) return true;}
+			return false;
+		}
+		function reconcile(){
+			var gate=document.getElementById('cpui-checkout-gate');
+			var terms=document.querySelector('.cpui-checkout-terms');
+			if(hasPaymentControl()){
+				if(gate) gate.remove();
+				if(terms) terms.style.removeProperty('display');
+				return true;
+			}
+			if(gate) return false;
+			var wrap=document.getElementById('chilly-pay-wrap')||document.querySelector('main');
+			if(!wrap) return false;
+			gate=document.createElement('section');
+			gate.id='cpui-checkout-gate';
+			gate.setAttribute('role','status');
+			gate.setAttribute('aria-live','polite');
+			var h=document.createElement('h2'); h.textContent='Payments are not enabled yet';
+			var p=document.createElement('p');
+			p.textContent='Online payment is not available on this store yet, so orders cannot be placed right now. Your cart is saved and no payment has been taken.';
+			var actions=document.createElement('div'); actions.className='cpui-gate-actions';
+			var cart=document.createElement('a'); cart.href=<?php echo wp_json_encode( $cart_url ); ?>; cart.textContent='Back to cart';
+			var shop=document.createElement('a'); shop.href=<?php echo wp_json_encode( $shop_url ); ?>; shop.textContent='Continue shopping';
+			actions.appendChild(cart); actions.appendChild(shop);
+			gate.appendChild(h); gate.appendChild(p); gate.appendChild(actions);
+			wrap.appendChild(gate);
+			// Reconcile the "By placing this order..." banner: no order
+			// can be placed while gated, so it must not imply one can.
+			if(terms) terms.style.display='none';
+			return false;
+		}
+		if(!reconcile()){
+			var tries=0;
+			var timer=setInterval(function(){ if(reconcile()||++tries>20) clearInterval(timer); },250);
+			if(window.MutationObserver){
+				var obs=new MutationObserver(function(){ reconcile(); });
+				obs.observe(document.body,{childList:true,subtree:true});
+				setTimeout(function(){obs.disconnect();},6000);
+			}
+		}
+	})();
+	</script>
+	<?php
+}
