@@ -74,12 +74,13 @@ function cpui_sitemap_posts_query_args( $args, $post_type ) {
 			}
 		}
 	}
-	foreach ( array( 'cart', 'checkout', 'my-account', 'admin-analytics', 'supplier-ops', 'my-esims' ) as $slug ) {
+	foreach ( array( 'cart', 'checkout', 'my-account', 'admin-analytics', 'my-esims', 'supplier-ops', 'cpui-test-plan-terms' ) as $slug ) {
 		$page = get_page_by_path( $slug );
 		if ( $page ) {
 			$exclude[] = (int) $page->ID;
 		}
 	}
+	$exclude = array_merge( $exclude, cpui_sitemap_duplicate_page_ids() );
 	if ( $exclude ) {
 		$existing          = isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array();
 		$args['post__not_in'] = array_values( array_unique( array_merge( $existing, $exclude ) ) );
@@ -89,8 +90,62 @@ function cpui_sitemap_posts_query_args( $args, $post_type ) {
 add_filter( 'wp_sitemaps_posts_query_args', 'cpui_sitemap_posts_query_args', 10, 2 );
 
 /**
- * ALP-87 follow-up: SEO-plugin style alias names must not 404.
- * Redirect them to the canonical core sitemap chain above.
+ * IDs of duplicate landing pages: slug "<base>-2" where a published
+ * page "<base>" also exists (ALP-84 seed duplicates). The duplicates
+ * are shadowed by legacy routing (some 404) and are duplicate content;
+ * the base page stays listed. Live smoke 2026-12-18: esim-for-whatsapp-2,
+ * esim-for-business-2 and esim-for-hajj-umrah-2 were listed but 404.
+ *
+ * @return int[]
+ */
+function cpui_sitemap_duplicate_page_ids() {
+	$pages = get_posts(
+		array(
+			'post_type'      => 'page',
+			'post_status'    => 'publish',
+			'posts_per_page' => -1,
+			'fields'         => 'ids',
+			'no_found_rows'  => true,
+		)
+	);
+	$by_slug = array();
+	foreach ( $pages as $id ) {
+		$by_slug[ get_post_field( 'post_name', $id ) ][] = (int) $id;
+	}
+	$duplicates = array();
+	foreach ( $by_slug as $slug => $ids ) {
+		if ( preg_match( '/^(.+)-2$/', $slug, $m ) && isset( $by_slug[ $m[1] ] ) ) {
+			$duplicates = array_merge( $duplicates, $ids );
+		}
+	}
+	return $duplicates;
+}
+
+/**
+ * Dedupe identical <loc> entries (duplicate pages can share one URL;
+ * live smoke listed /esim-for-5g/, /europe-esim/ and /asia-esim/ twice).
+ *
+ * @param array $entry Sitemap entry with 'loc'.
+ * @return array|false Empty/false excludes the entry in core.
+ */
+function cpui_sitemap_dedupe_entry( $entry ) {
+	static $seen = array();
+	if ( empty( $entry['loc'] ) ) {
+		return $entry;
+	}
+	if ( isset( $seen[ $entry['loc'] ] ) ) {
+		return false;
+	}
+	$seen[ $entry['loc'] ] = true;
+	return $entry;
+}
+add_filter( 'wp_sitemaps_posts_entry', 'cpui_sitemap_dedupe_entry' );
+
+/**
+ * ALP-87 alias follow-up: SEO-plugin style sitemap names must not 404.
+ * Redirect them into the canonical core chain. No published posts or
+ * products are in the core sitemap yet, so those aliases land on the
+ * index, which truthfully lists the children that exist.
  */
 add_action( 'template_redirect', 'cpui_sitemap_alias_redirect', -999 );
 function cpui_sitemap_alias_redirect() {
@@ -103,8 +158,8 @@ function cpui_sitemap_alias_redirect() {
 	$aliases = array(
 		'sitemap_index.xml'   => '/wp-sitemap.xml',
 		'page-sitemap.xml'    => '/wp-sitemap-posts-page-1.xml',
-		'post-sitemap.xml'    => '/wp-sitemap.xml', // No published posts: index is the truthful chain.
-		'product-sitemap.xml' => '/wp-sitemap.xml', // No published products in core sitemap yet.
+		'post-sitemap.xml'    => '/wp-sitemap.xml',
+		'product-sitemap.xml' => '/wp-sitemap.xml',
 	);
 	if ( isset( $aliases[ $path ] ) ) {
 		wp_safe_redirect( home_url( $aliases[ $path ] ), 301 );

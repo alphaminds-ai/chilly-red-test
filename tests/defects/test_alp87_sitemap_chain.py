@@ -57,12 +57,17 @@ check("wp_sitemaps_post_types" in sitemap_php and "attachment" in sitemap_php,
       "attachment post type not excluded")
 check("wp_sitemaps_posts_query_args" in sitemap_php,
       "page exclusion query-args filter missing")
-for slug in ("cart", "checkout", "my-account", "admin-analytics", "supplier-ops", "my-esims"):
+for slug in ("cart", "checkout", "my-account", "admin-analytics",
+             "my-esims", "supplier-ops", "cpui-test-plan-terms"):
     check(slug in sitemap_php, f"transactional/private slug not excluded: {slug}")
+check("cpui_sitemap_duplicate_page_ids" in sitemap_php,
+      "duplicate -2 page exclusion missing")
+check("wp_sitemaps_posts_entry" in sitemap_php,
+      "duplicate loc dedupe filter missing")
 check("includes/sitemap.php" in main_php, "main plugin does not require sitemap.php")
 m = re.search(r"Version:\s*([0-9.]+)", main_php)
-check(bool(m) and tuple(int(x) for x in m.group(1).split(".")) >= (1, 1, 22),
-      f"plugin version not bumped >=1.1.22 (got {m.group(1) if m else 'none'})")
+check(bool(m) and tuple(int(x) for x in m.group(1).split(".")) >= (1, 1, 23),
+      f"plugin version not bumped >=1.1.23 (got {m.group(1) if m else 'none'})")
 check("ALP-87" in readme, "README missing ALP-87 entry")
 check("ALP-87" in changelog, "CHANGELOG missing ALP-87 entry")
 check("test_alp87_sitemap_chain" in run_py, "test not wired in tests/run.py")

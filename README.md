@@ -4,6 +4,8 @@ TEST test.blackbyte.net - auto deploy staging on main
 
 - ALP-87 sitemap chain (growth-localization): /sitemap.xml 301 -> /wp-sitemap.xml 404 HTML because staging noindex (blog_public=0) disables WP core sitemaps by default. New chilly-premium-ui includes/sitemap.php forces wp_sitemaps_enabled true (late priority, plugin load before init) without touching blog_public/noindex or the physical robots.txt Disallow; users provider removed (no author enumeration), attachment post type and cart/checkout/my-account/admin-analytics pages excluded. TDD tests/defects/test_alp87_sitemap_chain.py red->green wired tests/run.py (static in CI, --live chain check staging); chilly-premium-ui 1.1.22. Validators qa-playwright+pentest-security+defect-hunter. Staging only, live parked, dry-run ON.
 
+- ALP-87 follow-up (growth-localization): live chain smoke after 1.1.22 — index+page child 200 XML but 3 listed duplicate pages 404 (esim-for-whatsapp-2/business-2/hajj-umrah-2, ALP-84 seed duplicates shadowed by legacy routing) and 3 URLs listed twice. Sitemap now excludes duplicate '<base>-2' pages where the base page exists, dedupes identical loc entries (wp_sitemaps_posts_entry), and also excludes my-esims/supplier-ops/cpui-test-plan-terms. TDD test_alp87_sitemap_chain.py extended red->green; chilly-premium-ui 1.1.23. Staging only, live parked, dry-run ON.
+
 ## Workflow
 Build -> Test -> Validation -> Fix -> Test -> Validated -> Next step. Adaptive uniform all pages, no overflow/leaking, zero Gravatar, external-domain inventory, no aborted preloads.
 
