@@ -56,6 +56,11 @@ add_filter( 'wp_sitemaps_post_types', 'cpui_sitemap_post_types' );
  * checkout and my-account (WooCommerce page IDs when available, slug
  * fallback) plus the admin-analytics gate page. These must never be
  * advertised to crawlers and do not return a plain 200 for guests.
+ * Also exclude redirect-only pages (QV 2026-12-18 09:20): shop
+ * (302 -> /all-destinations/), affiliate (301 -> /my-account/affiliate/,
+ * a private account area) and esim-for-hotspot (302 -> /local-ip/).
+ * Listed locs must be canonical direct-200 URLs; the redirect targets
+ * that are public are already listed under their own slugs.
  *
  * @param array  $args      Query args for the sitemap posts query.
  * @param string $post_type Post type being queried.
@@ -67,14 +72,14 @@ function cpui_sitemap_posts_query_args( $args, $post_type ) {
 	}
 	$exclude = array();
 	if ( function_exists( 'wc_get_page_id' ) ) {
-		foreach ( array( 'cart', 'checkout', 'myaccount' ) as $key ) {
+		foreach ( array( 'cart', 'checkout', 'myaccount', 'shop' ) as $key ) {
 			$id = (int) wc_get_page_id( $key );
 			if ( $id > 0 ) {
 				$exclude[] = $id;
 			}
 		}
 	}
-	foreach ( array( 'cart', 'checkout', 'my-account', 'admin-analytics', 'my-esims', 'supplier-ops', 'cpui-test-plan-terms' ) as $slug ) {
+	foreach ( array( 'cart', 'checkout', 'my-account', 'admin-analytics', 'my-esims', 'supplier-ops', 'cpui-test-plan-terms', 'shop', 'affiliate', 'esim-for-hotspot' ) as $slug ) {
 		$page = get_page_by_path( $slug );
 		if ( $page ) {
 			$exclude[] = (int) $page->ID;
