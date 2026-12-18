@@ -566,7 +566,7 @@ class Chilly_Social_Login {
             // Require the email-code flow, which proves ownership, after
             // which the provider can be linked while signed in.
             if (!$uid && $email && !$verified)
-                throw new Exception('This provider did not verify your email address, so we cannot create an account with it. Please sign in with the email login code for ' . $email . ' first, then link this provider from your account.');
+                throw new Exception('This provider did not verify your email address, so we cannot set up an account with it. Please sign in with the email login code for ' . $email . ' first, then link this provider from your account.');
 
             // 5) New account: customer role (fallback subscriber).
             if (!$uid) {
