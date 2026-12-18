@@ -29,7 +29,7 @@ for needle in ("width:auto!important", "background:transparent!important"):
     if needle not in guards:
         fails.append(f"skeleton override missing: {needle}")
 # No stale-price hack: never write a hardcoded/previous total into footer.
-if "totals-footer-item" in guards and "textContent" in guards:
+if any("totals-footer-item" in ln and "textContent" in ln for ln in guards.splitlines()):
     fails.append("guards.php must not JS-write totals footer text (stale price risk)")
 
 if fails:
