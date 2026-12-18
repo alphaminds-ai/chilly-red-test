@@ -4,7 +4,7 @@ State: $CHILLY_HEARTBEAT or ~/workspace/chilly-factory/heartbeat.json
 {"wip_build":int,"lanes":{slug:{"last_activity":epoch,"status":str,
  "lease_until":epoch,"last_wake":epoch,"issue":str}}}
 """
-import argparse, json, os, pathlib, sys, time
+import argparse, fcntl, json, os, pathlib, sys, time
 PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build":3,"backend":4,"cicd-devsecops":5}
 BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
 VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
@@ -80,4 +80,8 @@ def main():
   lane.update(last_activity=now,status=a.status,lease_until=0,dropped_lease=bool(dropped))
   if a.verdict: lane.update(last_verdict_at=now,last_verdict_issue=lane.get("issue",""))
  d["wip_build"]=derived_wip(d["lanes"],now); save(d); print(json.dumps({a.slug:lane,"wip_build":d["wip_build"]})); return 0
-if __name__=="__main__": sys.exit(main())
+if __name__=="__main__":
+ # per-process flock: parallel lanes must not overwrite shared heartbeat.json
+ _lock=path().with_suffix(".lock"); _lock.parent.mkdir(parents=True,exist_ok=True)
+ with open(_lock,"w") as _f:
+  fcntl.flock(_f,fcntl.LOCK_EX); sys.exit(main())
