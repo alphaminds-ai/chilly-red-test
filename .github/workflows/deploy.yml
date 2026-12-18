@@ -32,8 +32,9 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           export GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=30
-          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          shopt -s dotglob; mv "$RUNNER_TEMP/repo"/* .; rm -rf "$RUNNER_TEMP/repo" .git
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          timeout 240 git clone --quiet --depth 1 --branch "${{ github.head_ref || github.ref_name }}" "https://github.com/${{ github.repository }}.git" .
+          rm -rf .git
       - name: Verify self-hosted PHP
         run: php --version | head -1
       - name: Stage 06 pre-deploy gates
