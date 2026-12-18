@@ -26,6 +26,23 @@ RETIRED={"gemini"}  # retired/removed, not a lane; never spawn/notify/wake
 PAUSED_STATUSES={"paused","focus-paused","focus_paused"}
 COOLDOWN=5400  # >60m verdict cycle; 600s caused re-wake churn 10-20m after verdict
 KNOWN=set("coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear reverse-engineering pull-dispatcher".split())
+def _num(v):
+ try:
+  if isinstance(v,bool): return 0
+  return float(v)
+ except Exception: return 0
+def _issue_key(v):
+ # Cooldown dedupe canonical form: '#246', '246', ' #246 ' are one issue.
+ return str(v or "").strip().lower().replace("#","").replace(" ","")
+def _lane(v):
+ # Malformed lane (str/list/None/bad types) must never crash the watchdog.
+ if not isinstance(v,dict): return {}
+ out=dict(v)
+ for k in ("last_activity","lease_until","last_wake","last_verdict_at"):
+  out[k]=_num(out.get(k,0))
+ for k in ("status","issue","last_wake_issue","last_verdict_issue"):
+  if k in out and not isinstance(out[k],str): out[k]=str(out[k])
+ return out
 def _priority(value):
  if isinstance(value,bool): return None
  if isinstance(value,(int,float)): return int(value)
@@ -40,6 +57,8 @@ def focus_config(d):
  if not isinstance(raw,dict): raw={}
  allowed=raw.get("allowed_lanes") or raw.get("allow") or []
  paused=raw.get("paused_lanes") or raw.get("paused") or []
+ if not isinstance(allowed,(list,tuple,set)): allowed=[allowed]
+ if not isinstance(paused,(list,tuple,set)): paused=[paused]
  return {"enabled":bool(raw.get("enabled",False)),
          "priority":_priority(raw.get("priority",1)) or 1,
          "allowed_lanes":sorted({str(x) for x in allowed} & KNOWN),
@@ -54,7 +73,7 @@ def is_paused(slug,v,focus):
 def live_lanes(d):
  # Retired/unknown heartbeat lanes and focus-paused lanes are not live:
  # excluded from idle, wake, lease/WIP caps and dropped-lease reporting.
- focus=focus_config(d); lanes=d.get("lanes",{})
+ focus=focus_config(d); lanes={s:_lane(v) for s,v in (d.get("lanes") or {}).items() if isinstance(v,dict)} if isinstance(d.get("lanes"),dict) else {}  # malformed lane: excluded, never woken/crashes
  paused=sorted(s for s,v in lanes.items() if s in KNOWN and is_paused(s,v,focus))
  live={s:v for s,v in lanes.items() if s in KNOWN and s not in paused}
  return focus,paused,live
@@ -69,14 +88,25 @@ def load():
  if not p.exists(): return {"wip_build":0,"lanes":{}}
  try:
   d=json.loads(p.read_text())
-  return d if isinstance(d,dict) and isinstance(d.get("lanes",{}),dict) else {"wip_build":0,"lanes":{}}
- except Exception: return {"wip_build":0,"lanes":{}}
+  if isinstance(d,dict) and isinstance(d.get("lanes",{}),dict): return d
+  raise ValueError("heartbeat root/lanes not an object")
+ except Exception:
+  # Corrupt heartbeat: quarantine a copy for recovery; never silently
+  # reset-and-overwrite the only state (leases/verdicts would be lost).
+  backup=p.with_name(p.name+f".corrupt-{int(time.time())}")
+  try:
+   if not backup.exists(): backup.write_bytes(p.read_bytes())
+  except Exception: backup=None
+  return {"wip_build":0,"lanes":{},"_corrupt_backup":str(backup) if backup else None}
 def save(d):
+ d={k:v for k,v in d.items() if not str(k).startswith("_")}
+ if not isinstance(d.get("lanes"),dict): d["lanes"]={}
+ d["lanes"]={s:_lane(v) for s,v in d["lanes"].items()}
  # Prune retired lanes so a stale heartbeat entry cannot resurrect one.
  lanes=d.get("lanes",{})
  for slug in [s for s in lanes if s in RETIRED]: del lanes[slug]
  p=path(); p.parent.mkdir(parents=True,exist_ok=True)
- tmp=p.with_suffix(f".tmp{os.getpid()}"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
+ tmp=p.with_suffix(f".tmp{os.getpid()}-{int(time.time()*1000)}"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
 def check(now):
  d=load(); focus,paused,lanes=live_lanes(d); idle=[]; wake=[]
  active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
@@ -86,8 +116,8 @@ def check(now):
   age=now-v.get("last_activity",0)
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
-   if v.get("last_wake",0)>0 and now-v.get("last_wake",0)<COOLDOWN and v.get("issue","") in ("",v.get("last_wake_issue"),v.get("last_verdict_issue")): continue  # dedupe issue+verdict; unknown issue = conservative
-   if v.get("last_verdict_at",0)>0 and now-v.get("last_verdict_at",0)<COOLDOWN and v.get("issue","")==v.get("last_verdict_issue"): continue
+   if v.get("last_wake",0)>0 and now-v.get("last_wake",0)<COOLDOWN and _issue_key(v.get("issue","")) in ("",_issue_key(v.get("last_wake_issue")),_issue_key(v.get("last_verdict_issue"))): continue  # dedupe issue+verdict; unknown issue = conservative
+   if v.get("last_verdict_at",0)>0 and now-v.get("last_verdict_at",0)<COOLDOWN and _issue_key(v.get("issue",""))==_issue_key(v.get("last_verdict_issue")): continue
    if slug in BUILD and slug not in VALIDATION and wip>=3: continue
    wake.append({"lane":slug,"idle_secs":int(age),"issue":v.get("issue","")})
  wake.sort(key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
@@ -101,7 +131,7 @@ def check(now):
  return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,
          "active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,
          "focus_mode":focus,"focus_paused":paused,"paused_count":len(paused),
-         "retired":sorted(RETIRED & set(d.get("lanes",{})))}
+         "retired":sorted(RETIRED & set(d.get("lanes",{}) if isinstance(d.get("lanes"),dict) else {})),"corrupt_backup":d.get("_corrupt_backup")}
 def main():
  ap=argparse.ArgumentParser(); sub=ap.add_subparsers(dest="cmd",required=True)
  c=sub.add_parser("check"); c.add_argument("--now",type=float,default=time.time()); c.add_argument("--mark-wake",action="store_true")
@@ -130,7 +160,9 @@ def main():
   print(json.dumps({"focus_mode":focus,"focus_paused":paused,"wip_build":d["wip_build"]})); return 0
  if a.slug in RETIRED: print(json.dumps({"error":f"retired lane {a.slug}: retired/removed, never spawn/notify/wake"})); return 2
  if a.slug not in KNOWN: print(json.dumps({"error":f"unknown lane {a.slug}"})); return 2
- d=load(); lane=d.setdefault("lanes",{}).setdefault(a.slug,{})
+ d=load()
+ if not isinstance(d.get("lanes"),dict): d["lanes"]={}
+ lane=_lane(d["lanes"].get(a.slug)); d["lanes"][a.slug]=lane
  focus,paused,live=live_lanes(d)
  if a.cmd=="lease" and a.slug in paused and is_paused(a.slug,{**lane,"status":"working","paused":False,"focus_paused":False,"priority":a.priority if a.priority is not None else lane.get("priority")},focus):
   print(json.dumps({"error":f"lane {a.slug} is focus-paused; Priority {focus['priority']} only","focus_paused":paused})); return 2
