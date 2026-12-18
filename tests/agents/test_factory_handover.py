@@ -131,5 +131,40 @@ fh.handle_event("workflow_run",{"workflow_run":{"name":"CI","conclusion":"failur
  "pull_requests":[],"id":7,"head_branch":"main"}},"o/r")
 check("wf-alert-fetch-error-no-post", not any(m=="POST" for m,p in calls))
 fh.api=orig
+
+# retry2 defect FAIL 7844748917: next-owner: labels drive owners/required/ACK
+ui={"number":255,"labels":[{"name":"status:in-review"},{"name":"agent:theme-build"},
+ {"name":"agent:cicd-devsecops"},{"name":"next-owner:qa-playwright"},
+ {"name":"next-owner:pentest-security"},{"name":"next-owner:defect-hunter"},
+ {"name":"next-owner:ui-ux-design"},{"name":"next-owner:gemini"}]}
+uipass=bot+[{"body":"ACK qa-playwright lease-30m","created_at":"2026-12-18T13:55:00Z"},
+ {"body":"VERDICT PASS qa-playwright evidence","created_at":"2026-12-18T14:20:00Z"},
+ {"body":"VERDICT PASS pentest-security evidence","created_at":"2026-12-18T14:21:00Z"},
+ {"body":"VERDICT PASS defect-hunter evidence","created_at":"2026-12-18T14:22:00Z"}]
+st=evaluate(ui,uipass,parse_ts("2026-12-18T14:30:00Z"))
+check("next-owner-owners", st["owners"]==["qa-playwright","pentest-security","defect-hunter","ui-ux-design"]
+      and st["nextOwner"]==st["owners"])
+check("pending-ui-no-close", "close-or-merge" not in st["actions"] and st["verdict"] is None
+      and "awaiting-validators:ui-ux-design" in st["actions"])
+st=evaluate(ui,uipass+[{"body":"VERDICT PASS ui-ux-design evidence","created_at":"2026-12-18T14:23:00Z"}],
+            parse_ts("2026-12-18T14:30:00Z"))
+check("ui-pass-then-close", "close-or-merge" in st["actions"] and st["breaches"]==[])
+st=evaluate(ui,uipass+[{"body":"VERDICT PASS cicd-devsecops evidence","created_at":"2026-12-18T14:23:00Z"}],
+            parse_ts("2026-12-18T14:30:00Z"))
+check("builder-verdict-not-ui", "close-or-merge" not in st["actions"])
+# builder agent: ACK never suppresses validator ACK breach (with/without next-owner)
+for lab in (ui, {"number":255,"labels":[{"name":"status:in-review"},{"name":"agent:cicd-devsecops"}]}):
+    st=evaluate(lab,bot+[{"body":"ACK cicd-devsecops lease-30m","created_at":"2026-12-18T13:55:00Z"}],
+                parse_ts("2026-12-18T14:30:00Z"))
+    check("builder-ack-no-suppress", st["ack"] is None and "ack-ceiling-30m" in st["breaches"])
+# but a named next-owner builder (fix loop) ACK does count; gemini never
+fix={"number":255,"labels":[{"name":"status:in-review"},{"name":"agent:cicd-devsecops"},
+     {"name":"next-owner:cicd-devsecops"},{"name":"next-owner:gemini"}]}
+st=evaluate(fix,bot+[{"body":"ACK cicd-devsecops lease-30m","created_at":"2026-12-18T13:55:00Z"}],
+            parse_ts("2026-12-18T14:30:00Z"))
+check("next-owner-builder-ack-counts", st["ack"] is not None and st["owners"]==["cicd-devsecops"])
+st=evaluate(fix,bot+[{"body":"ACK gemini lease","created_at":"2026-12-18T13:55:00Z"}],
+            parse_ts("2026-12-18T14:30:00Z"))
+check("next-owner-gemini-never", st["ack"] is None)
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
