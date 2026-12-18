@@ -443,3 +443,33 @@ function cpui_guard_checkout_payment_gate() {
 	</script>
 	<?php
 }
+
+/* ------------------------------------------------------------------ */
+/* ALP-84 named destination paths: redirect, never 404                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Legacy/bookmarked nested destination URLs with no page/category
+ * behind them 302 to the live equivalent: India has no published
+ * category yet (destinations grid, filtered), japan and
+ * united-kingdom categories exist. Top-level ALP-84 landing slugs are
+ * real companion pages (cpui_page_definitions), not redirects.
+ */
+add_action( 'template_redirect', 'cpui_guard_named_404_redirect', 1 );
+function cpui_guard_named_404_redirect() {
+	if ( is_admin() || wp_doing_ajax() || is_feed() ) {
+		return;
+	}
+	$path = isset( $_SERVER['REQUEST_URI'] )
+		? trim( (string) wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+		: '';
+	$map = array(
+		'destination/india'          => add_query_arg( 'cpui_q', 'india', home_url( '/destinations/' ) ),
+		'destination/japan/28-days'  => home_url( '/destination/japan/' ),
+		'destination/uk/28-days'     => home_url( '/destination/united-kingdom/' ),
+	);
+	if ( isset( $map[ $path ] ) ) {
+		wp_safe_redirect( $map[ $path ], 302 );
+		exit;
+	}
+}
