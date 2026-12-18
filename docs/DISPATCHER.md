@@ -1,5 +1,5 @@
 # Pull dispatcher (SPEC-055) — operating rules
-Decision 2026-12-18: keep current Muse factory, fix dispatcher only. No Muse Code pilot/subscription/API key. Gemini dormant SPEC-056, do not call.
+Decision 2026-12-18: keep current Muse factory, fix dispatcher only. No Muse Code pilot/subscription/API key. Gemini retired/removed 2026-12-18 18:02 Asia/Dubai (supersedes SPEC-056 dormant), do not call/assign/wake.
 - Trigger: GitHub issue status/label/HANDOFF comment -> 5m dispatcher cron -> orchestrator spawns bounded lane subagent (sandboxed workspace, single owner/file).
 - Shared versioned knowledge: specs/, docs/, agent charters in this repo only; Linear/Notion read-only retention.
 - Specs/rules in repo: AGENTS registry, slice spec, acceptance+test IDs before build; failing test first.
