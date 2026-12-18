@@ -17,11 +17,13 @@ def path():
 def load():
  p=path()
  if not p.exists(): return {"wip_build":0,"lanes":{}}
- try: return json.loads(p.read_text())
+ try:
+  d=json.loads(p.read_text())
+  return d if isinstance(d,dict) and isinstance(d.get("lanes",{}),dict) else {"wip_build":0,"lanes":{}}
  except Exception: return {"wip_build":0,"lanes":{}}
 def save(d):
  p=path(); p.parent.mkdir(parents=True,exist_ok=True)
- tmp=p.with_suffix(".tmp"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
+ tmp=p.with_suffix(f".tmp{os.getpid()}"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
 def check(now):
  d=load(); lanes=d.get("lanes",{}); idle=[]; wake=[]
  active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
@@ -60,7 +62,7 @@ def main():
  if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(d["lanes"],now)>=3:
   print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(d["lanes"],now)})); return 2
  if a.cmd=="heartbeat": lane.update(last_activity=now,status=a.status)
- elif a.cmd=="lease": lane.update(last_activity=now,status="working",lease_until=now+a.minutes*60,issue=a.issue)
+ elif a.cmd=="lease": lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue)
  elif a.cmd=="release": lane.update(last_activity=now,status=a.status,lease_until=0)
  d["wip_build"]=derived_wip(d["lanes"],now); save(d); print(json.dumps({a.slug:lane,"wip_build":d["wip_build"]})); return 0
 if __name__=="__main__": sys.exit(main())
