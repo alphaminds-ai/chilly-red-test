@@ -41,8 +41,17 @@ REQUIRED = [
 RISK_TRIGGERS = ["live", "dry-run", "sohail"]
 VALIDATOR_HINTS = ["qa-playwright", "pentest-security", "defect-hunter",
                    "quality", "security"]
-ROLE = r"(?:owner|validators?|reviewers?|escalat\w*|way-out|qa)"
-NEG = r"(?:never|not|no|reject\w*|forbid\w*|exclud\w*)"
+ROLE = r"(?:owner|validators?|reviewers?|escalat\w*|way-out|qa(?![-\w]))"
+NEG = r"(?:never|not|no|neither|reject\w*|forbid\w*|exclud\w*)"
+# Words that may sit between "Gemini" and a role still attributed to
+# Gemini (copulas, naming verbs, negation, conjunctions, status).
+# Any other word (e.g. another agent's name) breaks attribution.
+TISSUE = {
+    "is", "as", "named", "assigned", "the", "a", "an", "be", "been",
+    "must", "shall", "will", "never", "not", "no", "neither", "nor",
+    "longer",
+    "and", "but", "or", "retired", "removed", "dormant",
+}
 # Operative role bindings (scan is over whitespace-normalised text, so
 # line breaks cannot hide a role): "Owner: gemini", "Validators:\n-
 # gemini", "Gemini is/as/named owner", "owner gemini".
@@ -94,6 +103,68 @@ def _bound_negation(clause, match):
     return False
 
 
+def _role_mention_fault(clause):
+    """Per-role-mention scan (#256): every role attributed to Gemini
+    must be individually negated. A negation binds only to the role
+    mention it immediately precedes (naming verbs aside) and then
+    distributes over an or/nor/slash list ("never named owner or
+    validator"); it never exempts a later asserted role ("Gemini is
+    not owner but is validator", "...not owner and reviewer").
+    Attribution ends at any non-tissue word, so another agent's role
+    ("Gemini is not owner, architect is validator") is not Gemini's.
+    Hypothetical rejected naming ("rejects Gemini as owner/...",
+    "naming Gemini as validator ... Then it fails") stays exempt.
+    """
+    gems = [m.end() for m in re.finditer(r"\bgemini\b", clause,
+                                         re.IGNORECASE)]
+    prev_end, prev_exempt, prev_listed = None, False, False
+    roles = list(re.finditer(ROLE, clause, re.IGNORECASE))
+    for idx, role in enumerate(roles):
+        before = [g for g in gems if g <= role.start()]
+        if not before:
+            continue  # role-before-Gemini: binding scan covers it
+        span = clause[before[-1]:role.start()]
+        words = re.findall(r"[a-z][a-z'-]*", span.lower())
+        if any(w not in TISSUE and not re.fullmatch(ROLE, w, re.IGNORECASE)
+               for w in words):
+            prev_end, prev_exempt, prev_listed = None, False, False
+            continue
+        # Window since the previous attributed role (or Gemini): a
+        # negation here binds to THIS role; one before an earlier
+        # role bound to that role only.
+        window = clause[(prev_end if prev_end is not None
+                         else before[-1]):role.start()]
+        joiner = window.strip().lower()
+        neg = re.search(r"\b" + NEG + r"\b((?:\s+\w+)*)\s*$",
+                        window, re.IGNORECASE)
+        exempt = bool(neg) and all(
+            w in TISSUE for w in neg.group(1).lower().split())
+        listed = False
+        if not exempt and prev_exempt and \
+                re.fullmatch(r"(?:,?\s*(?:or|nor)\s*|/\s*)", joiner):
+            exempt = listed = True  # negation distributes over or/nor/slash
+        if not exempt and prev_exempt and joiner == ",":
+            # Comma list under one negation ("never named owner,
+            # validator or reviewer") distributes; a lone trailing
+            # fragment ("not owner, validator.") does not.
+            nxt = clause[role.end():roles[idx + 1].start()] \
+                if idx + 1 < len(roles) else ""
+            if prev_listed or re.fullmatch(
+                    r"(?:,|,?\s*(?:or|nor))\s*", nxt.strip().lower()):
+                exempt = listed = True
+        if not exempt and re.search(r"\bas\s*$", window, re.IGNORECASE) \
+                and (re.search(r"\b(?:rejects?|rejected|forbids?)\b",
+                               clause[:before[-1]], re.IGNORECASE)
+                     or re.search(r"\b(?:fails?|rejected|rejects?)\b",
+                                  clause[role.end():role.end() + 90],
+                                  re.IGNORECASE)):
+            exempt = True  # hypothetical rejected naming, not assertion
+        if not exempt:
+            return True
+        prev_end, prev_exempt, prev_listed = role.end(), exempt, listed
+    return False
+
+
 def gemini_faults(text):
     """Multi-line Gemini-role scan; negation binds to its role (#256)."""
     faults = []
@@ -101,7 +172,7 @@ def gemini_faults(text):
     for clause in re.split(r"(?<=[.;])\s+|\s+##\s+", flat):
         if "gemini" not in clause.lower():
             continue
-        positive = any(
+        positive = _role_mention_fault(clause) or any(
             not _bound_negation(clause, m)
             for pat in GEMINI_BINDINGS for m in pat.finditer(clause))
         if positive:
