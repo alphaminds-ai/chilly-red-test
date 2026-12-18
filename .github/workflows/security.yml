@@ -51,7 +51,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
           tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
       - name: Verify self-hosted Semgrep
         run: /home/ghrunner/tools-venv/bin/semgrep --version
@@ -70,7 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
           tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
       # Trivy pinned binary preinstalled on the self-hosted runner
       # (no Docker on the Muse VM; checksum verified at install).
@@ -88,7 +88,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
           tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
       - name: Verify self-hosted zizmor
         run: /home/ghrunner/tools-venv/bin/zizmor --version
@@ -104,7 +104,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
+          curl -fsSL --connect-timeout 15 --max-time 240 --retry 3 --retry-delay 5 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" -o "$RUNNER_TEMP/src.tar.gz"
           tar xzf "$RUNNER_TEMP/src.tar.gz" --strip-components=1
       - name: Generate SBOM (Syft pinned binary preinstalled on runner)
         run: |
