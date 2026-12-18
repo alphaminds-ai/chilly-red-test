@@ -2,35 +2,50 @@
 
 Authorised by Sohail 2026-12-18 after organisation GitHub-hosted
 minutes reached about 2,706 of 3,000 with no payment card for overage
-(reset 2027-01-01). Purpose: move routine checks off billed minutes
-while required checks stay GitHub-hosted.
+(reset 2027-01-01). Purpose: move ALL checks off billed minutes onto the VM runner.
 
 ## What runs where
 
-GitHub-hosted (required by the Protect main ruleset, or truly needs
-hosted tooling):
+ALL jobs run self-hosted (Sohail 2026-12-18: hosted minutes
+exhausted, card removed; move ALL jobs, required checks included,
+in priority batches). No GitHub-hosted `runs-on` remains in any
+workflow; a truly impossible hosted-only exception requires
+documented log evidence plus Sohail's explicit approval first.
+Job names are unchanged, so required-check contexts in the
+Protect main ruleset are unaffected. The single ephemeral runner
+queues jobs serially, sized to the VM.
 
-- CI `quality` — PHP lint, secret scan, TDD, OWASP and asset build
-  (required check; also needs PHP, not installed on the VM)
-- CI `qa-shard` + `qa` — QA gate (Playwright) (required check;
-  browser-heavy, VM memory is tight)
-- Security `gitleaks`, `semgrep`, `trivy`, `zizmor` (required checks;
-  Trivy needs Docker, not available on the VM)
-- Security `zap` (needs Docker), Deploy staging (FTPS secrets stay
-  off the VM), Release, Rollback
+Batch 1 — required checks (unblocks merges):
 
-Self-hosted on the Muse VM (label `chilly-routine`):
+- CI `quality` (PHP lint, secret scan, TDD, OWASP, asset build),
+  `qa-shard` light/dark + `qa` gate (Playwright)
+- Security `gitleaks`, `semgrep`, `trivy`, `zizmor`
+
+Batch 2 — routine (already self-hosted, proven):
 
 - CI `stage01-03`, `stage6-security`, `stage6-defect`
-- Security `syft` (SBOM)
-- Factory dispatch (fires on issues, comments, pull requests,
-  workflow runs and every 15 minutes — the largest routine burn)
-- Seven-stage operations (every 30 minutes)
-- Self-hosted runner check (manual full routine gate proof)
+- Security `syft` (SBOM, pinned binary)
+- Factory dispatch, Seven-stage operations + alert
+- Self-hosted runner check (manual full combined proof)
 
-Job names are unchanged, so required-check contexts in the ruleset
-are unaffected. If the runner is offline, only routine jobs queue;
-required checks and merges are not blocked.
+Batch 3 — remaining event-gated jobs:
+
+- Deploy staging and Rollback staging (FTPS; secrets are injected
+  per job by GitHub and never stored on the VM)
+- Release (zips, Syft SBOM, checksums, GitHub release via gh)
+- Security `zap` baseline (pinned ZAP + JRE on the runner)
+
+Tooling preinstalled for the least-privilege `ghrunner` user,
+pinned and checksum-verified at install: static PHP CLI,
+Playwright + Chromium, Gitleaks, Semgrep, Trivy (no Docker),
+zizmor, Syft, ZAP + Temurin JRE, gh. Self-hosted jobs fetch
+source as a GitHub API tarball (Gitleaks clones full history with
+the job token passed only through git env config, never stored).
+
+Failed hosted jobs are never rerun on hosted runners. After a
+workflow move lands, each failed required/routine workflow is
+rerun once on the self-hosted lane and pass/fail reported
+(logs-first).
 
 ## Runner design
 
@@ -78,14 +93,14 @@ required checks and merges are not blocked.
   `/repos/alphaminds-ai/chilly-red-test/actions/runners` through the
   organisation helper, or Settings > Actions > Runners in GitHub.
 - Prove end to end: dispatch the "Self-hosted runner check"
-  workflow; the routine gates must pass on `muse-vm-chilly-1`.
+  workflow; the full combined check must pass on `muse-vm-chilly-1`.
 
 ## Minutes saved (estimate)
 
 Factory dispatch alone fires every 15 minutes plus on most factory
 events; seven-stage operations every 30 minutes. At a one-minute
 billing minimum per job that is at least about 144 billed minutes
-per day before event-driven runs, plus three routine CI jobs and
-the SBOM job on every pull request and push. Moving them preserves
-the remaining hosted allowance for required checks until the
-2027-01-01 reset.
+per day before event-driven runs, plus every CI/Security job on
+every pull request and push. With all jobs self-hosted, hosted
+minutes burn is zero; the trade-off is serial queueing on one
+VM-sized runner.
