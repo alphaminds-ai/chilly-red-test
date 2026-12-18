@@ -21,12 +21,14 @@ check("ack-ceiling-30", "ack-ceiling-30m" in st["breaches"])
 st = evaluate(issue, h, parse_ts("2026-12-18T15:00:00Z"))
 check("verdict-breach-60", "verdict-60m" in st["breaches"])
 ok = h + [{"body": "ACK qa-playwright lease-30m", "created_at": "2026-12-18T13:55:00Z"},
-          {"body": "VERDICT PASS qa-playwright evidence", "created_at": "2026-12-18T14:30:00Z"}]
+          {"body": "VERDICT PASS qa-playwright evidence", "created_at": "2026-12-18T14:30:00Z"},
+          {"body": "VERDICT PASS pentest-security evidence", "created_at": "2026-12-18T14:31:00Z"},
+          {"body": "VERDICT PASS defect-hunter evidence", "created_at": "2026-12-18T14:32:00Z"}]
 st = evaluate(issue, ok, parse_ts("2026-12-18T15:00:00Z"))
 check("ack-recorded", st["ack"] is not None)
 check("pass-merge", "close-or-merge" in st["actions"])
 check("no-breach-ok", st["breaches"] == [])
-bad = ok[:-1] + [{"body": "VERDICT FAIL qa-playwright defect", "created_at": "2026-12-18T14:30:00Z"}]
+bad = h + [{"body": "VERDICT FAIL qa-playwright defect", "created_at": "2026-12-18T14:30:00Z"}]
 check("fail-reopen", "reopen-to-builder" in evaluate(issue, bad, now)["actions"])
 check("missing-handoff", "missing-handoff" in evaluate(issue, [], now)["breaches"])
 dec = {"number": 2, "labels": [{"name": "type:decision"}, {"name": "status:in-progress"}]}
@@ -65,5 +67,44 @@ if wf.exists():
     wt=wf.read_text()
     check("checkout-main", "ref: main" in wt)
     check("no-actions-read", "actions: read" not in wt)
+# #255 remaining cases (red-to-green 2026-12-18)
+import factory_handover as fh
+# 1 bot HANDOFF: marker same line / heading form still handoff; quote is not
+check("bot-handoff-sameline", classify_comment("<!-- factory-dispatch:factory-handoff:1 --> HANDOFF next")=="handoff")
+check("quote-handoff-not", classify_comment("> HANDOFF earlier, still waiting")=="other")
+# 2 false Done: single validator PASS never close-or-merge; all 3 required
+one=bot+[{"body":"ACK qa-playwright lease-30m","created_at":"2026-12-18T13:55:00Z"},
+ {"body":"VERDICT PASS qa-playwright evidence","created_at":"2026-12-18T14:20:00Z"}]
+st=evaluate(issue,one,parse_ts("2026-12-18T14:30:00Z"))
+check("single-pass-no-close", "close-or-merge" not in st["actions"] and st["verdict"] is None)
+allv=one+[{"body":"VERDICT PASS pentest-security evidence","created_at":"2026-12-18T14:21:00Z"},
+ {"body":"VERDICT PASS defect-hunter evidence","created_at":"2026-12-18T14:22:00Z"}]
+st=evaluate(issue,allv,parse_ts("2026-12-18T14:30:00Z"))
+check("all-validators-pass-close", "close-or-merge" in st["actions"] and st["breaches"]==[])
+# non-validator PASS / spoofed name position never counts
+spoof=bot+[{"body":"VERDICT PASS backend qa-playwright mentioned","created_at":"2026-12-18T14:20:00Z"},
+ {"body":"ACK someone qa-playwright","created_at":"2026-12-18T13:55:00Z"}]
+st=evaluate(issue,spoof,parse_ts("2026-12-18T14:30:00Z"))
+check("spoof-no-verdict-ack", "close-or-merge" not in st["actions"] and st["ack"] is None)
+# validator ACK counts even when finisher omitted validator labels (QA #250)
+nolab={"number":250,"labels":[{"name":"status:in-review"},{"name":"agent:architect"},{"name":"agent:cicd-devsecops"}]}
+st=evaluate(nolab,bot+[{"body":"ACK qa-playwright lease-30m","created_at":"2026-12-18T13:55:00Z"}],parse_ts("2026-12-18T14:30:00Z"))
+check("validator-ack-counts", st["ack"] is not None and "ack-ceiling-30m" not in st["breaches"])
+check("gemini-ack-never", evaluate(nolab,bot+[{"body":"ACK gemini lease","created_at":"2026-12-18T13:55:00Z"}],parse_ts("2026-12-18T14:30:00Z"))["ack"] is None)
+# 3 re-HANDOFF / quote before verdict never resets clocks; after FAIL it may
+reset=bot+[{"body":"HANDOFF reminder quoting earlier handoff","created_at":"2026-12-18T16:45:00Z"}]
+st=evaluate(issue,reset,parse_ts("2026-12-18T16:50:00Z"))
+check("rehandoff-no-reset", "ack-ceiling-30m" in st["breaches"] and "verdict-60m" in st["breaches"] and st["handoff_id"]==9)
+# 4 dedupe pagination + exact marker + fail-closed on fetch error
+pages={1:[{"body":f"x{i}"} for i in range(100)],2:[{"body":"<!-- factory-dispatch:k:1 -->"}]}
+orig=fh.api
+fh.api=lambda m,p,payload=None: pages[int(p.rsplit("page=",1)[1])] if m=="GET" else {"id":42}
+check("api-all-pagination", len(fh.api_all("/x"))==101)
+check("comment-once-page2", fh.comment_once("o/r",1,"factory-dispatch:k:1","HANDOFF x") is None)
+fh.api=lambda m,p,payload=None: ([{"body":"<!-- factory-dispatch:k:12 -->"}] if m=="GET" else {"id":43})
+check("marker-prefix-no-false-dedupe", fh.comment_once("o/r",1,"factory-dispatch:k:1","HANDOFF x")==43)
+fh.api=lambda m,p,payload=None: None
+check("dedupe-fail-closed", fh.comment_once("o/r",1,"factory-dispatch:k:9","HANDOFF x") is None and fh.api_all("/x") is None)
+fh.api=orig
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
