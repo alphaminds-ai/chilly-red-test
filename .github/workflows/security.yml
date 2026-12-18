@@ -34,7 +34,7 @@ jobs:
           export GIT_CONFIG_KEY_0=http.https://github.com/.extraheader
           export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
           git clone --quiet "https://github.com/${{ github.repository }}.git" "$RUNNER_TEMP/repo"
-          cd "$RUNNER_TEMP/repo" && git checkout --quiet "${{ github.sha }}"
+          cd "$RUNNER_TEMP/repo" && git checkout --quiet "${{ github.event.pull_request.head.sha || github.sha }}"
       - name: Gitleaks (pinned binary preinstalled on runner, checksum verified at install)
         run: |
           set -euo pipefail
