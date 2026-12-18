@@ -43,7 +43,7 @@ concurrency:
 jobs:
   dispatch:
     name: Handover state machine and alerts
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, x64, chilly-routine]
     timeout-minutes: 10
     steps:
       - name: Checkout
