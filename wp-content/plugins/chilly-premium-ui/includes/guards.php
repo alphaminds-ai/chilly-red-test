@@ -60,6 +60,9 @@ function cpui_guard_repair_once() {
 		}
 		if ( $missing ) {
 			chilly_premium_create_pages();
+			// ALP-84: new pages 404'd on pretty permalinks (pagename=200)
+			// until rewrites flushed and cached 404s purged below.
+			flush_rewrite_rules( false );
 		}
 	}
 	$stored = get_option( 'rewrite_rules' );
