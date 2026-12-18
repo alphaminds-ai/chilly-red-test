@@ -34,12 +34,22 @@ function checkDeadline(where){ if(Date.now()-startedAt>DEADLINE_MS){ console.err
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch();
+const gateT0=Date.now();
+// Hard evaluate timeout: a page whose main thread is blocked (cart
+// MutationObserver loop, 2026-12-18) made page.evaluate hang forever and
+// the job was cancelled at 20m with no output. Fail fast with evidence.
+function guardEvaluate(page,label){
+  const orig=page.evaluate.bind(page);
+  page.evaluate=(fn,arg)=>Promise.race([orig(fn,arg),
+    new Promise((_,rej)=>setTimeout(()=>rej(new Error('eval-timeout 10s at '+label)),10000))]);
+}
 const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>['light','dark'].includes(x)):['light','dark'];
 for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
   checkDeadline(`${scheme} ${w} ${p}`); cellNo++;
   console.log(`QA cell ${cellNo} ${scheme} ${w} ${p} t=${elapsed()}s`);
+  console.log('QA-COMBO start',scheme,w,p,((Date.now()-gateT0)/1000).toFixed(1)+'s');
   const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
-  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const bad=[];
+  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); guardEvaluate(page,scheme+' '+w+' '+p); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -52,7 +62,7 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
     if(/ERR_ABORTED/.test(err)&&((r.isNavigationRequest()&&r.frame()===page.mainFrame())||['xhr','fetch'].includes(r.resourceType())))return;
     bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
-  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
+  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e;if(/Timeout|eval-timeout/.test(e.message))break}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
@@ -99,7 +109,8 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
           await page.waitForTimeout(1000); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
-            for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(()=>'');
+            for(let i=0;i<16;i++){ let evalErr=''; txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(e=>{evalErr=e.message;return ''});
+              if(evalErr){bad.push('checkout-evaluate:'+evalErr);break}
               if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(500); }
             if(priceNum&&!txt.includes(priceNum))bad.push('checkout-plan-mismatch:tapped='+plan.name+' '+plan.price); } } } }
     // ALP-72/SPEC-035 guest My Account: unified login form inside main, above footer.
@@ -226,12 +237,14 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
   }catch(e){bad.push('goto:'+e.message)}
   const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,timeout:10000}).catch(()=>{})}
   await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
+  console.log('QA-COMBO done',scheme,w,p,((Date.now()-gateT0)/1000).toFixed(1)+'s','fails='+fails.length);
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
 checkDeadline('search-journey');
 for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
+  console.log('QA-COMBO start search',q,((Date.now()-gateT0)/1000).toFixed(1)+'s');
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
-  const page=await ctx.newPage();
+  const page=await ctx.newPage(); guardEvaluate(page,'search '+q);
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();

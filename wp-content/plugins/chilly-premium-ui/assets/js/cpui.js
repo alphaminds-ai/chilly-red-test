@@ -337,7 +337,8 @@
     var current = Array.prototype.slice.call(actions.children);
     var inOrder = current.length === ordered.length &&
       ordered.every(function (el, i) { return current[i] === el; });
-    if (inOrder && !selects.length) return;
+    var alreadyOrdered = inOrder;
+    if (alreadyOrdered && !selects.length) return;
     Array.prototype.forEach.call(selects, function (sel) { sel.remove(); });
     ordered.forEach(function (el) { actions.appendChild(el); });
     show(actions);
@@ -346,8 +347,10 @@
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
-  // Debounced, self-disconnecting observer: rebuild mutations must never
-  // retrigger rebuild (see idempotent guard above). No polling interval.
+  // Debounced, self-disconnecting observer scoped to the header only
+  // (never the whole body subtree: cart/checkout blocks mutate body
+  // constantly and rebuild() itself mutates the header): rebuild
+  // mutations must never retrigger rebuild. No polling interval.
   var scheduled = false;
   var obs = new MutationObserver(function () {
     if (scheduled) return;
@@ -356,11 +359,12 @@
       scheduled = false;
       obs.disconnect();
       try { rebuild(); } finally {
-        if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+        if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
       }
     }, 100);
   });
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  var headerEl = document.querySelector('header.chilly-header') || document.querySelector('header');
+  if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
 })();
 
 /* ALP-105 / US-007: local QR encoder (byte mode, ECC M, versions 1-10)
