@@ -326,10 +326,11 @@
 		syncSelected();
 	});
 	// ALP-59 reopen: capture-phase select so centre tap on STRONG title
-	// or Plan-details link selects on every destination (legacy handlers
-	// stopped bubble/native label select on US/Japan). Qty/days inputs
-	// keep their behaviour; link tap selects instead of navigating away
-	// mid-buy-journey (<3 taps, checkout never empty).
+	// selects on every destination (legacy handlers stopped bubble/native
+	// label select on US/Japan). Qty/days inputs keep their behaviour.
+	// ALP-97: the Plan details link must navigate to its /product/ page
+	// (selection still syncs first); only non-details card anchors are
+	// intercepted so a centre tap cannot navigate away mid-buy-journey.
 	document.addEventListener('click', function (event) {
 		var card = event.target.closest ? event.target.closest('.chilly-plan-card') : null;
 		if (!card) return;
@@ -339,7 +340,10 @@
 			radio.checked = true;
 			radio.dispatchEvent(new Event('change', { bubbles: true }));
 		}
-		if (event.target.closest('a')) { event.preventDefault(); event.stopPropagation(); }
+		var link = event.target.closest('a');
+		var isPlanDetails = !!(link && (/\/product\//.test(link.pathname || link.href || '') ||
+			/plan details/i.test(link.textContent || '')));
+		if (link && !isPlanDetails) { event.preventDefault(); event.stopPropagation(); }
 		syncSelected();
 	}, true);
 	document.addEventListener('change', function (event) {
