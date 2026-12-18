@@ -4,11 +4,12 @@ State: $CHILLY_HEARTBEAT or ~/workspace/chilly-factory/heartbeat.json
 {"wip_build":int,"lanes":{slug:{"last_activity":epoch,"status":str,
  "lease_until":epoch,"last_wake":epoch,"issue":str}}}
 """
-import argparse, json, os, pathlib, sys, time
+import argparse, fcntl, json, os, pathlib, sys, time
 PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build":3,"backend":4,"cicd-devsecops":5}
 BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
 VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
-DORMANT={"gemini"}  # SPEC-056 dormant, never wake
+RETIRED={"gemini"}  # Gemini retired/removed 2026-12-18 18:02 Asia/Dubai (supersedes SPEC-056 dormant): never assign/wake/call
+COOLDOWN=5400  # >60m verdict cycle; 600s caused re-wake churn 10-20m after verdict
 KNOWN=set("coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear gemini reverse-engineering pull-dispatcher".split())
 def derived_wip(lanes,now):
  # SPEC-055 fix 2026-12-18: wip_build is DERIVED from active build leases,
@@ -28,16 +29,17 @@ def save(d):
  tmp=p.with_suffix(f".tmp{os.getpid()}"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
 def check(now):
  d=load(); lanes=d.get("lanes",{}); idle=[]; wake=[]
- active_leases=sum(1 for slug,v in lanes.items() if slug in KNOWN and slug not in DORMANT and v.get("lease_until",0)>now)
+ active_leases=sum(1 for slug,v in lanes.items() if slug in KNOWN and slug not in RETIRED and v.get("lease_until",0)>now)
  wip=derived_wip(lanes,now)
- dropped=[slug for slug,v in lanes.items() if slug in KNOWN and slug not in DORMANT and v.get("dropped_lease")]
+ dropped=[slug for slug,v in lanes.items() if slug in KNOWN and slug not in RETIRED and v.get("dropped_lease")]
  for slug,v in lanes.items():
-  if slug in DORMANT or slug not in KNOWN: continue
+  if slug in RETIRED or slug not in KNOWN: continue
   age=now-v.get("last_activity",0)
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
    if v.get("lease_until",0)>now: continue
-   if now-v.get("last_wake",0)<600: continue
+   if v.get("last_wake",0)>0 and now-v.get("last_wake",0)<COOLDOWN and v.get("issue","") in ("",v.get("last_wake_issue"),v.get("last_verdict_issue")): continue  # dedupe issue+verdict; unknown issue = conservative
+   if v.get("last_verdict_at",0)>0 and now-v.get("last_verdict_at",0)<COOLDOWN and v.get("issue","")==v.get("last_verdict_issue"): continue
    if slug in BUILD and slug not in VALIDATION and wip>=3: continue
    wake.append({"lane":slug,"idle_secs":int(age),"issue":v.get("issue","")})
  wake.sort(key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
@@ -45,10 +47,10 @@ def check(now):
  # cap; a full build lease pool must never starve In Review validators.
  val_leases=sum(1 for slug,v in lanes.items() if slug in VALIDATION and v.get("lease_until",0)>now)
  val=[w for w in wake if w["lane"] in VALIDATION][:max(0,3-val_leases)]
- nonval_leases=sum(1 for slug,v in lanes.items() if slug in KNOWN and slug not in VALIDATION and slug not in DORMANT and v.get("lease_until",0)>now)
+ nonval_leases=sum(1 for slug,v in lanes.items() if slug in KNOWN and slug not in VALIDATION and slug not in RETIRED and v.get("lease_until",0)>now)
  other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
- return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,"dormant":sorted(DORMANT & set(lanes))}
+ return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,"retired":sorted(RETIRED & set(lanes))}
 def main():
  ap=argparse.ArgumentParser(); sub=ap.add_subparsers(dest="cmd",required=True)
  c=sub.add_parser("check"); c.add_argument("--now",type=float,default=time.time()); c.add_argument("--mark-wake",action="store_true")
@@ -62,11 +64,11 @@ def main():
   if d0.get("wip_build")!=out["wip_build"]: d0["wip_build"]=out["wip_build"]; save(d0)
   if a.mark_wake and out["wake"]:
    d=load()
-   for w in out["wake"]: d["lanes"][w["lane"]]["last_wake"]=a.now
+   for w in out["wake"]: d["lanes"][w["lane"]].update(last_wake=a.now,last_wake_issue=w["issue"])
    save(d)
   print(json.dumps(out)); return 0
  if a.slug not in KNOWN: print(json.dumps({"error":f"unknown lane {a.slug}"})); return 2
- if a.slug in DORMANT and a.cmd in ("lease","heartbeat"): print(json.dumps({"error":f"dormant lane {a.slug} (SPEC-056): never assign/wake"})); return 2
+ if a.slug in RETIRED and a.cmd in ("lease","heartbeat"): print(json.dumps({"error":f"retired lane {a.slug}: Gemini retired/removed, never assign/wake/call"})); return 2
  d=load(); lane=d.setdefault("lanes",{}).setdefault(a.slug,{})
  if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(d["lanes"],now)>=3:
   print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(d["lanes"],now)})); return 2
@@ -77,5 +79,10 @@ def main():
  elif a.cmd=="release":
   dropped=lane.get("lease_until",0)>now and not a.verdict
   lane.update(last_activity=now,status=a.status,lease_until=0,dropped_lease=bool(dropped))
+  if a.verdict: lane.update(last_verdict_at=now,last_verdict_issue=lane.get("issue",""))
  d["wip_build"]=derived_wip(d["lanes"],now); save(d); print(json.dumps({a.slug:lane,"wip_build":d["wip_build"]})); return 0
-if __name__=="__main__": sys.exit(main())
+if __name__=="__main__":
+ # per-process flock: parallel lanes must not overwrite shared heartbeat.json
+ _lock=path().with_suffix(".lock"); _lock.parent.mkdir(parents=True,exist_ok=True)
+ with open(_lock,"w") as _f:
+  fcntl.flock(_f,fcntl.LOCK_EX); sys.exit(main())
