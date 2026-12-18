@@ -49,7 +49,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   const page=await withTimeout(ctx.newPage(),30000,'newPage'); const bad=[];
   page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
   const rawEvaluate=page.evaluate.bind(page);
-  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),30000,'evaluate');
+  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate');
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -95,7 +95,8 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
             const hit=document.elementFromPoint(x,y);
             return {x,y,inCard:!!(hit&&hit.closest('.chilly-plan-card')===c)};},plan.idx);
           if(!pt.inCard)bad.push('plan-card-centre-offcard:'+Math.round(pt.x)+','+Math.round(pt.y));
-          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(600);
+          progress('plan-card tap '+scheme+' '+w+' idx='+plan.idx);
+          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(600); progress('plan-card tapped, checkout click next');
           const after=await page.evaluate(()=>[...document.querySelectorAll('.chilly-plan-card input[name="chilly-plan"]')].map(r=>r.checked));
           if(!after[plan.idx]||after.filter(Boolean).length!==1)
             bad.push('plan-card-nondefault-not-selected:before='+plan.before+' after='+after);
@@ -103,13 +104,15 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
           // checkout navigation poll (ALP-59): waitForLoadState resolves on
           // the OLD page before navigation starts, so poll the URL until
           // cart/checkout actually lands, then settle before later guards.
+          progress('checkout clicked, polling url');
           let url=page.url();
           for(let i=0;i<30&&!/\/(cart|checkout)\//.test(url);i++){await page.waitForTimeout(500);url=page.url();}
           await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});
           await page.waitForTimeout(1000); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
-            for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(()=>'');
+            progress('checkout landed '+url+', price poll');
+            for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(e=>{progress('price poll evaluate: '+e.message);return ''});
               if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(500); }
             if(priceNum&&!txt.includes(priceNum))bad.push('checkout-plan-mismatch:tapped='+plan.name+' '+plan.price); } } } }
     progress('page checks done, sweep next '+scheme+' '+w+' '+p);
@@ -246,7 +249,7 @@ for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emir
   const page=await withTimeout(ctx.newPage(),30000,'newPage');
   page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
   const rawEvaluate=page.evaluate.bind(page);
-  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),30000,'evaluate');
+  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate');
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
