@@ -103,6 +103,39 @@ function chilly_premium_assets() {
 			'switchLight' => __( 'Switch to light mode', 'chilly-premium' ),
 		),
 	) );
+	/* ALP-103: visible add-to-cart confirmation. Server POST notice renders
+	   via the native store-notices block in single-product.html; this covers
+	   the AJAX path (added_to_cart, badge via cart fragments) and stops
+	   repeat clicks silently stacking quantity. No checkout/order submit. */
+	wp_add_inline_script( 'chilly-premium-main', '(function(){'
+		. 'var cartUrl=' . wp_json_encode( chilly_premium_cart_url() ) . ';'
+		. 'var addedText=' . wp_json_encode( __( 'Added to cart.', 'chilly-premium' ) ) . ';'
+		. 'var viewText=' . wp_json_encode( __( 'View cart', 'chilly-premium' ) ) . ';'
+		. 'var addingText=' . wp_json_encode( __( 'Adding…', 'chilly-premium' ) ) . ';'
+		. 'function confirmAdded(anchor){var live=document.querySelector(".chilly-added-live");'
+		. 'if(!live){live=document.createElement("p");live.className="chilly-added-live";'
+		. 'live.setAttribute("role","status");live.setAttribute("aria-live","polite");'
+		. 'var host=(anchor&&anchor.closest&&anchor.closest("form.cart"))||document.querySelector("form.cart");'
+		. 'if(host&&host.parentNode){host.parentNode.insertBefore(live,host.nextSibling);}'
+		. 'else{var main=document.querySelector("main");if(main){main.insertBefore(live,main.firstChild);}}}'
+		. 'live.textContent="";var span=document.createElement("span");span.textContent=addedText+" ";'
+		. 'var link=document.createElement("a");link.href=cartUrl;link.textContent=viewText;'
+		. 'live.appendChild(span);live.appendChild(link);live.hidden=false;}'
+		. 'document.addEventListener("submit",function(e){var form=e.target;'
+		. 'if(!form.classList||!form.classList.contains("cart")){return;}'
+		. 'if(form.dataset.chillyAdding){e.preventDefault();return;}'
+		. 'form.dataset.chillyAdding="1";'
+		. 'var btn=form.querySelector(".single_add_to_cart_button");'
+		. 'if(btn){btn.setAttribute("aria-disabled","true");btn.classList.add("chilly-adding");'
+		. 'if(!btn.dataset.chillyLabel){btn.dataset.chillyLabel=btn.textContent;}'
+		. 'btn.textContent=addingText;'
+		. 'setTimeout(function(){btn.disabled=true;},0);}},true);'
+		. 'if(window.jQuery){window.jQuery(document.body).on("added_to_cart",function(e,fragments,hash,button){'
+		. 'confirmAdded(button&&button[0]?button[0]:null);});}'
+		. 'document.addEventListener("DOMContentLoaded",function(){'
+		. 'var notice=document.querySelector(".woocommerce-message,.wc-block-components-notice-banner.is-success");'
+		. 'if(notice){notice.scrollIntoView({block:"nearest"});}});'
+		. '})();' );
 }
 
 /* ------------------------------------------------------------ body class */
