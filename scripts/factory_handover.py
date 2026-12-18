@@ -22,17 +22,26 @@ def parse_ts(s):
 def owners_from_labels(labels):
     return [l[6:] for l in labels if l.startswith("agent:") and l[6:] not in DORMANT]
 
+def _first_line(body):
+    for line in (body or "").splitlines():
+        s = line.strip()
+        if s and not s.startswith("<!--"):
+            return s
+    return ""
+
 def classify_comment(body):
-    b = (body or "").strip()
-    if re.search(r"\bHANDOFF\b", b):
-        return "handoff"
-    if re.search(r"\bACK\b", b):
-        return "ack"
-    if re.search(r"\bVERDICT\b|\bPASS\b|\bFAIL\b", b):
-        return "verdict"
-    if f"<!-- {MARKER}:" in b:
-        return "dispatch"
+    # Anchored (#255): quoting HANDOFF/ACK/PASS never resets clocks/fakes Done.
+    first = _first_line(body)
+    if re.match(r"HANDOFF\b", first): return "handoff"
+    if re.match(r"ACK\s+[a-z0-9-]+\b", first): return "ack"
+    if re.match(r"VERDICT\s+(PASS|FAIL)\b", first): return "verdict"
+    if f"<!-- {MARKER}:" in (body or ""): return "dispatch"
     return "other"
+
+def _named_agent(body, allowed):
+    first = _first_line(body)
+    return next((a for a in allowed
+                 if re.search(r"\b"+re.escape(a)+r"\b", first)), None)
 
 def evaluate(issue, comments, now):
     """Return state + required actions for one issue. Pure/deterministic."""
@@ -54,10 +63,14 @@ def evaluate(issue, comments, now):
             state["actions"].append("alert:coordinator:missing-handoff")
         return state
     handoff_at = parse_ts(handoffs[-1]["created_at"])
+    state["handoff_id"] = handoffs[-1].get("id") or handoffs[-1]["created_at"]
     state["deadline"] = {"ack": ACK_DUE_MIN, "verdict": VERDICT_DUE_MIN}
     age_min = (now - handoff_at).total_seconds() / 60
-    ack_after = [c for c in acks if parse_ts(c["created_at"]) >= handoff_at]
-    verdict_after = [c for c in verdicts if parse_ts(c["created_at"]) >= handoff_at]
+    allowed = owners or VALIDATORS
+    ack_after = [c for c in acks if parse_ts(c["created_at"]) >= handoff_at
+                 and _named_agent(c.get("body",""), allowed)]
+    verdict_after = [c for c in verdicts if parse_ts(c["created_at"]) >= handoff_at
+                     and _named_agent(c.get("body",""), allowed+VALIDATORS)]
     if ack_after:
         state["ack"] = ack_after[0]["created_at"]
     elif age_min > ACK_CEILING_MIN:
@@ -69,8 +82,7 @@ def evaluate(issue, comments, now):
     if verdict_after:
         state["verdict"] = verdict_after[-1]["created_at"]
         body = verdict_after[-1].get("body", "")
-        state["actions"].append("close-or-merge" if re.search(r"\bPASS\b", body)
-                                 and not re.search(r"\bFAIL\b", body)
+        state["actions"].append("close-or-merge" if re.match(r"VERDICT\s+PASS\b", _first_line(body))
                                  else "reopen-to-builder")
     elif age_min > VERDICT_DUE_MIN:
         state["breaches"].append("verdict-60m")
@@ -106,8 +118,18 @@ def api(method, path, payload=None):
         print(f"api {method} {path} -> {e.code}")
         return {}
 
+def api_all(path):
+    out, page = [], 1
+    sep = "&" if "?" in path else "?"
+    while True:
+        batch = api("GET", f"{path}{sep}per_page=100&page={page}")
+        if not isinstance(batch, list) or not batch: return out
+        out += batch
+        if len(batch) < 100: return out
+        page += 1
+
 def comment_once(repo, number, key, body):
-    existing = api("GET", f"/repos/{repo}/issues/{number}/comments?per_page=100")
+    existing = api_all(f"/repos/{repo}/issues/{number}/comments")
     if isinstance(existing, list) and any(key in (c.get("body") or "") for c in existing):
         print(f"dedupe skip {key}")
         return None
@@ -125,7 +147,8 @@ def handle_event(event_name, event, repo):
         print("ignore bot comment (loop guard)"); return
     if event_name in ("repository_dispatch", "workflow_dispatch"):
         payload = event.get("client_payload") or event.get("inputs") or {}
-        number = int(payload.get("issue") or 0)
+        try: number = int(payload.get("issue") or 0)
+        except (TypeError, ValueError): number = 0
         kind = event.get("action") or payload.get("event") or "factory-handoff"
         if number:
             add_labels(repo, number, ["status:in-review"] +
@@ -151,7 +174,7 @@ def handle_event(event_name, event, repo):
                 add_labels(repo, ref, ["agent:cicd-devsecops"])
             else:
                 title = f"[factory-alert] {name} failed on {run['head_branch']}"
-                open_alerts = api("GET", f"/repos/{repo}/issues?state=open&labels=factory-alert&per_page=100")
+                open_alerts = api_all(f"/repos/{repo}/issues?state=open&labels=factory-alert")
                 match = [i for i in open_alerts if isinstance(open_alerts, list)
                          and i.get("title") == title] if isinstance(open_alerts, list) else []
                 if match:
@@ -184,16 +207,16 @@ def handle_event(event_name, event, repo):
             print(f"check_run failed: {cr.get('name')} (workflow_run alert owns dedupe)")
         return
     if event_name == "schedule":
-        issues = api("GET", f"/repos/{repo}/issues?state=open&labels=status:in-review&per_page=100")
+        issues = api_all(f"/repos/{repo}/issues?state=open&labels=status:in-review")
         now = datetime.now(timezone.utc)
         for issue in issues if isinstance(issues, list) else []:
             if "pull_request" in issue:
                 continue
-            comments = api("GET", f"/repos/{repo}/issues/{issue['number']}/comments?per_page=100")
+            comments = api_all(f"/repos/{repo}/issues/{issue['number']}/comments")
             st = evaluate(issue, comments if isinstance(comments, list) else [], now)
             for breach in st["breaches"]:
                 comment_once(repo, issue["number"],
-                             alert_key(f"breach-{breach}", issue["number"]),
+                             alert_key(f"breach-{breach}", f"{issue['number']}:{st.get('handoff_id','none')}"),
                              f"ALERT breach `{breach}` on handover. Owners: "
                              f"{', '.join(st['owners']) or 'unassigned'}. "
                              f"ACK +15m / ceiling 30m / verdict +60m. "
