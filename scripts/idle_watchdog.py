@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""SPEC-033 deterministic idle watchdog. Zero model tokens when silent.
+State: $CHILLY_HEARTBEAT or ~/workspace/chilly-factory/heartbeat.json
+{"wip_build":int,"lanes":{slug:{"last_activity":epoch,"status":str,
+ "lease_until":epoch,"last_wake":epoch,"issue":str}}}
+"""
+import argparse, json, os, pathlib, sys, time
+PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build":3,"backend":4,"cicd-devsecops":5}
+BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
+VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
+def derived_wip(lanes,now):
+ # SPEC-055 fix 2026-12-18: wip_build is DERIVED from active build leases,
+ # never the stored static value (stale 3 starved BUILD lanes for hours).
+ return sum(1 for slug,v in lanes.items() if slug in BUILD and v.get("lease_until",0)>now)
+def path():
+ return pathlib.Path(os.environ.get("CHILLY_HEARTBEAT",pathlib.Path.home()/"workspace/chilly-factory/heartbeat.json"))
+def load():
+ p=path()
+ if not p.exists(): return {"wip_build":0,"lanes":{}}
+ try: return json.loads(p.read_text())
+ except Exception: return {"wip_build":0,"lanes":{}}
+def save(d):
+ p=path(); p.parent.mkdir(parents=True,exist_ok=True)
+ tmp=p.with_suffix(".tmp"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
+def check(now):
+ d=load(); lanes=d.get("lanes",{}); idle=[]; wake=[]
+ active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
+ wip=derived_wip(lanes,now)
+ for slug,v in lanes.items():
+  age=now-v.get("last_activity",0)
+  if age>60 and v.get("status")!="blocked-external":
+   idle.append(slug)
+   if v.get("lease_until",0)>now: continue
+   if now-v.get("last_wake",0)<600: continue
+   if slug in BUILD and slug not in VALIDATION and wip>=3: continue
+   wake.append({"lane":slug,"idle_secs":int(age),"issue":v.get("issue","")})
+ wake.sort(key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
+ # SPEC-055: validation cap (3 parallel slices) is separate from Build WIP/lease
+ # cap; a full build lease pool must never starve In Review validators.
+ val=[w for w in wake if w["lane"] in VALIDATION][:3]
+ other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-len(val))]  # total spawn cap 3, validators first
+ wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
+ return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip}
+def main():
+ ap=argparse.ArgumentParser(); sub=ap.add_subparsers(dest="cmd",required=True)
+ c=sub.add_parser("check"); c.add_argument("--now",type=float,default=time.time()); c.add_argument("--mark-wake",action="store_true")
+ h=sub.add_parser("heartbeat"); h.add_argument("slug"); h.add_argument("status",nargs="?",default="working")
+ l=sub.add_parser("lease"); l.add_argument("slug"); l.add_argument("issue"); l.add_argument("--minutes",type=int,default=30)
+ r=sub.add_parser("release"); r.add_argument("slug"); r.add_argument("status",nargs="?",default="idle")
+ a=ap.parse_args(); now=time.time()
+ if a.cmd=="check":
+  out=check(a.now)
+  if a.mark_wake and out["wake"]:
+   d=load()
+   for w in out["wake"]: d["lanes"][w["lane"]]["last_wake"]=a.now
+   save(d)
+  print(json.dumps(out)); return 0
+ d=load(); lane=d.setdefault("lanes",{}).setdefault(a.slug,{})
+ if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(d["lanes"],now)>=3:
+  print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(d["lanes"],now)})); return 2
+ if a.cmd=="heartbeat": lane.update(last_activity=now,status=a.status)
+ elif a.cmd=="lease": lane.update(last_activity=now,status="working",lease_until=now+a.minutes*60,issue=a.issue)
+ elif a.cmd=="release": lane.update(last_activity=now,status=a.status,lease_until=0)
+ d["wip_build"]=derived_wip(d["lanes"],now); save(d); print(json.dumps({a.slug:lane,"wip_build":d["wip_build"]})); return 0
+if __name__=="__main__": sys.exit(main())
