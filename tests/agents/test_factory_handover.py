@@ -106,5 +106,30 @@ check("marker-prefix-no-false-dedupe", fh.comment_once("o/r",1,"factory-dispatch
 fh.api=lambda m,p,payload=None: None
 check("dedupe-fail-closed", fh.comment_once("o/r",1,"factory-dispatch:k:9","HANDOFF x") is None and fh.api_all("/x") is None)
 fh.api=orig
+# retry1 pentest FAIL 7844226769: (3) re-HANDOFF after single incomplete
+# PASS must not reset clocks / switch handoff_id / discard the verdict
+inc=bot+[{"body":"VERDICT PASS qa-playwright evidence","created_at":"2026-12-18T14:20:00Z"},
+ {"id":10,"body":"HANDOFF re-handoff incomplete pass","created_at":"2026-12-18T16:45:00Z"}]
+st=evaluate(issue,inc,parse_ts("2026-12-18T16:50:00Z"))
+check("rehandoff-incomplete-pass-no-reset", st["handoff_id"]==9
+      and "ack-ceiling-30m" in st["breaches"] and "verdict-60m" in st["breaches"])
+check("rehandoff-incomplete-pass-keeps-verdict",
+      any(a=="awaiting-validators:pentest-security,defect-hunter" for a in st["actions"])
+      and "close-or-merge" not in st["actions"])
+# new cycle only after FAIL disposition or complete verdict set
+failc=bot+[{"body":"VERDICT FAIL qa-playwright defect","created_at":"2026-12-18T14:20:00Z"},
+ {"id":11,"body":"HANDOFF fix ready retry","created_at":"2026-12-18T16:45:00Z"}]
+st=evaluate(issue,failc,parse_ts("2026-12-18T16:50:00Z"))
+check("rehandoff-after-fail-new-cycle", st["handoff_id"]==11 and st["breaches"]==[])
+donec=allv+[{"id":12,"body":"HANDOFF next slice","created_at":"2026-12-18T16:45:00Z"}]
+st=evaluate(issue,donec,parse_ts("2026-12-18T16:50:00Z"))
+check("rehandoff-after-complete-pass-new-cycle", st["handoff_id"]==12 and st["breaches"]==[])
+# (4) workflow_run alert dedupe fetch error: fail closed, never POST /issues
+calls=[]
+fh.api=lambda m,p,payload=None: (calls.append((m,p)), None)[1]
+fh.handle_event("workflow_run",{"workflow_run":{"name":"CI","conclusion":"failure",
+ "pull_requests":[],"id":7,"head_branch":"main"}},"o/r")
+check("wf-alert-fetch-error-no-post", not any(m=="POST" for m,p in calls))
+fh.api=orig
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
