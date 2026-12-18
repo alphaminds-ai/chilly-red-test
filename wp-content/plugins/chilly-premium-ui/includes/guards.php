@@ -403,10 +403,10 @@ function cpui_guard_checkout_payment_gate() {
 		}
 		function reconcile(){
 			var gate=document.getElementById('cpui-checkout-gate');
-			var terms=document.querySelector('.cpui-checkout-terms');
+			var terms=document.querySelectorAll('.cpui-checkout-terms,#chilly-checkout-legal');
 			if(hasPaymentControl()){
 				if(gate) gate.remove();
-				if(terms) terms.style.removeProperty('display');
+				terms.forEach(function(t){t.style.removeProperty('display');});
 				return true;
 			}
 			if(gate) return false;
@@ -427,7 +427,7 @@ function cpui_guard_checkout_payment_gate() {
 			wrap.appendChild(gate);
 			// Reconcile the "By placing this order..." banner: no order
 			// can be placed while gated, so it must not imply one can.
-			if(terms) terms.style.display='none';
+			terms.forEach(function(t){t.style.display='none';});
 			return false;
 		}
 		if(!reconcile()){

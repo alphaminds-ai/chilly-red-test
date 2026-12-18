@@ -29,6 +29,7 @@ for needle, label in [
     ("input[name=\"payment_method\"]", "must detect a real payment method and stand down"),
     ("place order", "must detect a real place-order control and stand down"),
     ("cpui-checkout-terms", "terms banner must be reconciled while gated"),
+    ("chilly-checkout-legal", "fixed legal banner must be reconciled while gated"),
     ("setAttribute('role','status')", "gating notice must be announced (role=status)"),
 ]:
     if needle not in guards:
