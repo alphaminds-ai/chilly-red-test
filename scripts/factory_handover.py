@@ -22,6 +22,17 @@ def parse_ts(s):
 def owners_from_labels(labels):
     return [l[6:] for l in labels if l.startswith("agent:") and l[6:] not in DORMANT]
 
+def next_owners_from_labels(labels):
+    # next-owner: = who must act next (#255 retry2); agent: may be the
+    # builder/finder and never implies ACK/verdict rights. Gemini excluded.
+    out = []
+    for l in labels:
+        if l.startswith("next-owner:"):
+            a = l[len("next-owner:"):]
+            if a and a not in DORMANT and a not in out:
+                out.append(a)
+    return out
+
 def _first_line(body):
     for line in (body or "").splitlines():
         s = re.sub(r"<!--.*?-->", "", line).strip().strip("#* ").strip()
@@ -49,7 +60,9 @@ def _named_agent(body, allowed):
 def evaluate(issue, comments, now):
     """Return state + required actions for one issue. Pure/deterministic."""
     labels = [l["name"] if isinstance(l, dict) else l for l in issue.get("labels", [])]
-    owners = owners_from_labels(labels)
+    agent_owners = owners_from_labels(labels)
+    next_owners = next_owners_from_labels(labels)
+    owners = next_owners or agent_owners
     handoffs = [c for c in comments if classify_comment(c.get("body", "")) == "handoff"]
     acks = [c for c in comments if classify_comment(c.get("body", "")) == "ack"]
     verdicts = [c for c in comments if classify_comment(c.get("body", "")) == "verdict"]
@@ -69,7 +82,13 @@ def evaluate(issue, comments, now):
     # clocks or discards verdicts (#255 case 3, retry1). A new cycle starts
     # only after a FAIL disposition or a COMPLETE verdict set on the
     # previous cycle; a single incomplete PASS keeps the original cycle.
-    required = list(VALIDATORS) + (["ui-ux-design"] if "ui-ux-design" in owners else [])
+    # Required verdict set: validators always (SPEC-055), plus every named
+    # next-owner slice (e.g. ui-ux-design) and legacy agent:ui-ux-design.
+    # A pending next-owner therefore blocks close-or-merge (#255 retry2).
+    required = list(VALIDATORS)
+    for a in (["ui-ux-design"] if "ui-ux-design" in agent_owners else []) + next_owners:
+        if a not in required:
+            required.append(a)
     def _verdicts_since(ts, until=None):
         out = {}
         for c in verdicts:
@@ -91,10 +110,12 @@ def evaluate(issue, comments, now):
     state["handoff_id"] = cycle.get("id") or cycle["created_at"]
     state["deadline"] = {"ack": ACK_DUE_MIN, "verdict": VERDICT_DUE_MIN}
     age_min = (now - handoff_at).total_seconds() / 60
-    # ACK: named next-owner OR validator (finisher may omit validator
-    # labels, QA #250); non-owner/non-validator/gemini never counts.
+    # ACK: only a named next-owner; with no next-owner labels, only a
+    # required validator (finisher may omit labels, QA #250). A builder
+    # agent: label alone never ACKs a validator handoff (#255 retry2).
+    ack_allowed = next_owners or required
     ack_after = [c for c in acks if parse_ts(c["created_at"]) >= handoff_at
-                 and _named_agent(c.get("body", ""), owners + VALIDATORS)]
+                 and _named_agent(c.get("body", ""), ack_allowed)]
     if ack_after:
         state["ack"] = ack_after[0]["created_at"]
     elif age_min > ACK_CEILING_MIN:
