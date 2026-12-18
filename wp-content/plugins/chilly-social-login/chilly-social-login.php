@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly Social Login
  * Description: Passwordless login only: email code (auto-register) + social buttons. Google, Facebook, Instagram, TikTok, RedNote, Telegram, WeChat, LINE, KakaoTalk, X, LinkedIn, Microsoft, email login code/magic link for Chilly. Super-admin configured, customer role by default, existing reseller/affiliate roles preserved on link.
- * Version: 2.4.4
+ * Version: 2.4.5
  * (No Network:true header: WP skips network-only plugins on single-site staging; still network-activatable on multisite live.)
  */
 if (!defined('ABSPATH')) exit;
@@ -697,9 +697,76 @@ class Chilly_Social_Login {
        and enabled=yes in settings (dormant otherwise). Frontend email-code
        form only; wp-admin/wp-login untouched, admin exclusion preserved. */
     private static function client_ip() { return (string)($_SERVER['REMOTE_ADDR'] ?? ''); }
+
+    const VERIFY_FAIL = 'That code could not be verified. Check the code or request a new one.';
+    const SEND_RATE = 'Too many login codes requested. Try again later.';
+    /* Test seam only: production value is time(); harness filters csl_now. */
+    private static function now() { return (int)apply_filters('csl_now', time()); }
+    /* Redacted audit log: hashed identifiers only, never code/token/email/IP. */
+    private static function audit($event, $email, $result) {
+        error_log('chilly_login_code ' . json_encode([
+            'event' => $event, 'result' => $result,
+            'email_hash' => substr(hash_hmac('sha256', strtolower((string)$email), wp_salt() . '|csl-audit'), 0, 32),
+            'ip_hash' => substr(hash_hmac('sha256', self::client_ip(), wp_salt() . '|csl-audit'), 0, 32),
+        ]));
+    }
+    /* Atomicity: MySQL named locks (GET_LOCK) serialize send/verify per
+       hashed email and per IP bucket across PHP workers. Fail closed when
+       the lock cannot be obtained; never fall back to racy transients.
+       Lock names are HMACs, so no email/IP is exposed in the lock table. */
+    private static function with_locks($keys, $fail_msg, $fn) {
+        global $wpdb;
+        $names = [];
+        foreach ((array)$keys as $k)
+            $names[] = 'csl_' . substr(hash_hmac('sha256', (string)$k, wp_salt() . '|csl-lock'), 0, 40);
+        $names = array_values(array_unique($names)); sort($names); // fixed order: no deadlock
+        $held = [];
+        try {
+            foreach ($names as $name) {
+                $res = null;
+                if (isset($wpdb) && is_object($wpdb) && method_exists($wpdb, 'get_var') && method_exists($wpdb, 'prepare'))
+                    $res = $wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s,%d)', $name, 10));
+                if ((int)$res !== 1) { self::audit('lock', '', 'unavailable'); throw new Exception($fail_msg); }
+                $held[] = $name;
+            }
+            return $fn();
+        } finally {
+            foreach (array_reverse($held) as $name)
+                if (isset($wpdb) && is_object($wpdb)) $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $name));
+        }
+    }
+    /* Fixed-window counter bucket: incrementing never extends the window. */
+    private static function bucket($key, $window) {
+        $v = get_transient($key); $now = self::now();
+        if (is_array($v) && isset($v['count'], $v['expires_at']) && (int)$v['expires_at'] > $now)
+            return ['count' => (int)$v['count'], 'expires_at' => (int)$v['expires_at']];
+        if (is_numeric($v) && (int)$v > 0) // legacy plain counter from <=2.4.4
+            return ['count' => (int)$v, 'expires_at' => $now + $window];
+        return ['count' => 0, 'expires_at' => $now + $window];
+    }
+    private static function bucket_add($key, $window, $delta) {
+        $b = self::bucket($key, $window);
+        if ($b['count'] <= 0 && $delta > 0) $b['expires_at'] = self::now() + $window;
+        $b['count'] = max(0, $b['count'] + $delta);
+        if ($b['count'] <= 0) { delete_transient($key); return $b; }
+        set_transient($key, $b, max(1, $b['expires_at'] - self::now()));
+        return $b;
+    }
+    private static function code_key($email) { return 'csl_code_' . hash('sha256', strtolower($email)); }
+    private static function magic_index_key($email) { return 'csl_magic_for_' . hash('sha256', strtolower($email)); }
+    /* Code and magic link are one credential pair: killing one kills both. */
+    private static function delete_code_pair($email) {
+        $ctx = get_transient(self::code_key($email));
+        if (is_array($ctx) && !empty($ctx['magic_key']) && is_string($ctx['magic_key']))
+            delete_transient($ctx['magic_key']);
+        $idx = get_transient(self::magic_index_key($email));
+        if (is_string($idx) && $idx !== '') delete_transient($idx);
+        delete_transient(self::magic_index_key($email));
+        delete_transient(self::code_key($email));
+    }
     public static function challenge_issue() {
         $a = random_int(2, 9); $b = random_int(2, 9);
-        $payload = $a . '.' . $b . '.' . time() . '.' . bin2hex(random_bytes(6));
+        $payload = $a . '.' . $b . '.' . self::now() . '.' . bin2hex(random_bytes(6));
         $sig = hash_hmac('sha256', $payload, wp_salt() . '|csl-challenge');
         return ['token' => $payload . '.' . $sig, 'question' => 'What is ' . $a . ' + ' . $b . '?'];
     }
@@ -716,10 +783,14 @@ class Chilly_Social_Login {
         return $h;
     }
     private static function verify_abuse() {
+        self::with_locks(['ip:' . self::client_ip()], 'Security check failed. Refresh and try again.',
+            function () { self::verify_abuse_inner(); });
+    }
+    private static function verify_abuse_inner() {
         $fail_key = 'csl_chal_fail_' . hash('sha256', self::client_ip());
-        if ((int)get_transient($fail_key) >= 10) throw new Exception('Too many failed checks. Try again in 15 minutes.');
+        if (self::bucket($fail_key, 15 * MINUTE_IN_SECONDS)['count'] >= 10) { self::audit('send', '', 'challenge_rate_limited'); throw new Exception('Too many failed checks. Try again in 15 minutes.'); }
         $fail = function ($msg) use ($fail_key) {
-            set_transient($fail_key, (int)get_transient($fail_key) + 1, 15 * MINUTE_IN_SECONDS);
+            self::bucket_add($fail_key, 15 * MINUTE_IN_SECONDS, 1);
             throw new Exception($msg);
         };
         if (!empty($_POST['csl_website'])) $fail('Security check failed. Refresh and try again.'); // honeypot filled = bot
@@ -730,7 +801,7 @@ class Chilly_Social_Login {
         list($a, $b, $iat, $nonce, $sig) = $parts;
         $expect = hash_hmac('sha256', $a . '.' . $b . '.' . $iat . '.' . $nonce, wp_salt() . '|csl-challenge');
         if (!hash_equals($expect, $sig)) $fail('Security check failed. Refresh and try again.');
-        $age = time() - (int)$iat;
+        $age = self::now() - (int)$iat;
         if ($age < 3) $fail('Please wait a few seconds, check your answer, and try again.');
         if ($age > 15 * MINUTE_IN_SECONDS) $fail('This form has expired. Refresh the page and try again.');
         if (!ctype_digit($answer) || (int)$answer !== (int)$a + (int)$b) $fail('Wrong answer to the security question. Try the new question.');
@@ -746,58 +817,129 @@ class Chilly_Social_Login {
     private static function send_code($email) {
         if (!self::configured('magiclink')) throw new Exception('Email login code not enabled.');
         if (!is_email($email)) throw new Exception('Enter a valid email.');
-        $rate_key = 'csl_magic_rate_' . hash('sha256', strtolower($email) . '|' . ($_SERVER['REMOTE_ADDR'] ?? ''));
-        if ((int)get_transient($rate_key) >= 3) throw new Exception('Too many login codes requested. Try again in 15 minutes.');
-        // Per-email global cap: rotating IPs must not reset the budget
-        // (email-bombing a victim / brute-force code churn).
-        $global_key = 'csl_magic_rate_email_' . hash('sha256', strtolower($email));
-        if ((int)get_transient($global_key) >= 6) throw new Exception('Too many login codes requested for this email. Try again in an hour.');
-        // Per-IP cap across ALL emails (rotating victim addresses from one IP).
-        $ip_key = 'csl_magic_rate_ip_' . hash('sha256', self::client_ip());
-        if ((int)get_transient($ip_key) >= 5) throw new Exception('Too many login codes requested. Try again in 15 minutes.');
-        // 20s cooldown per email+IP between sends (resend spam).
-        $cool_key = 'csl_magic_cool_' . hash('sha256', strtolower($email) . '|' . self::client_ip());
-        if (get_transient($cool_key)) throw new Exception('Please wait a few seconds before requesting another code.');
-        set_transient($cool_key, 1, 20);
-        set_transient($ip_key, (int)get_transient($ip_key) + 1, 15 * MINUTE_IN_SECONDS);
-        set_transient($rate_key, (int)get_transient($rate_key) + 1, 15 * MINUTE_IN_SECONDS);
-        set_transient($global_key, (int)get_transient($global_key) + 1, HOUR_IN_SECONDS);
-        $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-        set_transient('csl_code_' . hash('sha256', strtolower($email)), [
-            'hash' => hash_hmac('sha256', $code, wp_salt() . '|' . strtolower($email)),
-            'attempts' => 0, 'link_uid' => get_current_user_id(),
-        ], 10 * MINUTE_IN_SECONDS);
-        $link = '';
-        if (self::magic_link_enabled()) {
-            $token = bin2hex(random_bytes(32));
-            set_transient('csl_magic_' . hash('sha256', $token), ['email' => $email, 'link_uid' => get_current_user_id()], 10 * MINUTE_IN_SECONDS);
-            $link = home_url('/wp-login.php?chilly_magic=' . $token);
-        }
-        if (!self::send_login_email($email, $code, $link)) throw new Exception('Could not send the login code email. Please try again.');
+        // Serialize per email + per IP: caps/cooldown/invalidation are atomic.
+        self::with_locks(['email:' . strtolower($email), 'ip:' . self::client_ip()],
+            'Please try again in a few seconds.', function () use ($email) {
+            $rate_key = 'csl_magic_rate_' . hash('sha256', strtolower($email) . '|' . self::client_ip());
+            $global_key = 'csl_magic_rate_email_' . hash('sha256', strtolower($email));
+            $ip_key = 'csl_magic_rate_ip_' . hash('sha256', self::client_ip());
+            $cool_key = 'csl_magic_cool_' . hash('sha256', strtolower($email) . '|' . self::client_ip());
+            // Preserved limits: 3/15m email+IP, 6/hr email, 5/15m IP, 20s cooldown.
+            foreach ([[$rate_key, 15 * MINUTE_IN_SECONDS, 3, 'email_ip'],
+                      [$global_key, HOUR_IN_SECONDS, 6, 'email'],
+                      [$ip_key, 15 * MINUTE_IN_SECONDS, 5, 'ip']] as $b) {
+                if (self::bucket($b[0], $b[1])['count'] >= $b[2]) {
+                    self::audit('send', $email, 'rate_limited_' . $b[3]);
+                    throw new Exception(self::SEND_RATE);
+                }
+            }
+            if (get_transient($cool_key)) {
+                self::audit('send', $email, 'cooldown');
+                throw new Exception('Please wait a few seconds before requesting another code.');
+            }
+            self::bucket_add($rate_key, 15 * MINUTE_IN_SECONDS, 1);
+            self::bucket_add($global_key, HOUR_IN_SECONDS, 1);
+            self::bucket_add($ip_key, 15 * MINUTE_IN_SECONDS, 1);
+            set_transient($cool_key, 1, 20);
+            $rollback = function () use ($rate_key, $global_key, $ip_key, $cool_key) {
+                self::bucket_add($rate_key, 15 * MINUTE_IN_SECONDS, -1);
+                self::bucket_add($global_key, HOUR_IN_SECONDS, -1);
+                self::bucket_add($ip_key, 15 * MINUTE_IN_SECONDS, -1);
+                delete_transient($cool_key);
+            };
+            // Privileged accounts: uniform outward success, but no code is
+            // issued or mailed, so nothing can be burned or probed.
+            $existing = get_user_by('email', $email);
+            if ($existing && self::is_privileged((int)$existing->ID)) {
+                self::delete_code_pair($email);
+                self::audit('send', $email, 'privileged_blocked');
+                return;
+            }
+            self::delete_code_pair($email); // new request invalidates old code + magic
+            $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+            $issued = self::now(); $expires = $issued + 10 * MINUTE_IN_SECONDS;
+            $link = ''; $token = ''; $magic_key = '';
+            if (self::magic_link_enabled()) {
+                $token = bin2hex(random_bytes(32));
+                $magic_key = 'csl_magic_' . hash('sha256', $token);
+                $link = home_url('/wp-login.php?chilly_magic=' . $token);
+            }
+            $stored = set_transient(self::code_key($email), [
+                'hash' => hash_hmac('sha256', $code, wp_salt() . '|' . strtolower($email)),
+                'attempts' => 0, 'link_uid' => get_current_user_id(),
+                'issued_at' => $issued, 'expires_at' => $expires, 'magic_key' => $magic_key,
+            ], 10 * MINUTE_IN_SECONDS);
+            if (!$stored) { $rollback(); self::audit('send', $email, 'store_failed');
+                throw new Exception('Could not send the login code email. Please try again.'); }
+            if ($magic_key !== '') {
+                $ok = set_transient($magic_key, ['email' => $email, 'link_uid' => get_current_user_id(),
+                    'issued_at' => $issued, 'expires_at' => $expires], 10 * MINUTE_IN_SECONDS);
+                $ok = set_transient(self::magic_index_key($email), $magic_key, 10 * MINUTE_IN_SECONDS) && $ok;
+                if (!$ok) { self::delete_code_pair($email); $rollback();
+                    self::audit('send', $email, 'store_failed');
+                    throw new Exception('Could not send the login code email. Please try again.'); }
+            }
+            if (!self::send_login_email($email, $code, $link)) {
+                self::delete_code_pair($email); $rollback();
+                self::audit('send', $email, 'mail_failed');
+                throw new Exception('Could not send the login code email. Please try again.');
+            }
+            self::audit('send', $email, 'sent');
+        });
     }
     private static function verify_code($email, $code) {
         if (!self::configured('magiclink')) throw new Exception('Email login code not enabled.');
-        if (!is_email($email) || strlen($code) !== 6) throw new Exception('Enter your email and the 6-digit code.');
-        $key = 'csl_code_' . hash('sha256', strtolower($email));
-        $ctx = get_transient($key);
-        if (!$ctx || empty($ctx['hash'])) throw new Exception('Code expired or already used. Request a new code.');
-        if ((int)($ctx['attempts'] ?? 0) >= 5) { delete_transient($key); throw new Exception('Too many wrong attempts. Request a new code.'); }
-        $expect = hash_hmac('sha256', $code, wp_salt() . '|' . strtolower($email));
-        // Failed verifies are capped per email across codes/IPs too, so
-        // requesting a fresh code does not reset the guessing budget.
-        $fail_key = 'csl_code_fail_' . hash('sha256', strtolower($email));
-        if ((int)get_transient($fail_key) >= 15) { delete_transient($key); throw new Exception('Too many wrong attempts. Try again in an hour.'); }
-        if (!hash_equals($ctx['hash'], $expect)) {
-            set_transient($fail_key, (int)get_transient($fail_key) + 1, HOUR_IN_SECONDS);
-            $ctx['attempts'] = (int)($ctx['attempts'] ?? 0) + 1;
-            if ($ctx['attempts'] >= 5) delete_transient($key);
-            else set_transient($key, $ctx, 10 * MINUTE_IN_SECONDS);
-            throw new Exception('Wrong code. ' . max(0, 5 - $ctx['attempts']) . ' attempts left.');
+        // One uniform error for every failure shape: no enumeration oracle.
+        if (!is_email($email) || strlen($code) !== 6) {
+            self::audit('verify', $email, 'invalid_format');
+            throw new Exception(self::VERIFY_FAIL);
         }
-        delete_transient($key); // single-use
-        $user = get_user_by('email', $email);
-        // Auto-register new users as native Woo customer; existing roles preserved.
-        return $user ? (int)$user->ID : self::create_customer($email);
+        return self::with_locks(['email:' . strtolower($email)], self::VERIFY_FAIL,
+            function () use ($email, $code) {
+            $key = self::code_key($email);
+            $fail_key = 'csl_code_fail_' . hash('sha256', strtolower($email));
+            $ctx = get_transient($key);
+            if (!is_array($ctx) || empty($ctx['hash']) || !is_string($ctx['hash'])
+                || empty($ctx['expires_at'])) { // incl. legacy <=2.4.4 codes: fail closed
+                self::delete_code_pair($email);
+                self::audit('verify', $email, 'no_active_code');
+                throw new Exception(self::VERIFY_FAIL);
+            }
+            if (self::now() >= (int)$ctx['expires_at']) {
+                self::delete_code_pair($email);
+                self::audit('verify', $email, 'expired');
+                throw new Exception(self::VERIFY_FAIL);
+            }
+            if ((int)($ctx['attempts'] ?? 0) >= 5) {
+                self::delete_code_pair($email);
+                self::audit('verify', $email, 'attempts_exhausted');
+                throw new Exception(self::VERIFY_FAIL);
+            }
+            $expect = hash_hmac('sha256', $code, wp_salt() . '|' . strtolower($email));
+            if (!hash_equals($ctx['hash'], $expect)) {
+                // Wrong guesses always burn an attempt (5/code) and count to
+                // the 15/hr bucket, whose fixed window never extends. The
+                // bucket never deletes a code before the match check, so a
+                // victim holding the correct code is not locked out; the
+                // guessing budget is bounded by attempts/code + send caps.
+                $bucket = self::bucket_add($fail_key, HOUR_IN_SECONDS, 1);
+                $ctx['attempts'] = (int)($ctx['attempts'] ?? 0) + 1;
+                if ($ctx['attempts'] >= 5) self::delete_code_pair($email);
+                else set_transient($key, $ctx, max(1, (int)$ctx['expires_at'] - self::now()));
+                self::audit('verify', $email, $bucket['count'] >= 15 ? 'wrong_fail_cap' : 'wrong');
+                throw new Exception(self::VERIFY_FAIL);
+            }
+            $user = get_user_by('email', $email);
+            if ($user && self::is_privileged((int)$user->ID)) {
+                // Correct but privileged: do not burn the code, do not reveal.
+                self::audit('verify', $email, 'privileged_blocked');
+                throw new Exception(self::VERIFY_FAIL);
+            }
+            self::delete_code_pair($email); // atomic single-use under the lock
+            delete_transient($fail_key);    // success clears the fail bucket
+            self::audit('verify', $email, 'success');
+            return $user ? (int)$user->ID : self::create_customer($email);
+        });
     }
     public static function ajax_send_code() {
         if (!isset($_POST['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'])), 'csl_magic'))
@@ -815,7 +957,7 @@ class Chilly_Social_Login {
                 preg_replace('/\D/', '', (string)wp_unslash($_POST['chilly_code'] ?? ''))
             );
         } catch (Exception $e) { wp_send_json_error(['message' => $e->getMessage()], 400); }
-        if (self::is_privileged($uid)) wp_send_json_error(['message' => 'Admin accounts must sign in with password at wp-login.'], 403);
+        if (self::is_privileged($uid)) wp_send_json_error(['message' => self::VERIFY_FAIL], 400); // unreachable: verify_code checks first
         wp_set_current_user($uid); wp_set_auth_cookie($uid, true);
         wp_send_json_success(['redirect' => self::login_dest($uid)]);
     }
@@ -845,10 +987,29 @@ class Chilly_Social_Login {
         try {
             if (!self::configured('magiclink') || !self::magic_link_enabled()) throw new Exception('Magic link not enabled.');
             $key = 'csl_magic_' . hash('sha256', $token);
-            $ctx = get_transient($key); delete_transient($key);
-            if (!$ctx || empty($ctx['email'])) throw new Exception('Login link expired or already used.');
-            $user = get_user_by('email', $ctx['email']);
-            $uid = $user ? $user->ID : self::create_customer($ctx['email']);
+            $peek = get_transient($key);
+            if (!is_array($peek) || empty($peek['email']) || !is_string($peek['email']))
+                throw new Exception('Login link expired or already used.');
+            $email = $peek['email'];
+            $uid = self::with_locks(['email:' . strtolower($email)],
+                'Login link expired or already used.', function () use ($key, $email) {
+                $ctx = get_transient($key); // re-read under lock: single-use
+                if (!is_array($ctx) || empty($ctx['email']) || empty($ctx['expires_at'])
+                    || self::now() >= (int)$ctx['expires_at']) {
+                    self::delete_code_pair($email);
+                    self::audit('magic', $email, 'expired_or_used');
+                    throw new Exception('Login link expired or already used.');
+                }
+                $user = get_user_by('email', $email);
+                if ($user && self::is_privileged((int)$user->ID)) {
+                    self::audit('magic', $email, 'privileged_blocked');
+                    throw new Exception('Login link expired or already used.');
+                }
+                self::delete_code_pair($email); // kills token + paired code
+                delete_transient('csl_code_fail_' . hash('sha256', strtolower($email)));
+                self::audit('magic', $email, 'success');
+                return $user ? (int)$user->ID : self::create_customer($email);
+            });
             self::login_uid($uid);
         } catch (Exception $e) { wp_die(esc_html($e->getMessage())); }
     }
@@ -872,7 +1033,7 @@ if (empty($GLOBALS['chilly_social_login_bootstrapped']) && class_exists('Chilly_
         if (method_exists('Chilly_Social_Login', 'init')) Chilly_Social_Login::init();
         // One-time LiteSpeed purge on version change (mirrors Chilly UI):
         // a stale cached /my-account/ must not mask icon/CSS deploys.
-        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.4') { update_option('chilly_csl_v', '2.4.4'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
+        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.5') { update_option('chilly_csl_v', '2.4.5'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
     } catch (Throwable $e) {
         error_log('Chilly Social Login bootstrap failed: ' . $e->getMessage());
     }
