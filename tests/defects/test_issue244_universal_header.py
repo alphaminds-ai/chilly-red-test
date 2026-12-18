@@ -45,5 +45,14 @@ if 'QA-COMBO' not in qa:
 if 'eval-timeout' not in qa:
     fails.append('qa_gate.mjs page.evaluate has no hard timeout (hangs to job cancel)')
 
+# staging 390 cart screenshot: legacy select visible, lang pill empty, login clipped
+if 'header select{display:none!important}' not in guards:
+    fails.append('guards do not hide legacy header select on cart/checkout')
+if 'body.chilly-premium header.chilly-header .chilly-logo__img' not in guards:
+    fails.append('mobile logo shrink loses specificity to theme')
+if '.chilly-lang-pill span{display:inline!important}' not in guards:
+    fails.append('mobile lang pill EN span hidden')
+if "querySelectorAll('select')" not in js:
+    fails.append('cpui rebuild does not remove legacy header selects')
 print('FAIL', fails) if fails else print('issue244 universal header PASS')
 sys.exit(1 if fails else 0)
