@@ -50,7 +50,6 @@ require_once CPUI_DIR . 'includes/helpers.php';
 require_once CPUI_DIR . 'includes/shortcodes.php';
 require_once CPUI_DIR . 'includes/admin.php';
 require_once CPUI_DIR . 'includes/guards.php'; // SPEC-009 checkout/routing guards.
-require_once CPUI_DIR . 'includes/cart-checkout-budget.php'; // ALP-90 cart/checkout script budget + CSP.
 require_once CPUI_DIR . 'includes/sitemap.php'; // ALP-87 XML sitemap chain.
 require_once CPUI_DIR . 'includes/support-route.php'; // ALP-88 support/contact route.
 require_once CPUI_DIR . 'includes/install-wizard.php'; // ALP-105 US-007 QR + SM-DP+ install wizard.
