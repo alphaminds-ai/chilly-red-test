@@ -8,6 +8,7 @@ import argparse, json, os, pathlib, sys, time
 PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build":3,"backend":4,"cicd-devsecops":5}
 BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
 VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
+DORMANT={"gemini"}  # SPEC-056 dormant, never wake
 def derived_wip(lanes,now):
  # SPEC-055 fix 2026-12-18: wip_build is DERIVED from active build leases,
  # never the stored static value (stale 3 starved BUILD lanes for hours).
@@ -28,9 +29,11 @@ def check(now):
  d=load(); lanes=d.get("lanes",{}); idle=[]; wake=[]
  active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
  wip=derived_wip(lanes,now)
+ dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease")]
  for slug,v in lanes.items():
+  if slug in DORMANT: continue
   age=now-v.get("last_activity",0)
-  if age>60 and v.get("status")!="blocked-external":
+  if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
    if v.get("lease_until",0)>now: continue
    if now-v.get("last_wake",0)<600: continue
@@ -43,13 +46,13 @@ def check(now):
  nonval_leases=sum(1 for slug,v in lanes.items() if slug not in VALIDATION and v.get("lease_until",0)>now)
  other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
- return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip}
+ return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,"active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,"dormant":sorted(DORMANT & set(lanes))}
 def main():
  ap=argparse.ArgumentParser(); sub=ap.add_subparsers(dest="cmd",required=True)
  c=sub.add_parser("check"); c.add_argument("--now",type=float,default=time.time()); c.add_argument("--mark-wake",action="store_true")
  h=sub.add_parser("heartbeat"); h.add_argument("slug"); h.add_argument("status",nargs="?",default="working")
  l=sub.add_parser("lease"); l.add_argument("slug"); l.add_argument("issue"); l.add_argument("--minutes",type=int,default=30)
- r=sub.add_parser("release"); r.add_argument("slug"); r.add_argument("status",nargs="?",default="idle")
+ r=sub.add_parser("release"); r.add_argument("slug"); r.add_argument("status",nargs="?",default="idle"); r.add_argument("--verdict",action="store_true")
  a=ap.parse_args(); now=time.time()
  if a.cmd=="check":
   out=check(a.now)
@@ -61,8 +64,12 @@ def main():
  d=load(); lane=d.setdefault("lanes",{}).setdefault(a.slug,{})
  if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(d["lanes"],now)>=3:
   print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(d["lanes"],now)})); return 2
- if a.cmd=="heartbeat": lane.update(last_activity=now,status=a.status)
- elif a.cmd=="lease": lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue)
- elif a.cmd=="release": lane.update(last_activity=now,status=a.status,lease_until=0)
+ if a.cmd=="heartbeat":
+  # dropped-lease prevention: heartbeat never clears an active lease/verdict duty
+  lane.update(last_activity=now,status="working" if lane.get("lease_until",0)>now else a.status)
+ elif a.cmd=="lease": lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue,dropped_lease=False)
+ elif a.cmd=="release":
+  dropped=lane.get("lease_until",0)>now and not a.verdict
+  lane.update(last_activity=now,status=a.status,lease_until=0,dropped_lease=bool(dropped))
  d["wip_build"]=derived_wip(d["lanes"],now); save(d); print(json.dumps({a.slug:lane,"wip_build":d["wip_build"]})); return 0
 if __name__=="__main__": sys.exit(main())
