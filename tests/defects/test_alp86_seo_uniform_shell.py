@@ -90,8 +90,8 @@ order = [section.find(t) for t in ["data-chilly-currency", "data-theme-toggle",
 if -1 in order or order != sorted(order):
     fails.append(f"SEO header control order differs from home: {order}")
 for needle, label in [
-    ("flags/us.svg", "language pill flag (home) missing"),
-    ("<span>EN</span>", "language pill EN label missing"),
+    ("flags/' . $locale_flag", "language pill flag must follow locale (round 3)"),
+    ("esc_html( $locale_short )", "language pill code must follow locale (round 3)"),
     ("chilly-currency-code", "currency pill code span (home) missing"),
     ("chilly-icon-moon", "theme toggle moon icon missing"),
     ("chilly-icon-sun", "theme toggle sun icon missing"),
@@ -123,3 +123,52 @@ if fails:
     print("FAIL ALP-86: " + "; ".join(fails))
     sys.exit(1)
 print("PASS ALP-86 SEO pages uniform shell guard (round 2 universal controls)")
+
+# --- Round 3 (QV 2026-12-18 08:52 FAIL items only): home visible header was
+# NOT identical to SEO (legacy inline JS killCartLinks removes the universal
+# cart anchor, legacy CSS hides Log in at all widths, duplicate hidden legacy
+# .chilly-header-right set re-injected after one-shot clean, href order
+# /my-account/ before /cart/); language pill stayed EN/US-flag/English aria
+# after Espanol choice on SEO pages; home language choice lands on /es/
+# legacy shell (no data-theme/universal controls).
+main_js = (ROOT / "wp-content/themes/chilly-premium/assets/js/main.js").read_text()
+# Home VISIBLE controls: header.php order + persistent guard restoring them.
+home_order = [home_header.find(t) for t in ["data-chilly-currency", "data-theme-toggle",
+              "data-chilly-language", "chilly-cart-link", "chilly-login-btn"]]
+if -1 in home_order or home_order != sorted(home_order):
+    fails.append(f"home header control order differs: {home_order}")
+for needle, label in [
+    ("ALP-86 round 3", "round-3 home guard marker missing in main.js"),
+    ("ensureUniversalHeader", "persistent home header guard missing"),
+    ("chilly-cart-link", "guard must restore removed universal cart link"),
+    ("chilly-login-btn", "guard must restore hidden Log in"),
+    ("max-width: 412px", "Log in hidden <=412 by design must be honoured"),
+    ("inline-flex", "guard must force visible display on cart/login"),
+    ("setInterval", "legacy re-injection needs interval guard, not one-shot"),
+    ("syncLangFlag", "home language pill flag must sync with chosen language"),
+    ("es:'es'", "flag map must include es->es.svg"),
+    ("en:'us'", "flag map must include en->us.svg"),
+]:
+    if needle not in main_js:
+        fails.append(label)
+# Legacy duplicate set removal must be in the persistent path (observer/interval),
+# not only the one-shot clean at load.
+if main_js.count("ensureGuarded") < 5:
+    fails.append("ensureUniversalHeader must run on load + observer/interval")
+# SEO language pill reflects chosen language (server locale + JS sync).
+for needle, label in [
+    ("syncLangPill", "SEO shell JS must sync language pill after choice"),
+    ("googtrans", "SEO pill sync must read googtrans cookie"),
+    ("locale_code", "SEO shell must derive locale from URL prefix server-side"),
+    ("locale_flag", "SEO pill flag must follow locale, not hardcoded US"),
+    ("locale_label", "SEO pill aria-label must follow locale, not English"),
+    ("'' === $path", "locale home (/es/) must get uniform shell too"),
+]:
+    if needle not in section:
+        fails.append(label)
+if "'flags/us.svg' ); ?>\" alt=\"\" width=\"20\" height=\"15\" loading=\"lazy\"><span>EN</span>" in section:
+    fails.append("SEO pill still hardcoded EN/US")
+if fails:
+    print("FAIL ALP-86 round3: " + "; ".join(fails))
+    sys.exit(1)
+print("PASS ALP-86 round 3 home visible controls + language pill sync")
