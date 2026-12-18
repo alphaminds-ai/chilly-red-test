@@ -273,6 +273,15 @@ body.woocommerce-checkout .chilly-bottom-nav{display:none}
 .woocommerce-message,.woocommerce-info,.woocommerce-error{border-radius:14px;border-top-width:3px;
  background:var(--surface);color:var(--ink);box-shadow:var(--shadow-sm);overflow-wrap:break-word}
 .woocommerce-message{border-top-color:var(--success)}.woocommerce-info{border-top-color:var(--info)}
+/* ALP-103 add-to-cart confirmation (store-notices block + live region) */
+.wc-block-store-notices{margin:0 0 16px}
+.wc-block-components-notice-banner{border-radius:14px;background:var(--surface);color:var(--ink);
+ box-shadow:var(--shadow-sm);overflow-wrap:break-word}
+.wc-block-components-notice-banner.is-success{border-top:3px solid var(--success)}
+.chilly-added-live{margin:12px 0 0;padding:12px 16px;border-radius:14px;border:1px solid var(--border);
+ border-top:3px solid var(--success);background:var(--surface);color:var(--ink);font-weight:600}
+.chilly-added-live a{color:var(--info);text-decoration:underline}
+.single_add_to_cart_button.chilly-adding{opacity:.65;pointer-events:none}
 .woocommerce-error{border-top-color:var(--chilly-red)}
 .woocommerce table.shop_table{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)}
 .woocommerce table.shop_table th,.woocommerce table.shop_table td{border-color:var(--border)}
