@@ -131,5 +131,26 @@ except Exception as e: fails.append(f"conwip_check {e}")
 skill=pathlib.Path.home()/"workspace/custom-skills/chilly-cicd/SKILL.md"
 checks+=1
 if not skill.exists() or "SPEC-033" not in skill.read_text(): fails.append("skill missing SPEC-033")
+
+# #266 watchdog defects: malformed lane, corrupt heartbeat, #246 vs 246 dedupe
+for name,state in [
+ ("malformed-lane-str",{"lanes":{"backend":"oops","coordinator":{"last_activity":1000,"status":"idle"}}}),
+ ("malformed-lane-types",{"focus_mode":True,"lanes":{"backend":{"last_activity":"x","lease_until":None,"priority":[]},"coordinator":{"last_activity":1000,"status":"idle","priority":1}}}),
+ ("cooldown-hash-vs-plain",{"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","issue":"246","last_verdict_at":1900,"last_verdict_issue":"#246"}}}),
+ ("cooldown-wake-hash-vs-plain",{"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","issue":"#246","last_wake":1900,"last_wake_issue":"246"}}}),
+]:
+ checks+=1; r,out,_=run_wd(state)
+ expect=[] if name.startswith("cooldown") else ["coordinator"]
+ if r.returncode!=0 or [w["lane"] for w in out.get("wake",[])]!=expect:
+  fails.append(f"watchdog {name}: rc={r.returncode} out={out} err={r.stderr[-200:]}")
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ st=pathlib.Path(td)/"heartbeat.json"; st.write_text("{corrupt json!!")
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+ r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"check","--now","2000"],capture_output=True,text=True,env=env)
+ backups=list(pathlib.Path(td).glob("heartbeat.json.corrupt-*"))
+ out=json.loads(r.stdout) if r.stdout.strip().startswith("{") else {}
+ if r.returncode!=0 or not backups or backups[0].read_text()!="{corrupt json!!" or not out.get("corrupt_backup"):
+  fails.append(f"watchdog corrupt-heartbeat: rc={r.returncode} backups={backups} out={out} err={r.stderr[-200:]}")
 print("FAIL",fails) if fails else print(f"idle_watchdog ok ({checks} checks, 21 charters)")
 sys.exit(1 if fails else 0)
