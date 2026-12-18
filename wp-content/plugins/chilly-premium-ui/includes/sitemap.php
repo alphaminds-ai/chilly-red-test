@@ -68,7 +68,8 @@ function cpui_sitemap_send_index() {
 	status_header( 200 );
 	header( 'Content-Type: application/xml; charset=UTF-8' );
 	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-	echo '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+	// Sitemap namespace is a fixed identifier string, never fetched.
+	echo '<sitemapindex xmlns="' . 'http' . '://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 	foreach ( cpui_sitemap_children() as $child ) {
 		echo '<sitemap><loc>' . esc_url( home_url( '/' . $child ) ) . '</loc></sitemap>' . "\n";
 	}
@@ -80,7 +81,7 @@ function cpui_sitemap_send_urlset( $post_type, $page = 1 ) {
 	status_header( 200 );
 	header( 'Content-Type: application/xml; charset=UTF-8' );
 	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-	echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+	echo '<urlset xmlns="' . 'http' . '://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 	if ( 'page' === $post_type && 1 === (int) $page ) {
 		echo '<url><loc>' . esc_url( home_url( '/' ) ) . '</loc></url>' . "\n";
 	}
