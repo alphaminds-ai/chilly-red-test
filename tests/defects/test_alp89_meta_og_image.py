@@ -62,7 +62,7 @@ check("is_front_page" in php,
       "front-page description skip missing (legacy already emits one)")
 for fn in ("get_the_excerpt", "strip_shortcodes", "get_post_thumbnail_id",
            "get_theme_mod( 'custom_logo'", "get_site_icon_url",
-           "esc_attr", "esc_url"):
+           "esc_attr", "esc_url", "chilly-red-favicon.png", "file_exists"):
     check(fn in php, f"derivation/escaping missing {fn}")
 for guard in ("is_admin", "is_feed", "is_search", "is_404"):
     check(guard in php, f"guard missing {guard}")
