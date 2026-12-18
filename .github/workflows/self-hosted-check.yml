@@ -1,0 +1,48 @@
+name: Self-hosted runner check
+
+# Full routine automated check on the Muse VM ephemeral self-hosted
+# runner (private repository only). Proves the runner end to end and
+# re-runs the routine gates that moved off GitHub-hosted minutes.
+# Required branch-protection checks stay on GitHub-hosted runners.
+# See docs/SELF-HOSTED-RUNNER.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: self-hosted-check
+  cancel-in-progress: false
+
+jobs:
+  routine-check:
+    name: Routine gates on self-hosted runner
+    runs-on: [self-hosted, linux, x64, chilly-routine]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Runner identity
+        run: |
+          echo "runner=$RUNNER_NAME os=$RUNNER_OS arch=$RUNNER_ARCH"
+          id
+          python3 --version
+          node --version
+          git --version
+      - name: Stage 01-03 requirements design planning gate
+        run: python3 scripts/seven_stage_gate.py
+      - name: Stage 05 OWASP DevSecOps gate
+        run: python3 scripts/security_gate.py
+      - name: Stage 6 security and defect slices
+        run: |
+          python3 scripts/stage6_gate.py --slice security
+          python3 scripts/stage6_gate.py --slice defect
+      - name: Asset and JavaScript syntax check
+        run: |
+          python3 scripts/check_assets.py
+          find wp-content -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
+          node --check scripts/qa_gate.mjs
