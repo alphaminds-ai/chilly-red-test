@@ -35,7 +35,7 @@ if (!defined('ABSPATH')) {
     if (isset($wpdb)) {
         $wpdb->save_queries = true;
     }
-    $request_id = substr(md5(uniqid('', true)), 0, 8);
+    $request_id = bin2hex(random_bytes(4));
     $write = function (array $row) use ($log) {
         if (file_exists($log) && filesize($log) > 262144) {
             return;
