@@ -633,3 +633,20 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 
 	return $html;
 }
+
+/**
+ * ALP-84: explicit top rewrite rules for the landing pages. They are
+ * published (REST + ?pagename= 200) but pretty permalinks still 404
+ * after a version-gated flush, so do not rely on verbose page rules.
+ */
+add_action( 'init', 'cpui_guard_landing_rewrite_rules', 5 );
+function cpui_guard_landing_rewrite_rules() {
+	$slugs = array(
+		'esim-for-5g', 'esim-for-whatsapp', 'esim-for-business',
+		'esim-for-hajj-umrah', 'esim-for-hotspot', 'esim-for-remote-work',
+		'europe-esim', 'asia-esim', 'africa-esim',
+	);
+	foreach ( $slugs as $slug ) {
+		add_rewrite_rule( '^' . $slug . '/?$', 'index.php?pagename=' . $slug, 'top' );
+	}
+}
