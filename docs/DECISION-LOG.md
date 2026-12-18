@@ -4,7 +4,7 @@
 Supersedes SPEC-056 dormant-not-deleted below (historical). Gemini is
 removed from the agent roster (22 -> 21 active), assignment, next-owner
 labels, dispatcher/watchdog and dashboard; `agents/gemini.md` deleted and
-CODEOWNERS Gemini lines removed. Do not call the Gemini API. Owners:
+CODEOWNERS Gemini lines removed. Do not call Gemini. Replacement owners are:
 improvement/PIP = Coordinator + Architect/Product/Quality; blocker
 way-outs = Coordinator + Architect; reviews = Architect/Quality/Security/
 Defect Hunter/Frontend/Integration/Product; keep/fix/rebuild =
