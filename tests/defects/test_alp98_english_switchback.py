@@ -83,7 +83,8 @@ apply = main_js.split("function applyLanguage")[1].split("function applyPickerCh
 if "value === 'en'" not in apply or "clearChillyLanguageCookies()" not in apply:
     fails.append("applyLanguage('en') does not clear cookies")
 # English flag-link switch-back clears before navigation (capture phase).
-if 'a[data-chilly-lang="en"]' not in main_js or "clearChillyLanguageCookies()" not in main_js.split('a[data-chilly-lang="en"]')[1][:400]:
+_link = main_js.split("closest('a[data-chilly-lang=\"en\"]')")[1][:400] if "closest('a[data-chilly-lang=" in main_js else ""
+if "clearChillyLanguageCookies()" not in _link or "}, true);" not in _link:
     fails.append("English link click does not clear cookies before navigation")
 # English page load with stale cookies self-heals + syncs every control.
 sync = main_js.split("function syncPickerInitial")[1].split("syncPickerInitial();")[0] \
