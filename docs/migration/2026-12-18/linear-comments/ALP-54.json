@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-54",
+  "github_issue_number": 137,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/137",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-54/high46-e11supplier-api-supplier-api-unified-interface",
+  "title": "[High46 E11][supplier-api] Supplier API: unified interface, eSIMAccess/Quadcell/Multibyte + MCP (US-091, US-092, US-093, US-094, US-097)",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "e527d113-4bf4-4500-be28-4d792a3fa347",
+      "body": "Coordinator 06:00 Dubai pull: parked In Progress->Todo. Build SLA breach, no executor/evidence this cycle; frees Build slot for defect ALP-100 (defect>In Review>High, CONWIP9). Not Done, no scope change.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:04:49.694Z",
+      "updatedAt": "2026-12-18T02:04:49.669Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b34105b7-2683-4994-8406-ad3e5f758275",
+      "body": "[supplier-api] Slice done, awaiting QA (not Done). SPEC-002 was 5-line stub: expanded with normalized ops table (balance/catalog/provision/usage/topup/refund_cancel/webhook_or_poll x eSIMAccess/Quadcell/Multibyte, supported|unknown|blocked-pending-input, no invented endpoints), dry-run guard (dry_run_blocked, no network/balance change), idempotency (confirmation+key, replay/conflict, no blind write retry), normalized error mapping, redaction. SPEC-010 verified adequate, unchanged. Files: specs/002-supplier-api-contracts.md, tests/api/unified-contract.json, tests/api/test_unified_supplier_contract.py (T-API-U1..U4), tests/run.py wiring. Evidence: test_unified_supplier_contract pass; test_supplier_rate_mapping pass; python3 tests/run.py => TDD checks pass: 43 specs, fixtures ok. Blocker (external, not waiting): Multibyte apiToken/Rate Plan ID/endpoint/rate sheet pending supplier; Quadcell price/QR gate US-093. Next: QA/backend+pentest+architect validate; staging read-only checks when supplier plugins exist. Dry-run ON, live parked, no supplier calls.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:23:03.841Z",
+      "updatedAt": "2026-12-17T19:23:03.833Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-22",
+  "github_issue_number": 105,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/105",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-22/spec-008-w1-role-mail-identity-spec-accountsorderssupportpartners-dkim",
+  "title": "[SPEC-008 W1] Role-mail identity spec: accounts/orders/support/partners + DKIM state",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "8eb32a9d-3628-46ee-ad2f-278d0a29890a",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: support-chatbot (Customer Ops) + backend. Next: role-mail identity verify + DKIM way-out (BonoHost/SMTP). Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:08.350Z",
+      "updatedAt": "2026-12-17T15:15:08.331Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

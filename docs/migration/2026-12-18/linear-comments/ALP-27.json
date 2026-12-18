@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-27",
+  "github_issue_number": 110,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/110",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-27/spec-008-w1-2-legalcompliance-checkoutrefundeligibility-copy-review",
+  "title": "[SPEC-008 W1-2] Legal/compliance: checkout/refund/eligibility copy review",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "596566cd-0b4b-4055-93b4-a6899ca73751",
+      "body": "Watchdog 2026-12-18 12:31 Dubai (legal-compliance, pointer ALP-77): spawn withheld, lease cap 3/3 on recheck (cicd-devsecops ALP-85 to ~12:43, pentest-security ALP-105 to ~12:39, payments ALP-62 to ~13:00) + build WIP 3/3, idle 22 payload / 21-22 recheck. ALP-77 is High Backlog behind defects, no build until defect queue clears/coordinator pulls. Lane queue (agent:legal-compliance) is only ALP-27 Medium Backlog; no legal defect/In Review validator. ALP-27 queued next free lease for readiness inventory only (privacy/terms/refund/consent + fixed-vs-FUP/device/crypto copy vs ALP-16/17), final copy for Sohail/counsel, no legal/pricing decision or publishing. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1231-legal-compliance-alp27.md. Not Done, not blocked-external. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:32:40.473Z",
+      "updatedAt": "2026-12-18T08:32:40.428Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "94f608d8-6b7f-44cb-aeeb-76a8753b614c",
+      "body": "Watchdog legal-compliance slice 2026-12-17 23:33 Dubai (lease 30m, review only, not legal advice): staging /privacy-policy/ 200, footer /terms/+/refund-policy/ 301->canonical terms-and-conditions/refund-and-returns-policy 200 (footer should link canonical directly). Copy audit: Terms refund x9/crypto x5/NOWPayments x1/fair-use x2/device x8; gaps both pages consent/eligibility/expired-payment/throttle-FUP/chargeback = 0, so ALP-27 acceptance not yet evidenced. Next: product validator, draft clauses for Sohail/counsel morning approval. Evidence: workspace/chilly-factory/watchdog-2026-12-17-2331/legal-compliance.md. Complete stays 0.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:33:42.743Z",
+      "updatedAt": "2026-12-17T19:33:42.728Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9e5647c7-8dfb-4e1a-973e-72119f20deb0",
+      "body": "Idle-lane pickup 2026-12-17 20:50 Asia/Dubai — legal-compliance copy review next (staging only, live parked, dry-run ON; not legal advice, Sohail/counsel approves final copy). Readiness only, no publish.\n\nNext ready work (owner legal-compliance, validator product):\n- [ ] Line-by-line review vs ALP-16/17: privacy/terms/refund/consent, checkout eligibility, device-compatibility disclaimer.\n- [ ] Honest-plan copy: fixed-data vs FUP/throttled unlimited (speed after allowance, daily cap, hard-stop) matches US-002 disclosure wording; no 'unlimited' without throttle stated.\n- [ ] Crypto payment states: pending/expired/underpaid/refund-manual wording matches ALP-45 US-005 states; no chargeback promise for crypto.\n- [ ] Claims sweep: no destination/client/partner claims or logos without proof; no email address displayed on site copy.\n- [ ] Output: redline list (page, current, proposed, reason) in this issue for product + Sohail/counsel approval; staging-only application after approval.\nBlocker: final copy approval = Sohail/counsel (external to factory); review/redline itself is internal and ready now.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:11.081Z",
+      "updatedAt": "2026-12-17T16:52:11.064Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

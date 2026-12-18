@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-103",
+  "github_issue_number": 186,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/186",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-103/defect-hunter-add-to-cart-gives-zero-visible-feedback-staging",
+  "title": "[defect-hunter] Add-to-cart gives zero visible feedback (staging)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "168355ed-aa3f-4356-b680-879ae9e71de8",
+      "body": "QV 2026-12-18 ~08:56-09:05 Dubai (tracker 08:42, independent validator): **PASS**. Staging only, live parked, dry-run ON, guest, no checkout/order, Playwright CLI 390+1440 x light+dark, screenshots visually inspected. Evidence: `~/workspace/chilly-factory/qv-alp86-102-103-2026-12-18-0842.md` + evidence dir (28 PNG, results.json).\n\n/product/ae_3_15/ 4/4 combos: 200, data-theme correct, Add to cart POST 200, visible notice 'United Arab Emirates 3GB 15Days has been added to your cart. View cart' with /cart/ link, overflow/errors 0, security headers present. Wired test_alp103_add_to_cart_feedback re-run PASS. Cart badge still absent; acceptance notice/badge/redirect satisfied by notice. Minor: View cart low contrast in dark. No state moved by validator; coordinator decides Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:04:18.183Z",
+      "updatedAt": "2026-12-18T05:04:18.174Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "43aea753-641a-4f97-9ef8-cacdfef0fb2d",
+      "body": "Watchdog defect-hunter root-cause slice 2026-12-18 07:21 Dubai (leased 30m, idle 22->21, WIP build 3/3 so no build pulled, live parked, dry-run ON). Queue: In Review 0; High ALP-85 blocked on host logs, ALP-102 root-caused 06:51 queued theme-build, ALP-83 HOLD on ALP-86, so ALP-103 was highest defect without root cause. Root cause: single-product.html renders woocommerce/add-to-cart-form with no woocommerce/store-notices block, so the queued success notice never renders; repo-wide grep finds no store-notices/woocommerce-notice/added_to_cart handling; only cart-count path is classic woocommerce_add_to_cart_fragments (.chilly-cart-count in theme functions.php), nothing refreshes the badge on block add-to-cart completion. Matches 06:42 QV FAIL 4/4 (POST 200, zero feedback). No wired ALP-103 test in tests/defects/. Fix when build slot frees: native store-notices block (or accessible live-region confirmation) + badge refresh on block completion + wired red-to-green test + Playwright mobile/desktop light/dark re-QV. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0721-defect-hunter-alp103.md. State not moved, stays Todo, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T03:24:04.143Z",
+      "updatedAt": "2026-12-18T03:24:04.112Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "938e404d-8ea6-4647-8d47-8dfc440f64f6",
+      "body": "Independent QV 2026-12-18 06:42 Dubai (staging only, dry-run ON, guest, no checkout): **FAIL — reproduced as filed 4/4** (390/1440 x light/dark). /product/ae_3_15/ Add to cart POST 200, then zero visible feedback: no notice/badge/added text, button unchanged, no redirect. Security passive PASS (headers present, unsafe hrefs 0, errors 0). Evidence: workspace/chilly-factory/qv-alp101-102-103-2026-12-18-0642.md. Needs visible-confirmation fix; not Done. State not moved.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:49:59.268Z",
+      "updatedAt": "2026-12-18T02:49:59.234Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

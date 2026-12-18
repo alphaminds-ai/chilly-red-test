@@ -1,0 +1,104 @@
+{
+  "linear_id": "ALP-105",
+  "github_issue_number": 188,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/188",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-105/us-007backend-qr-manual-sm-dp-code-iosandroid-install-wizard-story",
+  "title": "[US-007][backend] QR + manual SM-DP+ code, iOS/Android install wizard (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 6,
+  "comments": [
+    {
+      "id": "2c839a34-9931-473b-a848-f9975271d972",
+      "body": "SPEC-033 watchdog 16:05 Dubai: pentest-security woken (idle 1726s, idle 22, WIP 3/3) but spawn withheld — recheck lease cap 3/3 (defect-hunter ALP-85 to ~16:10, qa-playwright ALP-90 to ~16:25, wordpress-platform #219 to ~16:32). ALP-105 picked as In Review validator ahead of ALP-41/63/62/61 Todo; queued next free lease ~16:10. Validator readiness: local mirror has no T-SEC-US007 test and no QR/install implementation (only backlog/spec/contract mentions), so T-SEC-US007-02 is NOT RUN pending backend PR/commit or staging build reference. Evidence: watchdog-2026-12-18-1605-pentest-security-alp105.md. Not Done; live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:07:25.235Z",
+      "updatedAt": "2026-12-18T12:07:25.171Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fde68395-94ba-4605-bdc0-871ce61b61cc",
+      "body": "SPEC-033 idle watchdog 2026-12-18 15:33 Dubai (product lane, payload pointer ALP-42 idle 11196s, idle 21, WIP 3/3): Linear queue checked via CLI — no product defect; this issue is the sole product-labelled In Review item (High), so it is picked ahead of ALP-42 Todo as the product validator slice. Spawn/lease WITHHELD at execution: active leases reached cap 3/3 (defect-hunter ALP-85 to ~15:39, qa-playwright ALP-8 to ~15:54, pentest-security ALP-41 to ~15:59 Dubai) and WIP build 3/3; recheck idle 22, wake empty. Queued for product validation on next free lease, subject to defect/QA priority. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1533-product-alp105.md. Live chilly.red parked, dry-run ON. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:34:15.023Z",
+      "updatedAt": "2026-12-18T11:34:14.966Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ecd13a82-afe0-4a69-87b1-0a0e22130240",
+      "body": "Watchdog 12:49 Dubai pentest-security: spawn withheld, lease cap exceeded 4/3 (payments ALP-62 to ~13:00, qa-playwright ALP-8 to ~13:10, data-engineering ALP-58 + defect-hunter ALP-85 to ~13:18) + build WIP 3/3, idle 22 payload / 20-21 recheck, wake [] on recheck. Lane queue via CLI: no open pentest defect (ALP-13 Urgent Duplicate), ALP-105 is the only In Review validator item and was already PASS conditional at 11:25 and 12:07 Dubai, so a third identical slice would be duplicate. ALP-105 stays In Review, not Done. Next free lease: pentest-security ALP-63 High Todo readiness/security-design slice (no build pull while WIP full), or fresh non-duplicate ALP-105 slice if new QA/architect evidence lands. Evidence: watchdog-2026-12-18-1249-pentest-security-alp105.md. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:51:03.105Z",
+      "updatedAt": "2026-12-18T08:51:02.898Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1a85859a-6e24-41fb-b1c3-de65c887a829",
+      "body": "Watchdog 12:07 Dubai pentest-security validator (leased ALP-105 30m, idle 22->21, leases 3/3, WIP build 3/3; only In Review pentest item, no open pentest defect; ALP-63/41 Todo not pulled over In Review). One lane subagent spawned (workflow-run-fd5b7f103b0044b1831e25b62374090c), non-duplicate parameter-shape slice. Verdict PASS conditional, stays In Review not Done. Guest gate precedes all $_GET reads (install-wizard.php:105); 8 guest staging probes (demo[]/demo[x]/demo=/demo=false/order_id[]/order_id[x][y]/combined/duplicate) all 200, zero DEMO/LPA/demo.invalid/QR/ICCID markers, no PHP warnings. Low hardening: array order_id coerces via absint to order 1 (still ownership-gated before get_meta, no demo fallthrough; add scalar guard); demo presence-based isset (demo=0/empty/false/array triggers signed-in DEMO while dry-run on, cpui_dry_run defaults on; tighten to ==='1', confirm off before live); array-shaped server meta fails closed via regex, possible Array-to-string warnings (Info/Low). Still owed before Done: architect sign-off (ALP-75), signed-in throwaway demo + non-owner denial incl. array variants, defect-hunter slice. Evidence watchdog-2026-12-18-1207-pentest-security-alp105.md. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:12:29.662Z",
+      "updatedAt": "2026-12-18T08:12:29.613Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4a14bbf1-8864-4dce-85aa-903abb4af70a",
+      "body": "Watchdog 11:25 Dubai pentest-security validator (leased ALP-105 to ~11:56, idle 22->21, leases 3/3, WIP build 3/3; picked over ALP-63 Todo/WIP-cap and ALP-85 defect-hunter-leased). Verdict PASS conditional, stays In Review not Done. Fresh guest probes bare/?demo=1/?demo=0/?order_id=1/?order_id=999999&demo=1: all 200 login, zero DEMO/LPA/QR/demo.invalid leak; XSS-shaped order_id 403 no reflection. Headers no-store, noindex, HSTS, SAMEORIGIN, strict referrer, CSP default-src self (unsafe-inline pre-existing). Code: guest gate first, ownership before order-meta read, identical generic denial, payload never from request, esc_html/esc_attr throughout, no payload logging. P3: isset demo shows DEMO for ?demo=0 signed-in under dry-run, tighten to ===1 next slice. Still owed before Done: architect sign-off, signed-in throwaway demo + non-owner live denial, defect-hunter slice. Evidence watchdog-2026-12-18-1125-pentest-security-alp105.md + qv-alp105-2026-12-18-1012.md (QV PASS conditional). Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:27:48.776Z",
+      "updatedAt": "2026-12-18T07:27:48.712Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9bb08466-a462-45f2-ae15-8ca004a1ca25",
+      "body": "Build lane (tracker 10:12 Dubai pull) -> In Review, not Done. SPEC-047 1-page slice: native Woo My Account endpoint esim-install + [chilly_esim_install] in chilly-premium-ui 1.1.30 (chilly-provisioning not yet extracted to repo, ALP-75 - architect please confirm include location). Payload only from server-side order meta _chilly_esim_install after ownership check; guest/non-owner generic denial, no leak, no-cache; honest unavailable when supplier QR missing; dry-run DEMO (demo.invalid) signed-in ?demo=1 only; QR LPA:1$ rendered locally (original JS encoder byte/ECC-M v1-10, no external QR service), manual SM-DP+ + code copy, iOS/Android tabs, ICCID last4. TDD red->green tests/stories/test_us007_install_wizard.py wired tests/run.py; QR verified independent decoder (RS syndromes zero, v1/3/4/10). PR #74 head a01b680 CI 50242829087 green, merged da52be2, staging deploy+Security+main CI success. Playwright 390/1440 light/dark: staging guest install URL = login, no leak, 0 console/page errors; wizard harness QR/tabs/copy pass, screenshots inspected. Gap for QV: signed-in demo/owner + non-owner order_id check needs throwaway staging account. Evidence ~/workspace/chilly-factory/alp105-fix-2026-12-18-1012.md + alp105-fix-2026-12-18-1012-evidence/. Validators qa-playwright+pentest-security+defect-hunter, architect sign-off before Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:00:26.279Z",
+      "updatedAt": "2026-12-18T07:00:25.220Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

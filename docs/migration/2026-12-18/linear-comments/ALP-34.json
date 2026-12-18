@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-34",
+  "github_issue_number": 117,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/117",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-34/us-c13-research-scheduled-activation-idea-20261217-02-research-only",
+  "title": "[US-C13 research] Scheduled activation — IDEA-20261217-02 research-only",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "14b01a69-ae2c-4196-b758-3839f6bfdee6",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: supplier-api+product research scheduled activation capability, architect matrix. No build until confirmed+Sohail approval. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:24.304Z",
+      "updatedAt": "2026-12-17T15:15:24.293Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d506f751-1679-40ed-acbf-1ef8f2d8b665",
+      "body": "Architect integration owner added SPEC-018/ALP-36: supplier-api+product research only, architect supplier capability matrix + wiring options; no build until capability confirmed + Sohail approval.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:50:39.968Z",
+      "updatedAt": "2026-12-17T14:50:39.937Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

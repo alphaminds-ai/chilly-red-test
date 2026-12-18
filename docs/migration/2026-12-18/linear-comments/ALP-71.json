@@ -1,0 +1,74 @@
+{
+  "linear_id": "ALP-71",
+  "github_issue_number": 154,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/154",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-71/defect-hunter-footer-regionuse-case-landing-links-404-x12-staging",
+  "title": "[defect-hunter] Footer region/use-case landing links 404 x12 (staging)",
+  "expected_comments_count_from_2026_12_18_export": 4,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 4,
+  "comments": [
+    {
+      "id": "531cceb3-929a-4d14-b059-a87e19461a05",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:35.744Z",
+      "updatedAt": "2026-12-17T19:56:35.724Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fa5efcd1-ae5c-4e29-bb57-fc607fc76e68",
+      "body": "REASSESS FAIL 2026-12-17 ~23:05 Asia/Dubai (slice C, Playwright CLI 390/1440 light/dark, home/my-account/destinations/support, cache-bust). PR #17 retest-PASS claim is FALSE/incomplete: footer legal links clean, but home main nav.chilly-perm-links + nav.chilly-regional-links still contain all 12 visible dead links, HEAD all 404: /africa-esim/ /americas-esim/ /asia-esim/ /caribbean-esim/ /europe-esim/ /global-esim/ /middle-east-esim/ /north-america-esim/ /oceania-esim/ /south-america-esim/ /esim-for-hotspot/ /esim-for-remote-work/ (home all 4 combos; other pages absent). Reopening In Progress. Evidence ~/workspace/reassess-false-done-2026-12-17/sliceC/REPORT.md + results.json + shots/. No code fix in audit. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:15:27.616Z",
+      "updatedAt": "2026-12-17T19:15:27.599Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c8a83862-ab61-4c93-ba74-c74d86f79500",
+      "body": "Tracker pickup 22:47 Asia/Dubai: PR #17 fix merged/deployed + retest PASS reported, but issue still Backlog (stale). Owner theme-build done; validators qa-playwright + pentest-security + defect-hunter assigned same-cycle. Move to In Review; Done only with red->green wired test + Playwright CLI 390/1440 light/dark evidence (SPEC-037). Staging only, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:46:53.266Z",
+      "updatedAt": "2026-12-17T18:46:53.254Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cbf64593-b3aa-48a2-8df7-0973fd2235a3",
+      "body": "Coordinator assignment: theme-build/SEO single owner pick — create 12 landing pages or drop footer links until they exist. Failing-test PR #12 (agent/defect-hunter/ALP-71, test verified exit 1). Defect-hunter retest after merge+staging deploy.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:28:55.465Z",
+      "updatedAt": "2026-12-17T18:28:55.451Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

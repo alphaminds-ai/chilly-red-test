@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-19",
+  "github_issue_number": 102,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/102",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-19/spec-008-w2-rtl-logical-properties-currency-pickerformat-perfa11y",
+  "title": "[SPEC-008 W2] RTL logical properties + currency picker/format + perf/a11y audit",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "d37f53f3-5c3d-499a-a065-07f60f114d09",
+      "body": "Watchdog 2026-12-18 14:56 Dubai: growth-localization woken (idle 19928s, pointer ALP-87 Done). No growth defect/InReview validator/Urgent-High ready Todo; ALP-98 language defect leased to defect-hunter. Spawn withheld: lease cap 3/3 after notion-linear ALP-92 lease + WIP build 3/3. ALP-19 Backlog Medium queued as next defined growth-localization slice on next free lease (readiness audit first, staging only, dry-run ON). Evidence: workspace/chilly-factory/watchdog-2026-12-18-1456-notion-linear-alp92.md. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:56:56.982Z",
+      "updatedAt": "2026-12-18T10:56:56.944Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5e8a1112-d318-4447-908c-a170857324c9",
+      "body": "Idle-lane pickup 2026-12-17 20:50 Asia/Dubai — growth-localization readiness (staging only, live parked, dry-run ON, NO outreach/backlink sending, no paid dofollow/PBN). Readiness only; no new build slice. Note: retired label agent:localization remaps to growth-localization (SPEC-022/025).\n\nNext ready work (owner growth-localization, validators qa-playwright + theme-build):\n- [ ] SEO readiness audit (read-only): staging noindex verified, canonical/meta/OG on destination+guide templates, sitemap excludes staging/private routes, internal-link map destination<->guide<->comparison.\n- [ ] i18n/RTL readiness: ar/ur string inventory, RTL logical-properties checklist (390/1440 light/dark mirror criteria), untranslated-string list — no machine-translated publish without review.\n- [ ] Currency display vs settlement labelling criteria (display != settlement) aligned with checkout copy (ALP-27).\n- [ ] Perf/a11y findings list format (CWV/WCAG) ready for QA slice; analytics IDs (GA4/GTM/Pixel/Search Console) still Sohail-provided — plugin stays disabled/paused until then, no fake data.\n- [ ] Partner-feed/backlink submissions: prepare list only, send nothing without Sohail approval.\nBlocker: analytics IDs + any outreach = Sohail approval; audit/readiness above is internal.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:12.907Z",
+      "updatedAt": "2026-12-17T16:52:12.803Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

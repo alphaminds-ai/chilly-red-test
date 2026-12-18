@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-35",
+  "github_issue_number": 118,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/118",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-35/ui-ux-design-software-factories-dashboard-more-tab-formatting-broken",
+  "title": "[ui-ux-design] Software Factories dashboard More tab formatting broken (vertical text)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "5b62b418-3aa0-48c2-8d30-7d325cf057a7",
+      "body": "Proactive closure 2026-12-17 (Sohail directive). Done: More tab formatting fixed, probe click-tested mobile, audit pass. Owner ui-ux-design, QA retest in dashboard build. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:30.697Z",
+      "updatedAt": "2026-12-17T15:14:30.588Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

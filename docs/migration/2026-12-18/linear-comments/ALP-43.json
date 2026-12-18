@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-43",
+  "github_issue_number": 126,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/126",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-43/high46-e01data-engineering-catalog-search-honest-unlimited-sync-gate",
+  "title": "[High46 E01][data-engineering] Catalog search, honest unlimited + sync gate (US-001, US-002, US-084)",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "8e0d1fa2-33ba-47da-bb19-a0d2102c87bf",
+      "body": "Developer → tester handoff (backend → qa-playwright): US-002 slice built, moving ALP-43 to **In Review** (not Done).\n\n**PR:** https://github.com/sohail-adnan/chilly-red-test/pull/3 — branch `agent/backend/ALP-43`, commit `587f82a27fdb184886a7a69e0792a5fc85600643`, trailer `Agent: backend`.\n\n**Slice:** `cpui_plan_terms_notice()` + `cpui_plan_fup_speed()` in chilly-premium-ui helpers, plan-card `.cpui-plan-terms` pre-checkout, CSS, plugin 1.1.6, CHANGELOG/README. Fixed = hard-stop copy (no unlimited/FUP/throttle wording); unlimited = daily allowance + fair-use speed cap, or \"fair-use speed not stated\" (never bare Unlimited); unknown = \"Data terms not stated\".\n\n**TDD evidence:** failing first `tests/stories/test_us002_honest_unlimited.py` FAIL exit 1 (9 missing) → PASS after; `python3 tests/run.py` pass (28 specs); `python3 scripts/security_gate.py` pass 0 blocking (2 pre-existing SEC-04 warnings). PHP unit cases in `tests/unit/test_helpers.php`; no PHP binary in VM — qa-playwright/CI to run.\n\n**Tester ask (qa-playwright):** after merge + staging deploy, plan cards fixed / unlimited+FUP / unlimited-no-FUP / unknown at 320/390/1440 light+dark, overflow 0, console 0; architect integration sign-off before Done. Note: epic still contains US-001 + US-084 — only US-002 slice is in review. Live parked, dry-run ON, no spend.\n\nAgent: backend\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:22:33.228Z",
+      "updatedAt": "2026-12-17T16:22:33.182Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d893a20d-d428-4c99-947f-24bc6f81b17a",
+      "body": "Scrum Master proactive pickup 2026-12-17 19:55 Asia/Dubai (Sohail directive): moved to In Progress, highest-severity internal-first. Owner per agent label, validator QA/defect-hunter, Architect integration gate, TDD failing-test first. External dependencies stay External tab. Next: owner activity update + PR/CI evidence same cycle; stale >2h chased/reassigned. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:56:25.930Z",
+      "updatedAt": "2026-12-17T15:56:25.900Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

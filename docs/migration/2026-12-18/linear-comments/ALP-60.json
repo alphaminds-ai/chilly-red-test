@@ -1,0 +1,74 @@
+{
+  "linear_id": "ALP-60",
+  "github_issue_number": 143,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/143",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-60/us-001data-engineering-search-destination-compare-fixeddaily-unlimited",
+  "title": "[US-001][data-engineering] Search destination + compare fixed/daily-unlimited plans (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 4,
+  "comments": [
+    {
+      "id": "e114885c-4dae-467a-b622-5ed95d947491",
+      "body": "SPEC-033 watchdog wake 2026-12-18 12:15 Asia/Dubai — data-engineering lane. Payload idle 22 / leases 2 / build WIP 3; recheck idle 21-22 / leases 3/3 (ALP-85, ALP-8, ALP-105) / WIP 3/3 / wake empty, so no lease taken and no duplicate subagent spawned.\n\nAudit finding: ALP-60 is In Progress since 11:21 Asia/Dubai, but its start rule requires US-002/ALP-58 In Review or Done first and ALP-58 is still In Progress. Dependency gate not cleared; do not treat ALP-60 as ready/Done evidence. No new build pulled. Coordinator/scrum-master to reconcile ALP-60 state against dependency + WIP cap at next free lease; data-engineering resumes only when ALP-58 reaches In Review/Done or Scrum explicitly swaps WIP. Internal dependency, not blocked-external. Live chilly.red parked, dry-run ON, no spend. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1215-data-engineering-alp60.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:17:33.486Z",
+      "updatedAt": "2026-12-18T08:17:33.429Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "65f8dafe-b8e6-4c49-a514-c89c8a70ee08",
+      "body": "SPEC-033 watchdog wake 2026-12-18 03:49 Asia/Dubai — data-engineering lane leased 30m to ALP-60. No build started, ALP-60 stays Todo (build WIP 3/3). Payload issue ALP-58 was already leased to the product lane, so no duplicate pickup there.\n\nReadiness revalidation: (1) Dependency regressed — ALP-60 starts only when US-002/ALP-58 reaches In Review or Done; the 2026-12-17 22:34 grooming note recorded ALP-58 Done, but ALP-58 is Todo High today and ALP-59 is In Progress, so the dependency is not cleared. (2) No US-001 acceptance-to-test identifiers exist yet (tests/stories has only the US-002 test file). (3) chilly-catalog does not exist in the local test repository (only chilly-premium-ui); tests/integration/test_catalog_contract.php is three TODO staging assertions, not executed.\n\nNext: product lane takes ALP-58 to In Review/Done first; coordinator pulls ALP-60 when a build slot frees, closing test IDs and the catalog field-mapping contract first. Internal dependency, not blocked-external. Live chilly.red parked, dry-run ON, no spend. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0349-data-engineering-alp60.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:51:32.508Z",
+      "updatedAt": "2026-12-17T23:51:32.478Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "16addffc-8f6e-4249-bb14-5b12bf4e9e71",
+      "body": "Scrum ready-queue grooming / WIP check — 2026-12-17 22:34 Asia/Dubai. NO build started, ALP-60 stays Todo (no build over WIP cap 3).\n\nVerified in Linear: ALP-60=US-001 catalog search/compare, ALP-61=US-003 device check, ALP-62=US-005 payments, ALP-63=US-006 email-code auth — all High, all Todo (ready queue = exactly these 4). Dependency cleared: ALP-58 US-002 and ALP-59 US-004 are Done; ALP-67 Done since lease note.\n\nWIP check: In Review first per SPEC-027 — ALP-68 + ALP-72 (both High defects) must get QA+Security verdicts before any new build pull. Board also shows 19 In Progress (mostly governance/spec lanes, inflates true build WIP — coordinator to park/close stale governance lanes so cap 3 is measurable). Pull order when a true build slot frees: ALP-60 → ALP-61 → ALP-63 → ALP-62 (payments last, dry-run/IPN risk).\n\nDoR remaining for ALP-60 (internal blocker, not Sohail): (1) spec/AC→test IDs unchecked in DoR; (2) architect integration note + supplier field-mapping contract (which supplier wins per field, honest-unlimited/IP-country/hotspot semantics, currency; Quadcell/Multibyte gated, never sell until price/QR/ownership confirmed). Owner: architect+product to close DoR; validator qa-playwright+theme-build named. No Sohail approval needed for staging pull once DoR+slot clear; live parked, dry-run ON, no spend.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:36:26.027Z",
+      "updatedAt": "2026-12-17T18:36:25.963Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b9fa2fdc-003d-4319-9946-3dbae89f33e2",
+      "body": "SPEC-033 watchdog wake 2026-12-17 22:30 Asia/Dubai: scrum-master lane leased 30m to ALP-60 (High, Todo, US-001). Task: ready-queue grooming / WIP check only — confirm slice is ready to pull when a build slot frees (ALP-67 In Review first); do NOT start build over WIP cap. Live chilly.red parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:33:14.579Z",
+      "updatedAt": "2026-12-17T18:33:14.553Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

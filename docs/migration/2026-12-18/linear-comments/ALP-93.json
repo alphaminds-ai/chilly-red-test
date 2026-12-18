@@ -1,0 +1,13 @@
+{
+  "linear_id": "ALP-93",
+  "github_issue_number": 176,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/176",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-93/spec-044-move-quality-checks-earlier-so-the-final-review-is-not",
+  "title": "[SPEC-044] Move quality checks earlier so the final review is not overloaded",
+  "expected_comments_count_from_2026_12_18_export": 0,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 0,
+  "comments": []
+}

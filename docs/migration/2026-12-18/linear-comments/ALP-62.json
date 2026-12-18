@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-62",
+  "github_issue_number": 145,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/145",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-62/us-005payments-cryptocard-via-wallet-only-when-enabled-failedexpired",
+  "title": "[US-005][payments] Crypto/card-via-wallet only when enabled + failed/expired payment recovery (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "26b1b81e-3ebc-49d4-a1a2-68a37ab2b2c3",
+      "body": "SPEC-033 idle watchdog 2026-12-18 12:30 Asia/Dubai — payments lane leased on ALP-62 (30 min, to ~13:00 Dubai), idle 22 -> 21, active leases 3/3, build WIP 3/3.\n\nQueue check (Linear CLI): payload pointer ALP-77 is High/Backlog behind defects, not ready. No payments defect and no payments In Review item (only In Review is ALP-105, pentest-leased). Highest ready payments slice is ALP-62 High/Todo, so the lane was leased here, not on ALP-77.\n\nReadiness audit (repo chilly-red-test): only plugin present is chilly-premium-ui; no chilly-payments-nowpayments plugin, no NOWPayments/IPN code in wp-content or tests, and no wired ALP-62/US-005 test. Dry-run guard note present in guards.php; provisioning dry-run stays ON.\n\nNo build started: ALP-62 requires the architect gate before In Progress and a scrum-master pull while build WIP is 3/3. Next slice when pulled: architect gate, then failing test first for disabled-gateway-absent + failed/expired recovery + forged/replayed IPN fail-closed, simulated IPN only, no real spend. Live chilly.red parked. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:30:47.471Z",
+      "updatedAt": "2026-12-18T08:30:47.322Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c972bc24-0352-460d-922d-177f6d943a51",
+      "body": "Watchdog payments slice 2026-12-17 23:33 Dubai (lease 30m, prep only, dry-run ON, live parked): repo plugins = only chilly-premium-ui, chilly-payments-nowpayments absent, NOWPayments grep wp-content+tests = 0; staging guest /checkout/ 302->/cart/, 0 crypto/NOWPayments on cart (AC1 holds trivially, IPN/recovery ACs untestable yet). Blockers internal: architect gate verdict, then scrum WIP pull, then plugin + failing-tests-first (disabled-gateway-absent, forged/replayed/mismatched IPN fail-closed, valid simulated IPN once-only dry-run, failed/expired idempotent retry). Evidence: workspace/chilly-factory/watchdog-2026-12-17-2331/payments.md. Complete stays 0.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:33:40.389Z",
+      "updatedAt": "2026-12-17T19:33:40.374Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}
