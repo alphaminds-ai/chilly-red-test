@@ -1,3 +1,4 @@
+// Load waits capped 3s/5s + light/dark shards (#244); deadline/progress from #266.
 // Playwright QA gate: adaptive, uniform, no leaking. Usage QA_BASE_URL=https://test.blackbyte.net node scripts/qa_gate.mjs
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -23,34 +24,28 @@ const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
 const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
 if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
 const widths=[320,360,390,412,768,1024,1440]; const fails=[];
-// Issue #274 (mom-mxt4qnut-27): the gate hung ~19.5m after SKIP-LOGGED-IN
-// with zero output until the 20m CI job timeout cancelled it (PR242/243).
-// Per-combination progress logging + hard timeouts + a global deadline make
-// a stuck page fail loudly with its location instead of hanging silently.
-// No check is weakened; QA_GATE_DEADLINE_MS only bounds total runtime.
-const gateStart=Date.now();
-const gateDeadlineMs=Number(process.env.QA_GATE_DEADLINE_MS||15*60*1000);
-const elapsed=()=>Math.round((Date.now()-gateStart)/1000)+'s';
-const progress=m=>console.log('QA-GATE ['+elapsed()+'] '+m);
+// #266: gate must fail fast with evidence, never hang silently to the
+// 20m job timeout (CI 50316780050: zero output for 19m39s, cancelled).
+// Overall deadline + per-cell progress log + bounded Playwright timeouts.
+const DEADLINE_MS=Number(process.env.QA_DEADLINE_MS||12*60*1000);
+const startedAt=Date.now(); let cellNo=0;
+const elapsed=()=>Math.round((Date.now()-startedAt)/1000);
 const withTimeout=(promise,ms,label)=>Promise.race([promise,new Promise((_,rej)=>setTimeout(()=>rej(new Error(label+' timeout '+ms+'ms')),ms))]);
-progress('start base='+base+' deadline='+Math.round(gateDeadlineMs/1000)+'s');
-// Hard watchdog: even if a single await never settles (e.g. page.evaluate
-// destroyed by a navigation it triggered), fail loudly at the deadline
-// instead of being cancelled silently by the CI job timeout.
-const watchdog=setTimeout(()=>{console.error('QA GATE FAILED\nqa-gate-watchdog-deadline-exceeded after '+elapsed());process.exit(1)},gateDeadlineMs);
-watchdog.unref?.(); // never keep a finished gate alive; browser handles keep loop alive while hung
+// Hard watchdog (#274): a single never-settling await (e.g. evaluate
+// destroyed by navigation) must fail at the deadline, not hang to the
+// 20m CI cancellation. unref so a finished gate exits promptly.
+const watchdog=setTimeout(()=>{console.error('QA GATE FAILED\nqa-gate-watchdog-deadline-exceeded after '+elapsed()+'s');process.exit(1)},DEADLINE_MS);
+watchdog.unref?.();
+function checkDeadline(where){ if(Date.now()-startedAt>DEADLINE_MS){ console.error(`QA GATE TIMEOUT after ${elapsed()}s at ${where} (deadline ${DEADLINE_MS}ms); partial fails=${fails.length}`); if(fails.length)console.error(fails.join('\n')); process.exit(1);} }
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch({timeout:60000});
-progress('browser launched');
-for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
-  if(Date.now()-gateStart>gateDeadlineMs){if(!fails.some(f=>f.startsWith('qa-gate-deadline')))fails.push('qa-gate-deadline-exceeded at '+scheme+' '+w+' '+p+' after '+elapsed());progress('DEADLINE EXCEEDED at '+scheme+' '+w+' '+p);break}
-  progress('page start '+scheme+' '+w+' '+p);
-  const ctx=await withTimeout(pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme}),30000,'newContext');
-  const page=await withTimeout(ctx.newPage(),30000,'newPage'); const bad=[];
-  page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
-  const rawEvaluate=page.evaluate.bind(page);
-  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate');
+const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>['light','dark'].includes(x)):['light','dark'];
+for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
+  checkDeadline(`${scheme} ${w} ${p}`); cellNo++;
+  console.log(`QA cell ${cellNo} ${scheme} ${w} ${p} t=${elapsed()}s`);
+  const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
+  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const rawEvaluate=page.evaluate.bind(page); page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate'); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
   page.on('console',m=>{if(m.type()==='error')bad.push('console:'+m.text())});
   let navCount=0; page.on('framenavigated',f=>{if(f===page.mainFrame())navCount++});
@@ -63,7 +58,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     if(/ERR_ABORTED/.test(err)&&((r.isNavigationRequest()&&r.frame()===page.mainFrame())||['xhr','fetch'].includes(r.resourceType())))return;
     bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
-  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
+  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
@@ -80,7 +75,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       // gives pre-scroll coords (centre y=951 in a 900px viewport) and the
       // click lands off-card. Wait for scroll to settle + verify the hit
       // point is inside the card before clicking.
-      if(j.cards&&(w===390||w===1440)){ progress('plan-card journey start '+scheme+' '+w);
+      if(j.cards&&(w===390||w===1440)){
         const plan=await page.evaluate(()=>{const cards=[...document.querySelectorAll('.chilly-plan-card')];
           const radios=cards.map(c=>c.querySelector('input[name="chilly-plan"]'));
           const idx=radios.findIndex(r=>r&&!r.checked); if(idx<0)return null;
@@ -96,8 +91,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
             const hit=document.elementFromPoint(x,y);
             return {x,y,inCard:!!(hit&&hit.closest('.chilly-plan-card')===c)};},plan.idx);
           if(!pt.inCard)bad.push('plan-card-centre-offcard:'+Math.round(pt.x)+','+Math.round(pt.y));
-          progress('plan-card tap '+scheme+' '+w+' idx='+plan.idx);
-          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(600); progress('plan-card tapped, checkout click next');
+          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(600);
           const after=await page.evaluate(()=>[...document.querySelectorAll('.chilly-plan-card input[name="chilly-plan"]')].map(r=>r.checked));
           if(!after[plan.idx]||after.filter(Boolean).length!==1)
             bad.push('plan-card-nondefault-not-selected:before='+plan.before+' after='+after);
@@ -105,18 +99,15 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
           // checkout navigation poll (ALP-59): waitForLoadState resolves on
           // the OLD page before navigation starts, so poll the URL until
           // cart/checkout actually lands, then settle before later guards.
-          progress('checkout clicked, polling url');
           let url=page.url();
           for(let i=0;i<30&&!/\/(cart|checkout)\//.test(url);i++){await page.waitForTimeout(500);url=page.url();}
-          await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});
+          await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});
           await page.waitForTimeout(1000); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
-            progress('checkout landed '+url+', price poll');
-            for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(e=>{progress('price poll evaluate: '+e.message);return ''});
+            for(let i=0;i<16;i++){ txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(()=>'');
               if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(500); }
             if(priceNum&&!txt.includes(priceNum))bad.push('checkout-plan-mismatch:tapped='+plan.name+' '+plan.price); } } } }
-    progress('page checks done, sweep next '+scheme+' '+w+' '+p);
     // ALP-72/SPEC-035 guest My Account: unified login form inside main, above footer.
     if(p==='/my-account/'&&(w===390||w===1440)){
       const login=await page.evaluate(()=>{const main=document.querySelector('main'),footer=document.querySelector('footer');
@@ -167,7 +158,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
     // SPEC-034 interactive-control sweep: every visible control exercised or dummy-flagged.
     if(w===390||w===1440){ // SPEC-036: sweep ALL key pages
       // Sweep the intended page, not wherever a journey (plan-card -> checkout) landed.
-      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:15000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p){await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       const sweep=await page.evaluate(()=>{
         const out=[];
         const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
@@ -213,16 +204,16 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
         await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel)return;
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.next}).catch(()=>{});
-        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
         const after=await page.evaluate(()=>document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie).catch(()=>null);
         if(navCount===navBefore&&after===info.snap)bad.push('select-no-effect:'+info.label);
         // Restore the original value (e.g. currency back to USD) for later checks.
         await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel||sel.value===val)return;
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.value}).catch(()=>{});
-        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:15000}).catch(()=>{});
+        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
       }
-      if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:45000}).catch(()=>{});await page.waitForTimeout(800)}
+      if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       // Toggles/pickers: click must change aria-expanded/class/storage/text
       const toggles=await page.evaluate(async()=>{
         const out=[]; const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -239,19 +230,15 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
       toggles.forEach(s=>bad.push(s));
     }
   }catch(e){bad.push('goto:'+e.message)}
-  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,timeout:15000}).catch(()=>{})}
-  progress('page done '+scheme+' '+w+' '+p+' bad='+bad.length);
-  await withTimeout(ctx.close(),15000,'ctx.close').catch(e=>progress('ctx.close: '+e.message));
+  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,timeout:10000}).catch(()=>{})}
+  await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
-for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]){
-  progress('search-journey start '+q);
-  const ctx=await withTimeout(pwBrowser.newContext({viewport:{width:390,height:844}}),30000,'newContext');
-  const page=await withTimeout(ctx.newPage(),30000,'newPage');
-  page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(45000);
-  const rawEvaluate=page.evaluate.bind(page);
-  page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate');
-  try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
+checkDeadline('search-journey');
+for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
+  const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
+  const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); const rawEvaluate=page.evaluate.bind(page); page.evaluate=(...a)=>withTimeout(rawEvaluate(...a),10000,'evaluate');
+  try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:30000});
     await page.waitForTimeout(1200);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
     if(!expect.test(page.url()))fails.push(`search-journey:${q} wrong-url:${page.url()}`);
@@ -259,11 +246,10 @@ for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emir
     if(q==='United'&&!(txt.includes('united arab emirates')&&txt.includes('united kingdom')&&txt.includes('united states')))fails.push('search-journey:United missing-united-destinations');
     if(q==='India'&&!(txt.includes('india')||txt.includes('no destinations match')))fails.push('search-journey:India neither-destination-nor-honest-nomatch');
   }catch(e){fails.push('search-journey:'+q+':'+e.message)}
-  progress('search-journey done '+q);
-  await withTimeout(ctx.close(),15000,'ctx.close').catch(()=>{});
+  await ctx.close();
 }
-await withTimeout(pwBrowser.close(),15000,'browser.close').catch(()=>{});
+await Promise.race([pwBrowser.close(),new Promise(r=>setTimeout(r,10000))]);
 clearTimeout(watchdog);
-progress('finish fails='+fails.length);
+console.log(`QA gate finished in ${elapsed()}s, cells=${cellNo}, fails=${fails.length}`);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
 console.log('QA GATE PASS: adaptive widths, light/dark, images, console, network, overflow, zero Gravatar');
