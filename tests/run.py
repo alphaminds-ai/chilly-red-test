@@ -84,5 +84,7 @@ r=subprocess.run([sys.executable,'tests/agents/test_lean_operating_switch.py'],c
 if r.returncode: fails.append('lean_switch: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_token_monitoring_entire_factory.py'],capture_output=True,text=True)
 if r.returncode: fails.append('token_monitoring: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue219_session_api_nocache.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue219_223_session_nocache: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
 sys.exit(1 if fails else 0)
