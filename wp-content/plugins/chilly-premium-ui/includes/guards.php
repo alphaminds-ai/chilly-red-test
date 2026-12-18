@@ -661,7 +661,8 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a>'
 		. '<a href="' . esc_url( home_url( '/acceptable-use-policy/' ) ) . '">Acceptable Use</a>'
 		. '</nav></div></footer>';
-	$html = preg_replace( '#<footer>.*?</footer>#is', $footer, $html, 1 );
+	// Locale home footer carries a class (chilly-loc-footer); SEO footer is bare.
+	$html = preg_replace( '#<footer\b[^>]*>.*?</footer>#is', $footer, $html, 1 );
 
 	// Drop legacy bottom nav; uniform one is inserted below.
 	$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );

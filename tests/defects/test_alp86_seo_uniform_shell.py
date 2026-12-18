@@ -181,3 +181,122 @@ if fails:
     print("FAIL ALP-86 round3 follow-up: " + "; ".join(fails))
     sys.exit(1)
 print("PASS ALP-86 round 3 home visible controls + language pill sync")
+
+# --- Round 3 fix4 (QV 2026-12-18 10:00 FAIL-partial): token-only assertions
+# let the locale-footer gap escape -- transform footer regex was
+# '#<footer>.*?</footer>#is', which never matches the staging locale footer
+# <footer class="chilly-loc-footer">, and no assertion covered the
+# /local-ip-esim/ pill aria after Espanol. Functional fixture: extract the
+# actual header/footer/bottom-nav patterns from guards.php, apply them to
+# legacy locale-home + SEO fixtures, and execute the extracted pill-sync JS
+# (node when available) against a local-ip state (googtrans=/en/es,
+# synthesised code-valued select still selected=en).
+import re as _re
+import shutil as _shutil
+import subprocess as _sp
+
+def _php_pattern(var):
+    m = _re.search(r"preg_replace\(\s*'#([^']+)#is',\s*\$" + var + r"\b", section)
+    return m.group(1) if m else None
+
+_header_pat = _php_pattern("header")
+_footer_pat = _php_pattern("footer")
+if not _header_pat:
+    fails.append("functional: header preg_replace pattern not found in guards")
+if not _footer_pat:
+    fails.append("functional: footer preg_replace pattern not found in guards")
+# Replacement markup the patterns install must be the uniform shell.
+for _needle, _label in [
+    ('<header class="chilly-header"', "functional: uniform header markup missing"),
+    ('<footer class="chilly-site-footer">', "functional: uniform footer markup missing"),
+    ('<nav class="chilly-bottom-nav"', "functional: uniform bottom-nav markup missing"),
+    ('id="cpui-seo-theme-bootstrap"', "functional: data-theme bootstrap missing"),
+    ("str_replace( '</body>', $bottom", "functional: bottom nav not inserted before </body>"),
+]:
+    if _needle not in section:
+        fails.append(_label)
+
+def _apply_shell(fixture, label):
+    out = fixture
+    if _header_pat:
+        out, n = _re.subn(_header_pat, '<header class="chilly-header">UNIFORM-HEADER</header>',
+                          out, count=1, flags=_re.I | _re.S)
+        if n != 1:
+            fails.append(f"functional {label}: legacy header not replaced (n={n})")
+    if _footer_pat:
+        out, n = _re.subn(_footer_pat, '<footer class="chilly-site-footer">UNIFORM-FOOTER</footer>',
+                          out, count=1, flags=_re.I | _re.S)
+        if n != 1:
+            fails.append(f"functional {label}: legacy footer not replaced (n={n})")
+    out = _re.sub(r'<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>', '',
+                  out, flags=_re.I | _re.S)
+    out = out.replace('</body>', '<nav class="chilly-bottom-nav">UNIFORM-BOTTOM</nav></body>')
+    out = out.replace('</head>', '<script id="cpui-seo-theme-bootstrap">data-theme</script></head>')
+    for _bad in ("chilly-loc-header", "chilly-loc-footer", 'class="top"',
+                 'id="chilly-bottom-nav"', "/terms/"):
+        if _bad in out:
+            fails.append(f"functional {label}: legacy shell remains: {_bad}")
+    for _good in ('class="chilly-header"', 'class="chilly-site-footer"',
+                  'class="chilly-bottom-nav"', "cpui-seo-theme-bootstrap",
+                  "PAGE-CONTENT"):
+        if out.count(_good) != 1:
+            fails.append(f"functional {label}: expected exactly one {_good}, got {out.count(_good)}")
+    return out
+
+_apply_shell(
+    '<html><head><title>es</title></head><body>'
+    '<header class="chilly-loc-header"><select class="chilly-currency-select">'
+    '<option selected>USD</option></select>legacy</header>'
+    '<main>PAGE-CONTENT</main>'
+    '<footer class="chilly-loc-footer"><a href="/terms/">Terms</a></footer>'
+    '</body></html>', "locale-home /es/")
+_apply_shell(
+    '<html><head><title>seo</title></head><body>'
+    '<header class="top">legacy</header><main>PAGE-CONTENT</main>'
+    '<footer><a href="/terms/">Terms</a></footer>'
+    '<nav id="chilly-bottom-nav">legacy</nav></body></html>', "seo header.top")
+
+# local-ip aria after Espanol: code arrives via googtrans/storage with no
+# label; label must resolve from the synthesised select option (value es).
+for _needle, _label in [
+    ("if(code&&!label&&sel)", "aria: label lookup when code has no label missing"),
+    ("String(o.value).toLowerCase()===String(code).toLowerCase()",
+     "aria: option value match must be case-insensitive"),
+    ('btn.setAttribute("aria-label","Change language ("+label+")")',
+     "aria: syncLangPill must set aria-label from resolved label"),
+]:
+    if _needle not in section:
+        fails.append(_label)
+_node = _shutil.which("node")
+if _node:
+    _start = section.rfind("'", 0, section.find("var LANG_FLAGS="))
+    _end = section.rfind("'", 0, section.find("function openMenu"))
+    _chunk = section[_start:_end] if -1 < _start < _end else ""
+    _lits = _re.findall(r"'((?:\\.|[^'\\])*)'", _chunk)
+    _js = "".join(s.replace("\\'", "'").replace("\\\\", "\\") for s in _lits)
+    _harness = (
+        'var btn={attrs:{},span:{textContent:"EN"},img:{src:"/flags/us.svg"},'
+        'querySelector:function(s){return s==="span"?this.span:this.img;},'
+        'setAttribute:function(k,v){this.attrs[k]=v;}};'
+        'var sel={selectedIndex:0,options:['
+        '{value:"en",textContent:"English",selected:true},'
+        '{value:"es",textContent:"Espa\\u00f1ol",selected:false}]};'
+        'var document={cookie:"googtrans=/en/es",querySelector:function(s){'
+        'return s==="[data-chilly-language]"?btn:sel;}};'
+        'var location={pathname:"/local-ip-esim/"};'
+        'var localStorage={getItem:function(){return null;}};'
+        + _js +
+        'syncLangPillFromState();'
+        'console.log(JSON.stringify({aria:btn.attrs["aria-label"]||null,'
+        'code:btn.span.textContent,flag:btn.img.src}));'
+    )
+    _r = _sp.run([_node, "-e", _harness], capture_output=True, text=True, timeout=30)
+    if _r.returncode != 0:
+        fails.append("aria functional: node harness failed: " + _r.stderr[-300:])
+    elif '"aria":"Change language (Espa' not in _r.stdout or '"code":"ES"' not in _r.stdout \
+            or "/flags/es.svg" not in _r.stdout:
+        fails.append("aria functional: local-ip pill after Espanol wrong: " + _r.stdout.strip())
+if fails:
+    print("FAIL ALP-86 round3 fix4 functional: " + "; ".join(fails))
+    sys.exit(1)
+print("PASS ALP-86 round3 fix4 functional locale shell + local-ip aria")
