@@ -170,7 +170,9 @@
   setTimeout(function () { obs.disconnect(); restore(); }, 20000);
 })();
 
-/* SPEC-009 (Gemini 006): cart header cluster must stay visible. */
+/* SPEC-009 (Gemini 006) + ALP-102: cart header cluster must stay visible
+   and functional; legacy removal continues past 20s, so the guard
+   observer/interval stay alive for the life of the cart page. */
 (function () {
   'use strict';
   if (!/\/cart(\/|$)/.test(window.location.pathname)) return;
@@ -192,33 +194,42 @@
       actions.className = 'cpui-cart-cluster'; actions.style.cssText='display:flex;gap:3px;margin-left:auto;align-items:center';
       inner.appendChild(actions);
     }
-    var premium = document.querySelector('header .chilly-header__actions');
-    if (premium && Array.prototype.filter.call(premium.children, function (el) { return el.offsetParent !== null; }).length >= 3) return;
+    /* ALP-102: legacy cart scripts remove the server-rendered universal
+       controls. Rebuild the SAME universal controls (classes + data
+       attributes the theme binds by delegation), never dead lookalikes.
+       If the real universal cluster is present outside our fallback,
+       drop the fallback so controls are never duplicated. */
+    var universal = ['[data-chilly-currency]', '[data-theme-toggle]', '[data-chilly-language]'].every(function (sel) {
+      var el = document.querySelector('header ' + sel);
+      return el && !el.closest('.cpui-cart-cluster') && el.offsetParent !== null;
+    });
+    if (universal) { actions.textContent = ''; return; }
     var visible = Array.prototype.filter.call(actions.children, function (el) {
       return el.offsetParent !== null && getComputedStyle(el).display !== 'none';
     });
     if (visible.length >= 3) return;
-    // Legacy cart scripts remove/hide the premium cluster; rebuild it.
     actions.textContent = '';
-    function btn(cls, label, text, eventName) {
+    function btn(cls, label, html, attrs) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label);
-      b.textContent = text;
-      b.addEventListener('click', function () {
-        if (eventName === 'theme') {
-          var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
-          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
-          document.documentElement.setAttribute('data-chilly-theme', dark ? 'dark' : 'light');
-          try { var v=dark?'dark':'light'; window.localStorage.setItem('chilly-theme', v); window.localStorage.setItem('chilly_theme_manual', v); document.cookie='chilly_theme_manual='+v+';path=/;max-age=31536000;SameSite=Lax'; } catch (e) {}
-        } else {
-          document.dispatchEvent(new CustomEvent(eventName));
-        }
-      });
+      b.innerHTML = html; // static markup only, no user data
+      Object.keys(attrs).forEach(function (k) { b.setAttribute(k, attrs[k]); });
       actions.appendChild(b);
     }
-    btn('cpui-cart-btn cpui-cart-currency', 'Change currency', 'USD', 'chilly:currency-open');
-    btn('cpui-cart-btn cpui-cart-theme', 'Switch to dark mode', '\u263e', 'theme');
-    btn('cpui-cart-btn cpui-cart-lang', 'Change language (English, US)', 'EN', 'chilly:language-open');
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    var cur = 'USD';
+    try { var stored = window.localStorage.getItem('chilly_currency'); if (/^[A-Z]{3}$/.test(stored || '')) cur = stored; } catch (e) {}
+    var lang = (document.documentElement.lang || 'en').split('-')[0].toUpperCase();
+    btn('chilly-pill chilly-currency-pill', 'Change currency',
+      '<span class="chilly-currency-code">' + cur + '</span>',
+      { 'data-chilly-currency': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' });
+    btn('chilly-icon-btn chilly-theme-toggle', dark ? 'Switch to light mode' : 'Switch to dark mode',
+      '<svg class="chilly-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>' +
+      '<svg class="chilly-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+      { 'data-theme-toggle': '', 'aria-pressed': dark ? 'true' : 'false' });
+    btn('chilly-pill chilly-lang-pill', 'Change language (English, US)',
+      '<span>' + lang + '</span>',
+      { 'data-chilly-language': '', 'aria-haspopup': 'menu', 'aria-expanded': 'false' });
     show();
   }
   rebuild();
@@ -232,6 +243,5 @@
   });
   var header = document.querySelector('header');
   if (header) obs.observe(header, { childList: true, subtree: true });
-  var iv = setInterval(rebuild, 1000);
-  setTimeout(function () { obs.disconnect(); clearInterval(iv); rebuild(); }, 20000);
+  setInterval(rebuild, 1000);
 })();
