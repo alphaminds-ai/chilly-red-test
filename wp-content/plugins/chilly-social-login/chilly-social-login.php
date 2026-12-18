@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly Social Login
  * Description: Passwordless login only: email code (auto-register) + social buttons. Google, Facebook, Instagram, TikTok, RedNote, Telegram, WeChat, LINE, KakaoTalk, X, LinkedIn, Microsoft, email login code/magic link for Chilly. Super-admin configured, customer role by default, existing reseller/affiliate roles preserved on link.
- * Version: 2.4.6
+ * Version: 2.4.7
  * (No Network:true header: WP skips network-only plugins on single-site staging; still network-activatable on multisite live.)
  */
 if (!defined('ABSPATH')) exit;
@@ -799,8 +799,12 @@ class Chilly_Social_Login {
         delete_transient(self::code_key($email));
     }
     /* Is $magic_key still the current pair for $email? true/false when a
-       pointer survives, null when both pointers are gone (eviction), in
-       which case callers must not delete a pair they cannot identify. */
+       pointer survives, null when both pointers are gone (eviction).
+       Callers must fail closed on null (refuse + delete only the token
+       itself): an orphan token whose pair pointers were evicted must not
+       survive a resend or a code success, and a pair that cannot be
+       identified must never be deleted. A legitimate holder whose
+       pointers were evicted simply requests a new code. */
     private static function magic_is_current($email, $magic_key) {
         $idx = get_transient(self::magic_index_key($email));
         if (is_string($idx) && $idx !== '') return $idx === $magic_key;
@@ -1072,9 +1076,13 @@ class Chilly_Social_Login {
                     self::audit('magic', $email, 'expired_or_used');
                     throw new Exception('Login link expired or already used.');
                 }
-                if (self::magic_is_current($email, $key) === false) {
-                    // Superseded token that survived resend (pointer
-                    // eviction shape): refuse, delete only itself.
+                if (self::magic_is_current($email, $key) !== true) {
+                    // Superseded token (false: a fresh pair replaced it)
+                    // or orphan token (null: both pair pointers evicted
+                    // while this token survived, so a resend/code success
+                    // could not find and kill it): fail closed either
+                    // way, refuse and delete only itself, never a fresh
+                    // pair. Only a token proven current may log in.
                     delete_transient($key);
                     self::audit('magic', $email, 'superseded');
                     throw new Exception('Login link expired or already used.');
@@ -1112,7 +1120,7 @@ if (empty($GLOBALS['chilly_social_login_bootstrapped']) && class_exists('Chilly_
         if (method_exists('Chilly_Social_Login', 'init')) Chilly_Social_Login::init();
         // One-time LiteSpeed purge on version change (mirrors Chilly UI):
         // a stale cached /my-account/ must not mask icon/CSS deploys.
-        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.6') { update_option('chilly_csl_v', '2.4.6'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
+        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.7') { update_option('chilly_csl_v', '2.4.7'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
     } catch (Throwable $e) {
         error_log('Chilly Social Login bootstrap failed: ' . $e->getMessage());
     }
