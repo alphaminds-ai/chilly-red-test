@@ -72,9 +72,10 @@ function cpui_guard_repair_once() {
 			}
 		}
 	}
-	if ( $hijack || ! is_array( $stored ) ) {
-		flush_rewrite_rules( false );
-	}
+	// ALP-84: verbose page rules are per-page; newly created landing
+	// pages 404 on pretty permalinks (pagename=200, blog body class)
+	// until rewrites flush. Version-gated, so flush unconditionally.
+	flush_rewrite_rules( false );
 	// Drop cached soft-404/search-redirect HTML once per guard version.
 	do_action( 'litespeed_purge_all' );
 	update_option( 'cpui_guard_version', CPUI_VERSION );
