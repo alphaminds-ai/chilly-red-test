@@ -26,7 +26,8 @@ const widths=[320,360,390,412,768,1024,1440]; const fails=[];
 fs.mkdirSync('qa-screenshots',{recursive:true});
 if(typeof chromium.launch!=='function'){console.error('QA GATE ERROR: playwright chromium.launch unavailable (API mismatch)');process.exit(1)}
 const pwBrowser=await chromium.launch();
-for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
+const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>['light','dark'].includes(x)):['light','dark'];
+for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
   const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
   const page=await ctx.newPage(); const bad=[];
   await page.addInitScript(t=>{try{localStorage.setItem('chilly-theme',t)}catch(e){}},scheme);
@@ -217,7 +218,7 @@ for(const scheme of ['light','dark']) for(const w of widths) for(const p of (w==
   await ctx.close();
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
-for(const [q,expect] of [['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]){
+for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
   const page=await ctx.newPage();
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:45000});
