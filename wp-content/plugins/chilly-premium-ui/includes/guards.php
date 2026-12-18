@@ -315,26 +315,21 @@ function cpui_guard_head_css() {
 	if ( ! is_user_logged_in() ) {
 		$css .= 'body.woocommerce-account .cpui-my-esims{display:none!important}';
 	}
-	// Cart keeps the full premium header cluster (checkout stays
-	// logo-only per standing rule). Legacy CSS hides header cart /
-	// account anchors; restore the premium actions on cart only.
-	$css .= 'html body.woocommerce-cart header .chilly-header__actions{display:flex!important;visibility:visible!important;opacity:1!important}'
-		. 'html body.woocommerce-cart header .chilly-header__actions>a,'
-		. 'html body.woocommerce-cart header .chilly-header__actions>button,'
-		. 'html body.woocommerce-cart header .chilly-header__actions .chilly-pill,'
-		. 'html body.woocommerce-cart header .chilly-header__actions .chilly-icon-btn,'
-		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link,'
-		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}';
-	$css .= '@media(max-width:560px){html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn,html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link{display:none!important}html body.woocommerce-cart header .chilly-logo__img{height:30px!important;width:auto!important;max-width:132px!important}html body.woocommerce-cart header .chilly-header__inner{gap:6px!important;padding-inline:10px!important}html body.woocommerce-cart header .chilly-header__actions{gap:3px!important;margin-left:auto!important}html body.woocommerce-cart header .chilly-header__actions .chilly-pill{padding:6px 8px!important}}';
+	// #244: cart and checkout keep the same universal header as product.
+	// Legacy CSS hides header cart/account anchors; restore them here.
+	$css .= 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions{display:flex!important;visibility:visible!important;opacity:1!important}'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions>a,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions>button,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions .chilly-pill,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions .chilly-icon-btn,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions a.chilly-cart-link,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions a.chilly-login-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}';
+	$css .= '@media(max-width:560px){html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions a.chilly-login-btn,html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions a.chilly-cart-link{display:none!important}html body.woocommerce-cart header .chilly-logo__img{height:30px!important;width:auto!important;max-width:132px!important}html body.woocommerce-cart header .chilly-header__inner{gap:6px!important;padding-inline:10px!important}html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions{gap:3px!important;margin-left:auto!important}html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions .chilly-pill{padding:6px 8px!important}}';
 	// ALP-99: Woo block cart swaps Estimated-total value for a textless
 	// skeleton while Store API update-item is in flight (empty grey box).
 	// Show a visible Updating label instead; never a stale price.
 	$css .= 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element{width:auto!important;min-width:92px;height:auto!important;min-height:1.2em!important;overflow:visible!important;background:transparent!important;animation:none!important;text-align:right;line-height:1.2}'
 		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";position:static!important;transform:none!important;animation:none!important;background:none!important;width:auto!important;height:auto!important;white-space:nowrap;color:var(--muted,#6b7280);font-weight:600}';
-	// ALP-102: cart fallback reuses universal controls; keep them neutral
-	// (legacy header-button CSS paints bare buttons red outside the actions cluster).
-	// ALP-102 follow-up: theme mobile CSS hides .chilly-lang-pill span (flag stays on home); cart fallback has no flag, so keep EN label visible or pill is blank at 390.
-	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill span{display:inline!important}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
 
