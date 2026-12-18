@@ -5,7 +5,7 @@
  *              no other component emits, derived from existing content.
  *              Standalone mu-plugin: auto-loads on deploy, no activation
  *              step, touches no theme or companion-plugin files.
- * Version:     1.0.0
+ * Version:     1.0.1
  *
  * Legacy chilly-ui (host-only) already emits og:type/site_name/title/
  * description/url and twitter:card/title/description on every page, plus
@@ -102,7 +102,16 @@ function chilly_seo_meta_image() {
 		}
 	}
 	$icon = get_site_icon_url( 512 );
-	return $icon ? $icon : '';
+	if ( $icon ) {
+		return $icon;
+	}
+	// Staging has no site icon/custom logo set; the existing brand
+	// favicon legacy chilly-ui serves as the page icon is the share
+	// image of last resort, only when the file is actually present.
+	$favicon = WP_CONTENT_DIR . '/plugins/chilly-ui/chilly-red-favicon.png';
+	return file_exists( $favicon )
+		? content_url( 'plugins/chilly-ui/chilly-red-favicon.png' )
+		: '';
 }
 
 function chilly_seo_meta_head() {
