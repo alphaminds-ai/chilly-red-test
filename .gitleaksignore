@@ -1,0 +1,2 @@
+# False positive 2026-12-18: prose 'API. Owners:' in DECISION-LOG, no secret (SPEC-056 PR #247)
+2177d44bef9064f8a73f716b2e82351b1ccf3b85:docs/DECISION-LOG.md:generic-api-key:6
