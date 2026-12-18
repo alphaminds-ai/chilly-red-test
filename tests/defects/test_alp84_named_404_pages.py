@@ -43,9 +43,10 @@ assert "cpui_guard_named_404_redirect" in guards
 assert "wp_safe_redirect" in guards
 
 versions = re.findall(r"(?:Version:\s+|CPUI_VERSION', ')([0-9.]+)", plugin)
-assert versions and all(v == "1.1.13" for v in versions), (
-    f"ALP-84: plugin version must bump to 1.1.13 so repair creates pages, got {versions}"
+assert versions and all(v == "1.1.14" for v in versions), (
+    f"ALP-84: plugin version must bump to 1.1.14 so repair creates pages, got {versions}"
 )
 assert "test_alp84_named_404_pages" in runpy, "ALP-84: test not wired in tests/run.py"
 assert "cpui_guard_repair_once" in guards and "flush_rewrite_rules( false );" in guards, "ALP-84: repair must flush rewrites after creating pages (pretty permalinks 404d, pagename 200)"
+assert "cpui_guard_landing_rewrite_rules" in guards and "add_rewrite_rule" in guards, "ALP-84: explicit top rewrite rules for landing slugs (flush alone still 404)"
 print("ALP-84 named 404 pages pass")
