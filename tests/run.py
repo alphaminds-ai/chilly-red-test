@@ -28,6 +28,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_loop_closure.py'],capture_ou
 if r.returncode: fails.append('loop_closure: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/stories/test_us002_honest_unlimited.py'],capture_output=True,text=True)
 if r.returncode: fails.append('us002_honest_unlimited: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/stories/test_us007_install_wizard.py'],capture_output=True,text=True)
+if r.returncode: fails.append('us007_install_wizard: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_quality_security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('quality_security_gate: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_assembly_lane_proactive.py'],capture_output=True,text=True)
