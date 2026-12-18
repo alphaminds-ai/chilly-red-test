@@ -631,7 +631,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'html[data-theme="dark"] .chilly-header,html[data-theme="dark"] .chilly-bottom-nav,html[data-theme="dark"] #chilly-more-drawer{background:#0b1220;border-color:#24344d;color:#e5e7eb}'
 		. 'html[data-theme="dark"] .chilly-header__actions select,html[data-theme="dark"] .chilly-icon-btn{background:#111c30;color:#e5e7eb;border-color:#24344d}'
 		. 'html[data-theme="dark"] main section,html[data-theme="dark"] main article{background:#111c30!important;color:#e5e7eb;border-color:#24344d!important}'
-		. 'html[data-theme="dark"] main a{color:#93c5fd}'
+		. 'html[data-theme="dark"] main a{color:#93c5fd}html[data-theme="dark"] main p{color:#cbd5e1}'
 		. '</style>';
 	$html = preg_replace( '#</head>#i', $head . '</head>', $html, 1 );
 
