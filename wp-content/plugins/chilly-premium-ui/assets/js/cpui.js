@@ -326,6 +326,7 @@
         return a;
       }]
     ];
+    Array.prototype.forEach.call(header.querySelectorAll('select'), function (sel) { sel.remove(); });
     var ordered = need.map(function (item) {
       return actions.querySelector(item[0]) || item[1]();
     });
