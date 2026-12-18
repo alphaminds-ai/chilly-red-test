@@ -80,5 +80,7 @@ r=subprocess.run([sys.executable,'tests/agents/test_devsecops_evolution.py'],cap
 if r.returncode: fails.append('devsecops_evolution: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_three_interconnected_lines.py'],capture_output=True,text=True)
 if r.returncode: fails.append('three_lines: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_lean_operating_switch.py'],capture_output=True,text=True)
+if r.returncode: fails.append('lean_switch: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
 sys.exit(1 if fails else 0)
