@@ -453,6 +453,68 @@ check('legacy fail refusal preserved pair',
 delete_transient('csl_code_fail_' . hash('sha256', 'legacy2@example.test'));
 check('correct code usable once bucket clears', ajax_verify('legacy2@example.test', $c)['ok']);
 
+/* 13. Orphan magic token, both pair pointers evicted (magic_is_current
+   null): must fail closed, delete only itself, never log in, and never
+   delete a fresh pair. Security FAIL 7844378552 on PR #269. */
+$evict_pointers = function ($email) {
+    delete_transient('csl_code_' . hash('sha256', $email));
+    delete_transient('csl_magic_for_' . hash('sha256', $email));
+};
+/* 13a. Eviction, then resend, then code success: orphan must not survive. */
+reset_state();
+check('orphan13a send1 ok', ajax_send('orphan1@example.test')['ok']); $t1 = last_token();
+$evict_pointers('orphan1@example.test'); // token transient survives alone
+$GLOBALS['now'] += 21; // past per-email cooldown
+check('orphan13a resend ok', ajax_send('orphan1@example.test')['ok']); $c2 = last_code();
+check('orphan13a code2 success ok', ajax_verify('orphan1@example.test', $c2)['ok']);
+check('orphan magic after eviction+resend+code success refused',
+      !magic_consume($t1)['ok']);
+check('orphan magic deleted only itself (13a)',
+      get_transient('csl_magic_' . hash('sha256', $t1)) === false);
+/* 13b. Eviction with no resend: orphan alone must not log in. */
+reset_state();
+check('orphan13b send ok', ajax_send('orphan2@example.test')['ok']); $t = last_token();
+$evict_pointers('orphan2@example.test');
+check('orphan magic with no resend refused', !magic_consume($t)['ok']);
+check('orphan magic deleted only itself (13b)',
+      get_transient('csl_magic_' . hash('sha256', $t)) === false);
+/* 13c. Orphan consumed while a fresh pair is live: fresh pair preserved. */
+reset_state();
+check('orphan13c send1 ok', ajax_send('orphan3@example.test')['ok']); $t1 = last_token();
+$evict_pointers('orphan3@example.test');
+$GLOBALS['now'] += 21;
+check('orphan13c resend ok', ajax_send('orphan3@example.test')['ok']);
+$c2 = last_code(); $t2 = last_token();
+check('orphan magic refused while fresh pair live', !magic_consume($t1)['ok']);
+check('fresh code preserved after orphan consume',
+      is_array(get_transient('csl_code_' . hash('sha256', 'orphan3@example.test'))));
+check('fresh magic preserved after orphan consume',
+      get_transient('csl_magic_' . hash('sha256', $t2)) !== false);
+check('fresh code still verifies after orphan consume',
+      ajax_verify('orphan3@example.test', $c2)['ok']);
+/* 13d. Only ONE pointer evicted: the surviving pointer still proves the
+   token is current, so a legitimate holder is not locked out. */
+reset_state();
+check('orphan13d send ok (index evicted)', ajax_send('orphan4@example.test')['ok']); $t = last_token();
+delete_transient('csl_magic_for_' . hash('sha256', 'orphan4@example.test'));
+check('magic with only index evicted still consumes (code pointer proves current)',
+      magic_consume($t)['ok']);
+reset_state();
+check('orphan13d send ok (code evicted)', ajax_send('orphan5@example.test')['ok']); $t = last_token();
+delete_transient('csl_code_' . hash('sha256', 'orphan5@example.test'));
+check('magic with only code evicted still consumes (index proves current)',
+      magic_consume($t)['ok']);
+/* 13e. Similar null path: code pointer evicted, magic index survives.
+   A verify attempt fails closed and kills the paired magic via the index. */
+reset_state();
+check('orphan13e send ok', ajax_send('orphan6@example.test')['ok']);
+$t = last_token(); $c = last_code();
+delete_transient('csl_code_' . hash('sha256', 'orphan6@example.test'));
+check('verify with code pointer evicted refused uniformly',
+      !ajax_verify('orphan6@example.test', $c)['ok']);
+check('verify with code pointer evicted killed paired magic',
+      !magic_consume($t)['ok']);
+
 if ($FAIL) { echo "FAIL " . implode('; ', $FAIL) . "\n"; exit(1); }
 echo "PASS login-code behavioural security harness\n";
 '''
