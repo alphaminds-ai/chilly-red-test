@@ -30,5 +30,20 @@ for m in re.finditer(r'@media\(max-width:560px\)\{([^}]*)\}', guards):
         fails.append('mobile max-width:560 hides login/cart on cart/checkout')
 if 'innerHTML' in js:
     fails.append('cpui.js innerHTML assignment (SEC-02 SAST gate)')
+
+# Playwright gate hang 2026-12-18: #244 rebuild MutationObserver on body
+# subtree + unconditional appendChild re-order = self-triggering infinite
+# loop, cart/checkout main thread blocked, qa_gate evaluate hung to the
+# 20m job timeout (PR242/243/259/264 CI cancelled, no output).
+qa = (root/'scripts/qa_gate.mjs').read_text()
+if 'obs.observe(document.body' in js:
+    fails.append('cpui.js header observer watches whole body subtree (self-trigger loop)')
+if 'alreadyOrdered' not in js:
+    fails.append('cpui.js header rebuild is not idempotent (appendChild every mutation)')
+if 'QA-COMBO' not in qa:
+    fails.append('qa_gate.mjs has no per-combination progress logging')
+if 'eval-timeout' not in qa:
+    fails.append('qa_gate.mjs page.evaluate has no hard timeout (hangs to job cancel)')
+
 print('FAIL', fails) if fails else print('issue244 universal header PASS')
 sys.exit(1 if fails else 0)
