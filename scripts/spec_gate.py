@@ -44,6 +44,14 @@ VALIDATOR_HINTS = ["qa-playwright", "pentest-security", "defect-hunter",
 ROLE = r"(?:owner|validators?|reviewers?|escalat\w*|way-out|qa(?![-\w]))"
 NEG = (r"(?:never|not|no|neither|isn't|aren't|wasn't|weren't"
        r"|doesn't|don't|reject\w*|forbid\w*|exclud\w*)")
+# Naming verbs: a negation directly governing one of these before
+# "Gemini" is an imperative prohibition ("never/do not assign Gemini
+# as owner"), not an assertion (#256 retry3).
+NAMING = ("named", "naming", "name", "assigned", "assigning", "assign",
+          "call", "calling", "appointed", "appointing", "appoint",
+          "selected", "selecting", "select", "chosen", "choosing",
+          "choose", "listed", "listing", "list", "designated",
+          "designating", "designate")
 # Words that may sit between "Gemini" and a role still attributed to
 # Gemini (copulas, naming verbs, negation, conjunctions, status).
 # Any other word (e.g. another agent's name) breaks attribution.
@@ -94,9 +102,9 @@ def _bound_negation(clause, match):
     for neg in re.finditer(r"\b" + NEG + r"\b", inside, re.IGNORECASE):
         words = re.findall(r"[a-z][a-z'-]*",
                            inside[neg.end():].lower())
-        words = [w for w in words if w not in (
-            "named", "naming", "assigned", "assigning", "the", "a",
-            "an", "as", "is", "be", "been", "longer", "also")]
+        words = [w for w in words if w not in NAMING + (
+            "the", "a", "an", "as", "is", "be", "been", "longer",
+            "also")]
         if words and (words[0] == "gemini"
                       or re.fullmatch(ROLE, words[0], re.IGNORECASE)):
             return True
@@ -113,8 +121,7 @@ def _bound_negation(clause, match):
                    re.IGNORECASE)
     if m and not re.search(r"[,;:]", m.group(0)) and \
             not re.search(ROLE, m.group(1), re.IGNORECASE) and \
-            all(w in ("named", "naming", "assigned", "assigning",
-                      "call", "calling", "as", "the", "a", "an")
+            all(w in NAMING + ("as", "the", "a", "an")
                 for w in m.group(1).lower().split()):
         return True
     return False
@@ -169,6 +176,11 @@ def _role_mention_fault(clause):
             if prev_listed or re.fullmatch(
                     r"(?:,|,?\s*(?:or|nor))\s*", nxt.strip().lower()):
                 exempt = listed = True
+        if not exempt and re.search(
+                r"\b" + NEG + r"\b(?:\s+(?:" + "|".join(NAMING)
+                + r"))*\s*$",
+                clause[:before[-1] - len("gemini")], re.IGNORECASE):
+            exempt = True  # imperative prohibition: "never assign Gemini..."
         if not exempt and re.search(r"\bas\s*$", window, re.IGNORECASE) \
                 and (re.search(r"\b(?:rejects?|rejected|forbids?)\b",
                                clause[:before[-1]], re.IGNORECASE)
@@ -197,7 +209,7 @@ def _role_list_fault(clause):
         if not m:
             continue
         tail = clause[role.end() + m.end():]
-        items = re.split(r",|\bbut\b|\byet\b|\bhowever\b|\band\b"
+        items = re.split(r"[,;]|\bbut\b|\byet\b|\bhowever\b|\band\b"
                          r"|\bor\b|\+|/", tail, flags=re.IGNORECASE)
         for item in items:
             if not re.search(r"\bgemini\b", item, re.IGNORECASE):
@@ -220,7 +232,13 @@ def gemini_faults(text):
     """Multi-line Gemini-role scan; negation binds to its role (#256)."""
     faults = []
     flat = re.sub(r"\s+", " ", text)
-    for clause in re.split(r"(?<=[.;])\s+|\s+##\s+", flat):
+    # A semicolon is clause-internal, never a sentence boundary: it
+    # must not sever a role list ("Validators: qa; gemini") or an
+    # asserted role ("Gemini is not owner; is validator") from the
+    # Gemini mention it belongs to (#256 retry3). The mention/list
+    # scans are negation-aware across it; the binding regexes still
+    # stop at ";" so a later negated mention is not misread.
+    for clause in re.split(r"(?<=\.)\s+|\s+##\s+", flat):
         if "gemini" not in clause.lower():
             continue
         # A comma/parenthesis-delimited negated-other segment is an
