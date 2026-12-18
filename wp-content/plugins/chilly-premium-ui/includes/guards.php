@@ -238,8 +238,8 @@ function cpui_guard_head_css() {
 	// ALP-99: Woo block cart swaps Estimated-total value for a textless
 	// skeleton while Store API update-item is in flight (empty grey box).
 	// Show a visible Updating label instead; never a stale price.
-	$css .= 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element{width:auto!important;min-width:92px;height:auto!important;background:transparent!important;animation:none!important;text-align:right}'
-		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating\u2026";color:var(--muted,#6b7280);font-weight:600}';
+	$css .= 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element{width:auto!important;min-width:92px;height:auto!important;min-height:1.2em!important;overflow:visible!important;background:transparent!important;animation:none!important;text-align:right;line-height:1.2}'
+		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";color:var(--muted,#6b7280);font-weight:600}';
 	$css .= '.cpui-cart-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;cursor:pointer}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
