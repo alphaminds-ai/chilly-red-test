@@ -50,6 +50,9 @@ if ".wc-block-store-notices" not in css and ".chilly-added-live" not in css:
 if ".chilly-added-live" in css and "var(--surface)" not in css.split(".chilly-added-live")[-1][:400]:
     fails.append("live-region CSS must use theme vars (dark-safe)")
 
+if ".wc-block-store-notices .wc-block-components-notice-banner.is-success" not in css:
+    fails.append("notice banner needs store-notices-scoped specificity (dark contrast)")
+
 run = (ROOT / "tests/run.py").read_text()
 if "test_alp103_add_to_cart_feedback" not in run:
     fails.append("test not wired in tests/run.py")
