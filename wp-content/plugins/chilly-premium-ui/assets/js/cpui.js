@@ -329,7 +329,14 @@
     var ordered = need.map(function (item) {
       return actions.querySelector(item[0]) || item[1]();
     });
-    ordered.forEach(function (el) { actions.appendChild(el); });
+    // Idempotent: appendChild on an already-ordered child still moves the
+    // node and fires MutationObserver, so unconditional re-appending from
+    // the observer below self-triggered an infinite loop that blocked the
+    // cart/checkout main thread (Playwright gate hang 2026-12-18).
+    var kids = Array.prototype.slice.call(actions.children);
+    var alreadyOrdered = ordered.every(function (el) { return kids.indexOf(el) >= 0; }) &&
+      ordered.every(function (el, i) { return i === 0 || kids.indexOf(ordered[i - 1]) < kids.indexOf(el); });
+    if (!alreadyOrdered) ordered.forEach(function (el) { actions.appendChild(el); });
     show(actions);
   }
   rebuild();
@@ -342,7 +349,10 @@
     rebuilding = true;
     try { rebuild(); } finally { rebuilding = false; }
   });
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  // Watch the header only, never the whole body subtree: cart/checkout
+  // blocks mutate body constantly and rebuild() itself mutates the header.
+  var headerEl = document.querySelector('header.chilly-header') || document.querySelector('header');
+  if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
   setInterval(rebuild, 1000);
 })();
 
