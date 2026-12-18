@@ -72,10 +72,9 @@ function cpui_guard_repair_once() {
 			}
 		}
 	}
-	// ALP-84: verbose page rules are per-page; newly created landing
-	// pages 404 on pretty permalinks (pagename=200, blog body class)
-	// until rewrites flush. Version-gated, so flush unconditionally.
-	flush_rewrite_rules( false );
+	if ( $hijack || ! is_array( $stored ) ) {
+		flush_rewrite_rules( false );
+	}
 	// Drop cached soft-404/search-redirect HTML once per guard version.
 	do_action( 'litespeed_purge_all' );
 	update_option( 'cpui_guard_version', CPUI_VERSION );
@@ -172,6 +171,65 @@ function cpui_guard_checkout_nocache() {
 }
 
 /* ------------------------------------------------------------------ */
+/* 219 P1 LiteSpeed must never store session-personalised API GETs    */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Session routes whose response depends on the caller's cookies/login.
+ * LiteSpeed page cache served a hit for these despite no-store/private,
+ * so a fresh client received another session's cart (staging, #219).
+ * Marking nocache here prevents future stores; the version-bump repair
+ * purge (cpui_guard_repair_once) clears entries already poisoned.
+ * Server-side LiteSpeed "Do Not Cache URIs" exclusion for the same
+ * paths remains the belt-and-braces hosting step (queued on #219).
+ */
+function cpui_guard_session_api_paths() {
+	return array(
+		'/wp-json/wc/store/',
+		'/wp-json/chilly/v1/affiliate-share-context',
+	);
+}
+
+function cpui_guard_is_session_api_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only route match.
+	$uri   = isset( $_SERVER['REQUEST_URI'] )
+		? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+	$route = isset( $_GET['rest_route'] ) && is_scalar( $_GET['rest_route'] )
+		? sanitize_text_field( wp_unslash( $_GET['rest_route'] ) ) : '';
+	// phpcs:enable
+	$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+	foreach ( cpui_guard_session_api_paths() as $prefix ) {
+		if ( 0 === strpos( $path, $prefix )
+			|| 0 === strpos( '/wp-json' . $route, $prefix ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function cpui_guard_session_api_nocache() {
+	if ( ! cpui_guard_is_session_api_request() ) {
+		return;
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	// LiteSpeed Cache listens for this; harmless when it is inactive.
+	do_action( 'litespeed_control_set_nocache', 'chilly session api #219' );
+}
+
+// Late plugins_loaded: LiteSpeed's listener must already be registered.
+add_action( 'plugins_loaded', 'cpui_guard_session_api_nocache', 999 );
+// Re-assert at dispatch in case anything reset the nocache state.
+add_filter(
+	'rest_pre_dispatch',
+	function ( $result ) {
+		cpui_guard_session_api_nocache();
+		return $result;
+	}
+);
+
+/* ------------------------------------------------------------------ */
 /* 005 P1 flag 404: rewrite legacy flag URLs server-side              */
 /* ------------------------------------------------------------------ */
 
@@ -236,15 +294,7 @@ function cpui_guard_head_css() {
 		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link,'
 		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}';
 	$css .= '@media(max-width:560px){html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn,html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link{display:none!important}html body.woocommerce-cart header .chilly-logo__img{height:30px!important;width:auto!important;max-width:132px!important}html body.woocommerce-cart header .chilly-header__inner{gap:6px!important;padding-inline:10px!important}html body.woocommerce-cart header .chilly-header__actions{gap:3px!important;margin-left:auto!important}html body.woocommerce-cart header .chilly-header__actions .chilly-pill{padding:6px 8px!important}}';
-	// ALP-99: Woo block cart swaps Estimated-total value for a textless
-	// skeleton while Store API update-item is in flight (empty grey box).
-	// Show a visible Updating label instead; never a stale price.
-	$css .= 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element{width:auto!important;min-width:92px;height:auto!important;min-height:1.2em!important;overflow:visible!important;background:transparent!important;animation:none!important;text-align:right;line-height:1.2}'
-		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";position:static!important;transform:none!important;animation:none!important;background:none!important;width:auto!important;height:auto!important;white-space:nowrap;color:var(--muted,#6b7280);font-weight:600}';
-	// ALP-102: cart fallback reuses universal controls; keep them neutral
-	// (legacy header-button CSS paints bare buttons red outside the actions cluster).
-	// ALP-102 follow-up: theme mobile CSS hides .chilly-lang-pill span (flag stays on home); cart fallback has no flag, so keep EN label visible or pill is blank at 390.
-	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill span{display:inline!important}';
+	$css .= '.cpui-cart-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;cursor:pointer}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
 
@@ -348,515 +398,4 @@ function cpui_guard_login_panel_relocate() {
 	})();
 	</script>
 	<?php
-}
-
-/* ------------------------------------------------------------------ */
-/* ALP-100 checkout Step 2/2: honest payment gate, no dead end        */
-/* ------------------------------------------------------------------ */
-
-/**
- * Legacy custom checkout (#chilly-pay-wrap) replaces the WooCommerce
- * checkout entirely: no Woo form, no payment-method selector and no
- * place-order control reach the DOM, while the terms banner still
- * says "By placing this order..." (QV FAIL 0/4, 2026-12-18). No
- * gateway is enabled yet (dry-run ON; enabling one is Sohail's
- * decision), so Step 2/2 must say so plainly and offer working
- * routes back instead of a silent dead end. The gate stands down
- * the moment a real payment control exists, never submits an order,
- * and never renders a dummy/no-effect control (SPEC-034/037).
- */
-add_action( 'wp_footer', 'cpui_guard_checkout_payment_gate', 9999 );
-function cpui_guard_checkout_payment_gate() {
-	if ( is_admin() ) {
-		return;
-	}
-	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
-	if ( ! $is_checkout ) {
-		$path        = isset( $_SERVER['REQUEST_URI'] )
-			? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
-			: '';
-		$is_checkout = ( 'checkout' === $path );
-	}
-	if ( ! $is_checkout
-		|| ( function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() )
-		|| ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
-		return;
-	}
-	$cart_url = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' );
-	$shop_url = home_url( '/destinations/' );
-	?>
-	<style id="cpui-alp100-checkout-gate-css">
-	#cpui-checkout-gate{box-sizing:border-box;max-width:640px;margin:16px auto;padding:20px;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:left}
-	#cpui-checkout-gate h2{margin:0 0 8px;font-size:1.15rem;line-height:1.3}
-	#cpui-checkout-gate p{margin:0 0 16px;color:var(--muted,#4b5563);line-height:1.5}
-	#cpui-checkout-gate .cpui-gate-actions{display:flex;flex-wrap:wrap;gap:10px}
-	#cpui-checkout-gate a{display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;text-decoration:none}
-	</style>
-	<script id="cpui-alp100-checkout-gate-js">
-	(function(){
-		if (/order-pay|order-received/.test(window.location.pathname)) return;
-		function hasPaymentControl(){
-			var sel='input[name="payment_method"],#payment,.woocommerce-checkout-payment,.wc-block-components-checkout-step--payment-method';
-			var els=document.querySelectorAll(sel);
-			for(var i=0;i<els.length;i++){var r=els[i].getBoundingClientRect();
-				if(r.width>0&&r.height>0&&getComputedStyle(els[i]).display!=='none') return true;}
-			var btns=document.querySelectorAll('button,a,input[type="submit"]');
-			for(var j=0;j<btns.length;j++){var t=(btns[j].textContent||btns[j].value||'').trim().toLowerCase();
-				if((t.indexOf('place order')===0||t.indexOf('pay now')===0)&&btns[j].getBoundingClientRect().height>0) return true;}
-			return false;
-		}
-		function reconcile(){
-			var gate=document.getElementById('cpui-checkout-gate');
-			var legal=document.querySelectorAll('#chilly-checkout-legal');
-			// ALP-58: plan data terms are honest pre-checkout disclosure
-			// and stay visible while gated; only the "By placing this
-			// order..." legal banner is reconciled below.
-			document.querySelectorAll('.cpui-checkout-terms').forEach(function(t){t.style.removeProperty('display');});
-			if(hasPaymentControl()){
-				if(gate) gate.remove();
-				legal.forEach(function(t){t.style.removeProperty('display');});
-				return true;
-			}
-			if(gate) return false;
-			var wrap=document.getElementById('chilly-pay-wrap')||document.querySelector('main');
-			if(!wrap) return false;
-			gate=document.createElement('section');
-			gate.id='cpui-checkout-gate';
-			gate.setAttribute('role','status');
-			gate.setAttribute('aria-live','polite');
-			var h=document.createElement('h2'); h.textContent='Payments are not enabled yet';
-			var p=document.createElement('p');
-			p.textContent='Online payment is not available on this store yet, so orders cannot be placed right now. Your cart is saved and no payment has been taken.';
-			var actions=document.createElement('div'); actions.className='cpui-gate-actions';
-			var cart=document.createElement('a'); cart.href=<?php echo wp_json_encode( $cart_url ); ?>; cart.textContent='Back to cart';
-			var shop=document.createElement('a'); shop.href=<?php echo wp_json_encode( $shop_url ); ?>; shop.textContent='Continue shopping';
-			actions.appendChild(cart); actions.appendChild(shop);
-			gate.appendChild(h); gate.appendChild(p); gate.appendChild(actions);
-			wrap.appendChild(gate);
-			// Reconcile the "By placing this order..." banner: no order
-			// can be placed while gated, so it must not imply one can.
-			legal.forEach(function(t){t.style.display='none';});
-			return false;
-		}
-		if(!reconcile()){
-			var tries=0;
-			var timer=setInterval(function(){ if(reconcile()||++tries>20) clearInterval(timer); },250);
-			if(window.MutationObserver){
-				var obs=new MutationObserver(function(){ reconcile(); });
-				obs.observe(document.body,{childList:true,subtree:true});
-				setTimeout(function(){obs.disconnect();},6000);
-			}
-		}
-	})();
-	</script>
-	<?php
-}
-
-/* ------------------------------------------------------------------ */
-/* ALP-84 named destination paths: redirect, never 404                 */
-/* ------------------------------------------------------------------ */
-
-/**
- * Legacy/bookmarked nested destination URLs with no page/category
- * behind them 302 to the live equivalent: India has no published
- * category yet (destinations grid, filtered), japan and
- * united-kingdom categories exist. Top-level ALP-84 landing slugs are
- * real companion pages (cpui_page_definitions), not redirects.
- */
-add_action( 'template_redirect', 'cpui_guard_named_404_redirect', 1 );
-function cpui_guard_named_404_redirect() {
-	if ( is_admin() || wp_doing_ajax() || is_feed() ) {
-		return;
-	}
-	$path = isset( $_SERVER['REQUEST_URI'] )
-		? trim( (string) wp_parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
-		: '';
-	$map = array(
-		'destination/india'          => add_query_arg( 'cpui_q', 'india', home_url( '/destinations/' ) ),
-		'destination/japan/28-days'  => home_url( '/destination/japan/' ),
-		'destination/uk/28-days'     => home_url( '/destination/united-kingdom/' ),
-		// Legacy root rule shadows this slug even with a top rewrite
-		// rule (8/9 landing pages resolve, hotspot blog-404); the
-		// existing Local IP & Hotspot page is the live equivalent.
-		'esim-for-hotspot'           => home_url( '/local-ip/' ),
-	);
-	if ( isset( $map[ $path ] ) ) {
-		wp_safe_redirect( $map[ $path ], 302 );
-		exit;
-	}
-}
-
-/* ------------------------------------------------------------------ */
-/* ALP-86 legacy SEO pages: uniform shell                              */
-/* ------------------------------------------------------------------ */
-
-/**
- * /esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-esim/
- * (plus locale-prefixed variants) are standalone legacy documents
- * (header.top, no data-theme, legacy footer policy slugs, missing or
- * legacy bottom nav, broken empty-src logo) emitted before
- * template_redirect, so the theme output buffer never sees them
- * (QV 2026-12-18 05:42 FAIL 4/4 combos). Buffer from plugins_loaded,
- * scoped to those slugs only, and rewrite just the shell to the
- * uniform header/footer/bottom-nav. Round 2 (QV 2026-12-18 07:42):
- * the visible header is the one universal component (currency pill,
- * theme toggle, language pill, cart, Log in — same set/order as home);
- * legacy currency/language <select>s stay only as hidden functional
- * sources the picker menus drive, and /local-ip-esim/ (no language
- * select) gets a synthesised hidden source. Theme toggle, pickers
- * and More drawer are real controls, never dummy.
- * Content, prices and plan markup are untouched. Stands down when
- * the legacy header is absent (page already uniform / changed).
- */
-function cpui_guard_seo_slugs() {
-	return array( 'esim-deals', 'regional-esim', 'cheap-unlimited-esim', 'local-ip-esim' );
-}
-
-add_action( 'plugins_loaded', 'cpui_guard_seo_uniform_shell', 0 );
-function cpui_guard_seo_uniform_shell() {
-	if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'GET' !== $_SERVER['REQUEST_METHOD'] ) {
-		return;
-	}
-	$path = isset( $_SERVER['REQUEST_URI'] )
-		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
-		: '';
-	$stripped = preg_replace( '#^[a-z]{2}(?:-[a-z]{2})?(/|$)#', '', $path );
-	// ALP-86 round 3 sibling: locale home (/es/, /fr/, ...) is the same
-	// legacy shell (no data-theme/universal controls); uniformise it too.
-	// Plain home (no locale prefix) is the premium theme, never buffered.
-	$is_locale_home = '' === $path || ( '' === $stripped && $stripped !== $path );
-	if ( ! $is_locale_home && ! in_array( $stripped, cpui_guard_seo_slugs(), true ) ) {
-		return;
-	}
-	if ( '' === $path ) {
-		return; // plain home: premium theme owns it
-	}
-	ob_start( 'cpui_guard_seo_uniform_shell_transform' );
-}
-
-function cpui_guard_seo_uniform_shell_transform( $html ) {
-	// Legacy shells: SEO <header class="top">, locale home chilly-loc-header.
-	if ( ! is_string( $html )
-		|| ( false === strpos( $html, '<header class="top">' )
-			&& false === strpos( $html, '<header class="chilly-loc-header">' ) ) ) {
-		return $html;
-	}
-	$home      = home_url( '/' );
-	$theme_uri = get_template_directory_uri();
-	$logo      = $theme_uri . '/assets/img/chilly-red-logo-light.svg';
-	$logo_dark = $theme_uri . '/assets/img/chilly-red-logo-dark.svg';
-	$cart_n    = function_exists( 'chilly_premium_cart_count' ) ? chilly_premium_cart_count() : 0;
-	// ALP-86 round 3: language pill reflects the chosen language, never a
-	// stale EN/US default. Locale comes from the URL prefix (/es/...);
-	// shell JS re-syncs from select/googtrans/storage after a choice.
-	$locale_code  = 'en';
-	$req_path     = isset( $_SERVER['REQUEST_URI'] )
-		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
-		: '';
-	if ( preg_match( '#^([a-z]{2}(?:-[a-z]{2})?)(/|$)#', $req_path, $lm )
-		&& ! in_array( $lm[1], cpui_guard_seo_slugs(), true ) ) {
-		$locale_code = $lm[1];
-	}
-	$locale_flags  = array(
-		'en' => 'us', 'es' => 'es', 'ar' => 'ae', 'hi' => 'in', 'ur' => 'pk',
-		'zh-cn' => 'cn', 'zh-tw' => 'tw', 'ko' => 'kr', 'ja' => 'jp',
-		'th' => 'th', 'vi' => 'vn', 'id' => 'id', 'ms' => 'my', 'tl' => 'ph',
-		'my' => 'mm', 'km' => 'kh', 'lo' => 'la', 'bn' => 'bd', 'ta' => 'in',
-		'te' => 'in', 'ml' => 'in', 'fr' => 'fr', 'de' => 'de', 'pt' => 'pt',
-		'ru' => 'ru',
-	);
-	$locale_labels = array(
-		'en' => 'English, US', 'es' => 'Español', 'ar' => 'العربية',
-		'hi' => 'हिन्दी', 'ur' => 'اردو', 'zh-cn' => '简体中文',
-		'zh-tw' => '繁體中文', 'ko' => '한국어', 'ja' => '日本語',
-		'th' => 'ไทย', 'vi' => 'Tiếng Việt', 'id' => 'Bahasa Indonesia',
-		'ms' => 'Bahasa Melayu', 'tl' => 'Filipino', 'my' => 'မြန်မာ',
-		'km' => 'ខ្មែរ', 'lo' => 'ລາວ', 'bn' => 'বাংলা', 'ta' => 'தமிழ்',
-		'te' => 'తెలుగు', 'ml' => 'മലയാളം', 'fr' => 'Français',
-		'de' => 'Deutsch', 'pt' => 'Português', 'ru' => 'Русский',
-	);
-	$locale_flag  = $locale_flags[ $locale_code ] ?? 'us';
-	$locale_label = $locale_labels[ $locale_code ] ?? strtoupper( $locale_code );
-	$locale_short = strtoupper( explode( '-', $locale_code )[0] );
-
-	// ALP-86 round 2: legacy currency/language <select>s are functional
-	// sources only, hidden exactly like home (visible controls are the
-	// universal pills below). Classify, normalise and hide each one;
-	// /local-ip-esim/ has no language select, so synthesise a hidden
-	// code-valued source the picker drives via lazy Google Translate
-	// (the home mechanism) instead of leaving the page languageless.
-	$selects       = '';
-	$has_currency  = false;
-	$has_language  = false;
-	$currency_code = 'USD';
-	if ( preg_match( '#<header class="(?:top|chilly-loc-header)">.*?</header>#is', $html, $hm )
-		&& preg_match_all( '#<select\b.*?</select>#is', $hm[0], $sm ) ) {
-		foreach ( $sm[0] as $select ) {
-			$is_currency = false !== strpos( $select, 'chilly-currency-select' );
-			$select      = preg_replace( '/\sstyle="[^"]*"/i', '', $select, 1 );
-			if ( $is_currency ) {
-				$has_currency = true;
-				if ( preg_match( '#<option[^>]*\bselected\b[^>]*>([^<]+)</option>#i', $select, $om ) ) {
-					$currency_code = trim( $om[1] );
-				}
-				$select = preg_replace( '#<select\b#i', '<select data-cpui-seo-currency="" style="display:none!important" aria-hidden="true" tabindex="-1"', $select, 1 );
-			} else {
-				$has_language = true;
-				if ( false === strpos( $select, 'chilly-language-select' ) ) {
-					$select = preg_replace( '#<select\b([^>]*?)class="([^"]*)"#i', '<select$1class="$2 chilly-language-select"', $select, 1 );
-					if ( false === strpos( $select, 'chilly-language-select' ) ) {
-						$select = preg_replace( '#<select\b#i', '<select class="chilly-language-select"', $select, 1 );
-					}
-				}
-				$select = preg_replace( '#<select\b#i', '<select data-cpui-seo-language="" style="display:none!important" aria-hidden="true" tabindex="-1"', $select, 1 );
-			}
-			$selects .= $select;
-		}
-	}
-	if ( ! $has_language ) {
-		$selects .= '<select class="chilly-language-select" data-cpui-seo-language="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Language">'
-			. '<option value="en" selected>English</option><option value="ar">العربية</option>'
-			. '<option value="es">Español</option><option value="hi">हिन्दी</option>'
-			. '<option value="ur">اردو</option><option value="zh-CN">简体中文</option>'
-			. '<option value="zh-TW">繁體中文</option><option value="fr">Français</option>'
-			. '<option value="de">Deutsch</option><option value="pt">Português</option>'
-			. '<option value="ru">Русский</option><option value="ja">日本語</option>'
-			. '<option value="ko">한국어</option></select>';
-	}
-	if ( ! $has_currency ) {
-		$selects .= '<select class="chilly-currency-select" data-cpui-seo-currency="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Currency">'
-			. '<option value="USD" selected>USD</option><option value="AED">AED</option>'
-			. '<option value="EUR">EUR</option><option value="GBP">GBP</option>'
-			. '<option value="INR">INR</option><option value="SAR">SAR</option></select>';
-	}
-
-	// One universal header component: identical markup, control set and
-	// order to patterns/header.php (home): logo, primary nav, currency
-	// pill, theme toggle, language pill, cart, Log in.
-	$header = '<header class="chilly-header" data-chilly-header="">'
-		. '<div class="chilly-header__inner">'
-		. '<a class="chilly-logo" href="' . esc_url( $home ) . '" rel="home" aria-label="Chilly — home">'
-		. '<img decoding="async" class="chilly-logo__img" data-chilly-logo="" data-logo-light="' . esc_url( $logo ) . '" data-logo-dark="' . esc_url( $logo_dark ) . '" src="' . esc_url( $logo ) . '" alt="Chilly.RED" width="196" height="44"></a>'
-		. '<nav class="chilly-nav" aria-label="Primary"><ul class="chilly-nav__list">'
-		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
-		. '</ul></nav>'
-		. '<div class="chilly-header__actions">' . $selects
-		. '<button class="chilly-pill chilly-currency-pill" type="button" data-chilly-currency="" aria-haspopup="menu" aria-expanded="false" aria-label="Change currency">'
-		. '<span class="chilly-currency-code">' . esc_html( $currency_code ) . '</span></button>'
-		. '<button class="chilly-icon-btn chilly-theme-toggle" type="button" data-theme-toggle="" aria-pressed="false" aria-label="Switch to dark mode">'
-		. '<svg class="chilly-icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>'
-		. '<svg class="chilly-icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>'
-		. '<button class="chilly-pill chilly-lang-pill" type="button" data-chilly-language="" aria-haspopup="menu" aria-expanded="false" aria-label="' . esc_attr( 'Change language (' . $locale_label . ')' ) . '">'
-		. '<img src="' . esc_url( $theme_uri . '/assets/flags/' . $locale_flag . '.svg' ) . '" alt="" width="20" height="15" loading="lazy"><span>' . esc_html( $locale_short ) . '</span></button>'
-		. '<a class="chilly-icon-btn chilly-cart-link" href="' . esc_url( home_url( '/cart/' ) ) . '" aria-label="Cart">'
-		. '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg>'
-		. '<span class="chilly-cart-count"' . ( $cart_n ? '' : ' hidden' ) . '>' . esc_html( $cart_n ) . '</span></a>'
-		. '<a class="chilly-btn chilly-btn--primary chilly-login-btn" href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a>'
-		. '</div></div></header>';
-	$html = preg_replace( '#<header class="(?:top|chilly-loc-header)">.*?</header>#is', $header, $html, 1 );
-
-	$footer = '<footer class="chilly-site-footer"><div class="chilly-footer-inner">'
-		. '<p class="chilly-footer-copy">© ' . esc_html( gmdate( 'Y' ) ) . ' Chilly. All rights reserved.</p>'
-		. '<nav class="chilly-footer-legal" aria-label="Legal">'
-		. '<a href="' . esc_url( home_url( '/terms-and-conditions/' ) ) . '">Terms</a>'
-		. '<a href="' . esc_url( home_url( '/refund-and-returns-policy/' ) ) . '">Refund Policy</a>'
-		. '<a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a>'
-		. '<a href="' . esc_url( home_url( '/acceptable-use-policy/' ) ) . '">Acceptable Use</a>'
-		. '</nav></div></footer>';
-	// Locale home footer carries a class (chilly-loc-footer); SEO footer is bare.
-	$html = preg_replace( '#<footer\b[^>]*>.*?</footer>#is', $footer, $html, 1 );
-
-	// Drop legacy bottom nav; uniform one is inserted below.
-	$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );
-
-	// Bottom nav identical to patterns/header.php (icons + labels);
-	// no item is active on SEO slugs, exactly as home marks only Home.
-	$bottom = '<nav class="chilly-bottom-nav" aria-label="Quick navigation">'
-		. '<a class="chilly-bottom-nav__item" href="' . esc_url( $home ) . '">'
-		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Home</span></a>'
-		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/destinations/' ) ) . '">'
-		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><span>eSIM</span></a>'
-		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/my-account/' ) ) . '">'
-		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span>Login</span></a>'
-		. '<button class="chilly-bottom-nav__item" type="button" data-chilly-menu-toggle="" aria-expanded="false" aria-controls="chilly-more-drawer">'
-		. '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg><span>More</span></button>'
-		. '</nav>'
-		. '<div id="chilly-more-drawer" class="chilly-more-drawer" hidden><nav aria-label="Mobile">'
-		. '<ul class="chilly-more-drawer__list">'
-		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
-		. '</ul><ul class="chilly-more-drawer__list chilly-more-drawer__list--secondary">'
-		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in / Register</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Cart</a></li>'
-		. '</ul></nav></div>'
-		. '<script id="cpui-seo-shell-js">(function(){'
-		. 'var t=document.querySelector("[data-theme-toggle]");'
-		. 'function sync(){var d=document.documentElement.getAttribute("data-theme")==="dark";'
-		. 'if(t){t.setAttribute("aria-pressed",d?"true":"false");t.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");}'
-		. 'var img=document.querySelector("[data-chilly-logo]");'
-		. 'if(img){img.src=d?img.getAttribute("data-logo-dark"):img.getAttribute("data-logo-light");}}'
-		. 'sync();'
-		. 'if(t){t.addEventListener("click",function(){'
-		. 'var v=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";'
-		. 'document.documentElement.setAttribute("data-theme",v);'
-		. 'document.documentElement.setAttribute("data-chilly-theme",v);'
-		. 'try{localStorage.setItem("chilly-theme",v);localStorage.setItem("chilly_theme_manual",v);}catch(e){}'
-		. 'sync();});}'
-		// Picker menus (home pattern): pills open a real menu built from
-		// the hidden legacy select; choosing drives that select + change
-		// event so its legacy handler (currency cookie/redirect, locale
-		// navigation) runs unchanged. Code-valued language options (the
-		// synthesised /local-ip-esim/ source) use lazy Google Translate.
-		. 'function closeMenus(){document.querySelectorAll(".chilly-picker-menu").forEach(function(m){m.remove();});'
-		. 'document.querySelectorAll("[data-chilly-currency],[data-chilly-language]").forEach(function(b){b.setAttribute("aria-expanded","false");});}'
-		. 'function loadTranslate(){if(window.__cpuiSeoTranslate)return;window.__cpuiSeoTranslate=true;'
-		. 'window.googleTranslateElementInit=function(){try{new google.translate.TranslateElement({pageLanguage:"en",autoDisplay:false},"cpui-seo-translate");}catch(e){}};'
-		. 'var d=document.createElement("div");d.hidden=true;d.id="cpui-seo-translate";d.setAttribute("aria-hidden","true");'
-		. 'd.style.cssText="position:absolute;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden";document.body.appendChild(d);'
-		. 'var s=document.createElement("script");s.src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit";s.async=true;document.head.appendChild(s);}'
-		. 'try{var gt=document.cookie.match(/(?:^|; )googtrans=([^;]*)/);if(gt&&decodeURIComponent(gt[1])!=="/en/en")loadTranslate();}catch(e){}'
-		// ALP-86 round 3: pill must reflect chosen language (code, flag,
-		// aria) from URL locale, hidden-select selection, googtrans
-		// cookie or storage -- never stale EN/US after Espanol.
-		. 'var LANG_FLAGS={en:"us",es:"es",ar:"ae",hi:"in",ur:"pk","zh-cn":"cn","zh-tw":"tw",ko:"kr",ja:"jp",th:"th",vi:"vn",id:"id",ms:"my",tl:"ph",my:"mm",km:"kh",lo:"la",bn:"bd",ta:"in",te:"in",ml:"in",fr:"fr",de:"de",pt:"pt",ru:"ru"};'
-		. 'function syncLangPill(code,label){var btn=document.querySelector("[data-chilly-language]");if(!btn||!code)return;'
-		. 'code=String(code).toLowerCase();var span=btn.querySelector("span");if(span)span.textContent=code.split("-")[0].toUpperCase();'
-		. 'var img=btn.querySelector("img"),flag=LANG_FLAGS[code];if(img&&flag)img.src=img.src.replace(/\/[a-z]{2}\.svg(\?.*)?$/,"/"+flag+".svg");'
-		. 'if(label)btn.setAttribute("aria-label","Change language ("+label+")");}'
-		. 'function syncLangPillFromState(){var code=null,label=null;'
-		. 'var m=location.pathname.match(/^\/([a-z]{2}(?:-[a-z]{2})?)(\/|$)/);'
-		. 'if(m&&LANG_FLAGS[m[1]])code=m[1];'
-		. 'var sel=document.querySelector("[data-cpui-seo-language]");'
-		. 'if(sel){var o=sel.options[sel.selectedIndex];'
-		. 'if(o){var um=String(o.value).match(/\/([a-z]{2}(?:-[a-z]{2})?)\//);'
-		. 'if(um&&LANG_FLAGS[um[1]]){code=um[1];label=o.textContent.trim();}'
-		. 'else if(/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)&&o.value!=="en"){code=o.value;label=o.textContent.trim();}}}'
-		. 'if(!code){var gt=document.cookie.match(/(?:^|; )googtrans=\/en\/([a-zA-Z-]{2,5})/);if(gt&&gt[1]!=="en")code=gt[1];}'
-		. 'if(!code){try{var st=localStorage.getItem("chilly_language");if(st&&st!=="en")code=st;}catch(e){}}'
-		. 'if(code&&!label&&sel){Array.prototype.forEach.call(sel.options,function(o){'
-		. 'if(String(o.value).toLowerCase()===String(code).toLowerCase())label=o.textContent.trim();});}'
-		. 'if(code)syncLangPill(code,label);}'
-		. 'function openMenu(btn,sel){var was=btn.getAttribute("aria-expanded")==="true";closeMenus();if(was||!sel)return;'
-		. 'var menu=document.createElement("div");menu.className="chilly-picker-menu";menu.setAttribute("role","menu");'
-		. 'Array.prototype.forEach.call(sel.options,function(o){var item=document.createElement("button");item.type="button";'
-		. 'item.className="chilly-picker-menu__item";item.setAttribute("role","menuitemradio");'
-		. 'item.setAttribute("aria-checked",o.selected?"true":"false");item.textContent=o.textContent.trim();'
-		. 'item.addEventListener("click",function(){closeMenus();'
-		. 'if(sel.hasAttribute("data-cpui-seo-language")){var um=String(o.value).match(/\/([a-z]{2}(?:-[a-z]{2})?)\//);syncLangPill(um?um[1]:o.value,o.textContent.trim());}'
-		. 'if(/^https?:\/\//.test(o.value)){location.href=o.value;return;}'
-		. 'if(sel.hasAttribute("data-cpui-seo-language")&&/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)){'
-		. 'document.cookie="googtrans="+(o.value==="en"?"/en/en":"/en/"+o.value)+";path=/;max-age=31536000;SameSite=Lax";'
-		. 'try{localStorage.setItem("chilly_language",o.value);}catch(e){}location.reload();return;}'
-		. 'sel.value=o.value;sel.dispatchEvent(new Event("change",{bubbles:true}));});'
-		. 'menu.appendChild(item);});'
-		. 'document.body.appendChild(menu);var r=btn.getBoundingClientRect();'
-		. 'menu.style.top=(r.bottom+8)+"px";menu.style.left=Math.max(8,Math.min(r.left,window.innerWidth-208))+"px";'
-		. 'btn.setAttribute("aria-expanded","true");}'
-		. 'var curBtn=document.querySelector("[data-chilly-currency]"),curSel=document.querySelector("[data-cpui-seo-currency]");'
-		. 'try{var saved=localStorage.getItem("chilly_currency_manual");'
-		. 'if(curBtn&&saved&&/^[A-Z]{3}$/.test(saved))curBtn.querySelector(".chilly-currency-code").textContent=saved;}catch(e){}'
-		. 'if(curBtn)curBtn.addEventListener("click",function(e){e.stopPropagation();openMenu(curBtn,curSel);});'
-		. 'var langBtn=document.querySelector("[data-chilly-language]"),langSel=document.querySelector("[data-cpui-seo-language]");'
-		. 'syncLangPillFromState();'
-		. 'if(langBtn)langBtn.addEventListener("click",function(e){e.stopPropagation();'
-		. 'if(langSel&&langSel.options.length&&!/^https?:\/\//.test(langSel.options[0].value))loadTranslate();'
-		. 'openMenu(langBtn,langSel);});'
-		. 'document.addEventListener("click",function(e){if(!e.target.closest(".chilly-picker-menu"))closeMenus();});'
-		. 'document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMenus();});'
-		. 'var ln=document.getElementById("chilly-bottom-nav");if(ln){ln.remove();}new MutationObserver(function(){var x=document.getElementById("chilly-bottom-nav");if(x){x.remove();}}).observe(document.body,{childList:true});var b=document.querySelector("[data-chilly-menu-toggle]"),dr=document.getElementById("chilly-more-drawer");'
-		. 'if(b&&dr){b.addEventListener("click",function(){'
-		. 'var open=dr.hidden;dr.hidden=!open;b.setAttribute("aria-expanded",open?"true":"false");});}'
-		. '})();</script>';
-	$html = str_replace( '</body>', $bottom . '</body>', $html );
-
-	// Shell CSS mirrors theme main.css universal header / floating
-	// bottom-nav values (these legacy documents load no theme assets).
-	$head = '<script id="cpui-seo-theme-bootstrap">(function(){try{'
-		. 'var t=window.localStorage.getItem("chilly-theme")||window.localStorage.getItem("chilly_theme_manual");'
-		. 'var v=t==="dark"?"dark":"light";'
-		. 'document.documentElement.setAttribute("data-theme",v);'
-		. 'document.documentElement.setAttribute("data-chilly-theme",v);'
-		. '}catch(e){document.documentElement.setAttribute("data-theme","light");'
-		. 'document.documentElement.setAttribute("data-chilly-theme","light");}})();</script>'
-		. '<style id="cpui-seo-shell">'
-		// ALP-86 fix5: legacy documents load no theme assets, so the theme
-		// global *{box-sizing:border-box} is absent and anchor controls
-		// (Log in, cart) computed content-box (66px/40px vs universal
-		// 44px/38px, header taller on /es/). Scope border-box to the
-		// injected shell only; page content is untouched.
-		. '.chilly-header,.chilly-header *,.chilly-bottom-nav,.chilly-bottom-nav *,#chilly-more-drawer,#chilly-more-drawer *,.chilly-picker-menu,.chilly-picker-menu *,.chilly-site-footer,.chilly-site-footer *{box-sizing:border-box}'
-		. '.chilly-header,.chilly-bottom-nav,#chilly-more-drawer,.chilly-picker-menu{--chilly-red:#E30613;--chilly-red-dark:#B90510;--ink:#0B1526;--muted:#52637A;--surface:#FFFFFF;--surface-2:#EEF3F9;--border:#E8EDF4;--header-bg:rgba(251,252,254,.92);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
-		. 'html[data-theme="dark"] .chilly-header,html[data-theme="dark"] .chilly-bottom-nav,html[data-theme="dark"] #chilly-more-drawer,html[data-theme="dark"] .chilly-picker-menu{--ink:#F2F6FC;--muted:#B3C2D6;--surface:#0D213E;--surface-2:#102845;--border:#1C3557;--header-bg:rgba(7,20,38,.92)}'
-		. '.chilly-header{display:block;position:sticky;top:0;z-index:200;background:var(--header-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}'
-		. '.chilly-header__inner{display:flex;align-items:center;gap:clamp(8px,2vw,24px);width:min(100%,1240px);margin-inline:auto;padding:0 clamp(16px,4vw,32px);min-height:68px;box-sizing:border-box}'
-		. '.chilly-logo{display:inline-flex;align-items:center;flex:0 0 auto;line-height:0;text-decoration:none}'
-		. '.chilly-logo__img{display:block;width:auto;height:40px;max-height:40px;max-width:196px;aspect-ratio:871/196;object-fit:contain;flex:0 0 auto}'
-		. '.chilly-nav{margin-inline:auto;min-width:0}'
-		. '.chilly-nav__list{display:flex;gap:4px;list-style:none;margin:0;padding:0}'
-		. '.chilly-nav__list a{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;color:var(--ink);font-weight:600;white-space:nowrap;text-decoration:none}'
-		. '.chilly-nav__list a:hover{background:var(--surface-2)}'
-		. '.chilly-header__actions{display:flex;align-items:center;gap:6px;margin-left:auto;flex:0 0 auto}'
-		. '.chilly-header__actions select{display:none!important}'
-		. '.chilly-pill{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;min-height:38px;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--ink);font:600 .875rem/1 "Inter",system-ui,sans-serif;cursor:pointer;white-space:nowrap}'
-		. '.chilly-pill:hover{border-color:var(--muted)}'
-		. '.chilly-icon-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:38px;height:38px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface-2);color:var(--ink);cursor:pointer;position:relative;text-decoration:none}'
-		. '.chilly-icon-btn:hover{background:var(--surface-2)}'
-		. '.chilly-theme-toggle .chilly-icon-sun{display:none}'
-		. 'html[data-theme="dark"] .chilly-theme-toggle .chilly-icon-sun{display:block}'
-		. 'html[data-theme="dark"] .chilly-theme-toggle .chilly-icon-moon{display:none}'
-		. '.chilly-lang-pill img{width:20px;height:15px;object-fit:cover;border-radius:3px;border:1px solid var(--border);flex:0 0 auto}'
-		. '.chilly-cart-count{position:absolute;top:3px;right:3px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--chilly-red);color:#fff;font:700 .7rem/19px "Inter",system-ui,sans-serif;text-align:center}'
-		. '.chilly-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;font-weight:700;text-decoration:none;white-space:nowrap}'
-		. '.chilly-btn--primary{background:var(--chilly-red);color:#fff;border:1px solid var(--chilly-red)}'
-		. '.chilly-btn--primary:hover{background:var(--chilly-red-dark)}'
-		. '.chilly-login-btn{white-space:nowrap}'
-		. '.chilly-picker-menu{position:fixed;z-index:9999;min-width:180px;max-width:200px;max-height:min(60vh,420px);overflow:auto;background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.18)}'
-		. '.chilly-picker-menu__item{display:flex;width:100%;align-items:center;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}'
-		. '.chilly-picker-menu__item:hover,.chilly-picker-menu__item:focus-visible{background:var(--surface-2);outline:none}'
-		. '.chilly-picker-menu__item[aria-checked="true"]{background:var(--chilly-red);color:#fff;font-weight:700}'
-		. '.chilly-site-footer{text-align:center;padding:24px 16px 8px}'
-		. '.chilly-footer-legal{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}'
-		. '.chilly-footer-legal a{color:inherit}'
-		. '.chilly-bottom-nav{display:none}'
-		. '#chilly-more-drawer{position:fixed;left:12px;right:12px;bottom:calc(68px + 18px);z-index:230;max-height:60dvh;overflow-y:auto;border-radius:18px;border:1px solid var(--border);background:var(--surface);color:var(--ink);padding:8px 16px 16px;box-shadow:0 18px 40px rgba(0,0,0,.18)}'
-		. '.chilly-more-drawer__list{list-style:none;margin:0;padding:0}'
-		. '.chilly-more-drawer__list a{display:flex;align-items:center;min-height:52px;padding:10px 6px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--border);text-decoration:none}'
-		. '.chilly-more-drawer__list a:hover{color:var(--chilly-red)}'
-		. '.chilly-more-drawer__list--secondary a{font-weight:500;color:var(--muted)}'
-		. '@media(max-width:1024px){body{padding-bottom:calc(68px + 28px + env(safe-area-inset-bottom))}'
-		. '.chilly-bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:210;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;padding:6px;border:1px solid var(--border);border-radius:22px;background:var(--header-bg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.18)}'
-		. '.chilly-bottom-nav__item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 2px;border:0;border-radius:16px;background:transparent;color:var(--ink);font:600 .72rem/1.1 "Inter",system-ui,sans-serif;cursor:pointer;text-decoration:none;min-width:0}'
-		. '.chilly-bottom-nav__item:hover,.chilly-bottom-nav__item[aria-expanded="true"]{background:var(--surface-2);text-decoration:none}'
-		. '.chilly-bottom-nav__item.is-active{background:var(--chilly-red);color:#fff}'
-		. '.chilly-bottom-nav__item.is-active:hover{background:var(--chilly-red-dark)}}'
-		. '@media(max-width:860px){.chilly-nav{display:none}.chilly-header__inner{gap:6px;padding:8px 10px;min-height:60px}.chilly-logo__img{max-width:104px;height:32px;max-height:32px}.chilly-header__actions{gap:5px}.chilly-login-btn{padding:7px 10px;font-size:.84rem}}'
-		. '@media(max-width:480px){.chilly-lang-pill span{display:none!important}.chilly-logo__img{height:32px!important;max-height:32px!important;max-width:150px!important}.chilly-header__actions{gap:5px!important}.chilly-currency-pill{padding:6px 9px;font-size:.82rem}.chilly-lang-pill{padding:6px 9px}.chilly-bottom-nav{left:8px;right:8px}}'
-		. '@media(max-width:412px){.chilly-logo__img{height:32px!important}.chilly-login-btn{display:none!important}}'
-		. 'html[data-theme="dark"] body{background:#0b1220!important;color:#e5e7eb}'
-		. 'html[data-theme="dark"] main section,html[data-theme="dark"] main article{background:#111c30!important;color:#e5e7eb;border-color:#24344d!important}'
-		. 'html[data-theme="dark"] main a{color:#93c5fd}html[data-theme="dark"] main p{color:#cbd5e1}'
-		. '</style>';
-	$html = preg_replace( '#</head>#i', $head . '</head>', $html, 1 );
-
-	return $html;
-}
-
-/**
- * ALP-84: explicit top rewrite rules for the landing pages. They are
- * published (REST + ?pagename= 200) but pretty permalinks still 404
- * after a version-gated flush, so do not rely on verbose page rules.
- */
-add_action( 'init', 'cpui_guard_landing_rewrite_rules', 5 );
-function cpui_guard_landing_rewrite_rules() {
-	$slugs = array(
-		'esim-for-5g', 'esim-for-whatsapp', 'esim-for-business',
-		'esim-for-hajj-umrah', 'esim-for-hotspot', 'esim-for-remote-work',
-		'europe-esim', 'asia-esim', 'africa-esim',
-	);
-	foreach ( $slugs as $slug ) {
-		add_rewrite_rule( '^' . $slug . '/?$', 'index.php?pagename=' . $slug, 'top' );
-	}
 }
