@@ -35,6 +35,7 @@ REDIRECTS = {
     "destination/india": "/destinations/",
     "destination/japan/28-days": "/destination/japan/",
     "destination/uk/28-days": "/destination/united-kingdom/",
+    "esim-for-hotspot": "/local-ip/",
 }
 for src, dst in REDIRECTS.items():
     assert src in guards, f"ALP-84: no redirect guard for /{src}/"
@@ -43,8 +44,8 @@ assert "cpui_guard_named_404_redirect" in guards
 assert "wp_safe_redirect" in guards
 
 versions = re.findall(r"(?:Version:\s+|CPUI_VERSION', ')([0-9.]+)", plugin)
-assert versions and all(v == "1.1.14" for v in versions), (
-    f"ALP-84: plugin version must bump to 1.1.14 so repair creates pages, got {versions}"
+assert versions and all(v == "1.1.15" for v in versions), (
+    f"ALP-84: plugin version must bump to 1.1.15 so repair creates pages, got {versions}"
 )
 assert "test_alp84_named_404_pages" in runpy, "ALP-84: test not wired in tests/run.py"
 assert "cpui_guard_repair_once" in guards and "flush_rewrite_rules( false );" in guards, "ALP-84: repair must flush rewrites after creating pages (pretty permalinks 404d, pagename 200)"

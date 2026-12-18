@@ -468,6 +468,10 @@ function cpui_guard_named_404_redirect() {
 		'destination/india'          => add_query_arg( 'cpui_q', 'india', home_url( '/destinations/' ) ),
 		'destination/japan/28-days'  => home_url( '/destination/japan/' ),
 		'destination/uk/28-days'     => home_url( '/destination/united-kingdom/' ),
+		// Legacy root rule shadows this slug even with a top rewrite
+		// rule (8/9 landing pages resolve, hotspot blog-404); the
+		// existing Local IP & Hotspot page is the live equivalent.
+		'esim-for-hotspot'           => home_url( '/local-ip/' ),
 	);
 	if ( isset( $map[ $path ] ) ) {
 		wp_safe_redirect( $map[ $path ], 302 );
