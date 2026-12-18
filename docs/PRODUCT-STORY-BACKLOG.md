@@ -65,3 +65,27 @@ Build grouping: 11 grouped epics by persona/plugin (not 46 duplicates), priority
 | ALP-54 | `supplier-api` | US-091, US-092, US-093, US-094, US-097 | https://linear.app/alphaminds/issue/ALP-54/high46-e11supplier-api-supplier-api-unified-interface |
 
 Agent: notion-linear
+
+## Product loop 2026-12-18 (SPEC-017/028/032) — ONE batch awaiting Sohail, do not re-ask
+Live parked, dry-run ON, staging only. No build/spend/outward/legal/pricing before approval for anything below marked awaiting.
+
+### Approved High slicing (no new approval needed)
+Ready story slices were 5/6 Todo (US-001 ALP-60, US-002 ALP-58, US-003 ALP-61, US-005 ALP-62, US-006 ALP-63; US-004 ALP-59 Done). Sliced next approved High to fill intake cap 6 (SPEC-043): **US-007 QR + manual SM-DP+ code, iOS/Android install wizard = ALP-105**, Todo/High, parent epic ALP-47, owner backend, validators qa-playwright + pentest-security + defect-hunter at In Review, architect sign-off before Done, GWT + test IDs T-E2E-US007-01/T-SEC-US007-02/T-API-US007-03/T-QA-US007-04 in the issue. Todo until a Build WIP slot frees (cap 3). Remaining approved High stay in epics ALP-43..54, sliced one-for-one as ready slots free (next in sequence US-009, then US-010, US-019) — no 40-issue spam.
+
+### New ideas batch 2026-12-18 (Gemini advisory gemini-3.5-flash-lite, coordinator deduped vs 100 stories + Batch 1; max 5)
+1. **IDEA-20261218-01 Airport/pre-landing connection checklist** [Recommend: APPROVE research/spec only] Persona: first-time traveler. As a traveler, I want a timed pre-landing checklist (roaming toggle, APN verify, install confirmation) for my destination, so that I connect on landing without support. AC: Given destination + arrival date I entered manually (no flight/calendar integration assumed), When checklist time arrives, Then steps show in order with honest per-network APN only where verified, unknown shown as unknown. Test: T-E2E-IDEA20261218-01. Effort S, owner product + support-chatbot, risk: unverified APN data — research gate first. Distinct from US-007 install wizard + US-022 diagnosis (timed, pre-landing).
+2. **IDEA-20261218-02 Support ticket auto-tag from diagnostics** [Recommend: APPROVE research/spec only] Persona: support agent. As a support agent, I want tickets auto-tagged with the guided-diagnosis result (no-signal class, plan state) the customer already ran, so that triage starts from evidence. AC: Given customer completed US-022 diagnostics and opens a ticket, When ticket is created, Then redacted diagnosis tags attach (no ICCID/QR/wholesale), agent can override. Test: T-INT-IDEA20261218-02. Effort M, owner support-chatbot + backend, risk: telemetry accuracy/redaction — research gate first. Distinct from US-070 ticketing + US-085 telemetry (triage tagging).
+3. **IDEA-20261218-03 Post-trip roaming footprint recap** [Recommend: DEFER] Overlaps US-009 usage + US-044 analytics; supplier session-log availability unproven. Not re-pitched 30 days unless evidence changes.
+4. **IDEA-20261218-04 Handover eSIM to travel companion** [Recommend: DEFER — dedupe] Variant of deferred gift eSIM (IDEA-20261217-03 / US-014); claim-link core is approved US-038. Not re-pitched 30 days unless evidence changes.
+5. **IDEA-20261218-05 Border-crossing coverage alert** [Recommend: DEFER] Overlaps Want US-011 multi-country bundle + US-010 alerts; geolocation privacy + push reliability unproven. Not re-pitched 30 days unless evidence changes.
+
+### Want/Wishlist batch prepared (deferred 2026-12-17, NOT approved — shortlist for one decision)
+Excluded as already approved/research: US-008 offline pack (=IDEA-20261217-01/ALP-33), US-013 scheduled activation (=IDEA-20261217-02/ALP-34 research).
+Want shortlist: W1 US-096 error-code plain-language mapping (S, support deflection); W2 US-099 performance budgets/self-host flags (S, QA gate); W3 US-018 one-tap reorder same destination (S-M); W4 US-028 agency white-label voucher/QR pack PDF (M); W5 US-042 reseller cosmetic storefront, logo URL, host-gated (M, staging-proven pattern); W6 US-048 reseller API/MCP scoped to own dashboard (M, security review).
+Wishlist shortlist: W7 US-016 price-drop/destination deal alerts with consent (M); W8 US-032 embeddable agency widget/iframe (M-L, security review).
+All other Want (34) / Wishlist (20) remain deferred, no Linear build issues.
+
+### One batched approval queued for Sohail (morning queue, SPEC-032)
+Approve numbers / approve research-only / defer / reject for: IDEA-20261218-01, IDEA-20261218-02, W1-W8 above. Recommended: approve research/spec only for 01+02, approve W1+W2 as next ready slices after High queue, defer rest. Nothing builds before his decision.
+
+Agent: product
