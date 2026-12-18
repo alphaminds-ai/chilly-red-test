@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory() as td:
  r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"check","--now","2000"],capture_output=True,text=True,env=env)
  try:
   out=json.loads(r.stdout); wake=[w["lane"] for w in out["wake"]]
-  if wake!=["qa-playwright"] or out["idle_count"]!=2: fails.append(f"watchdog functional {out}")
+  if wake!=["qa-playwright"] or out["idle_count"]!=1: fails.append(f"watchdog functional {out}")
  except Exception as e: fails.append(f"watchdog functional {r.stdout} {r.stderr} {e}")
 # LC-A5: cooldown, blocked-external, build WIP cap, wake cap
 for name,state,expect in [
@@ -32,6 +32,7 @@ for name,state,expect in [
  ("wip-cap",{"wip_build":0,"lanes":{"backend":{"last_activity":1000,"status":"working","lease_until":9999},"supplier-api":{"last_activity":1000,"status":"working","lease_until":9999},"ui-ux-design":{"last_activity":1000,"status":"working","lease_until":9999},"theme-build":{"last_activity":1000,"status":"idle"},"qa-playwright":{"last_activity":1000,"status":"idle"}}},["qa-playwright"]),
  ("stale-static-wip-ignored",{"wip_build":3,"lanes":{"backend":{"last_activity":1000,"status":"idle"},"theme-build":{"last_activity":1000,"status":"idle"}}},["theme-build","backend"]),
  ("wake-cap",{"wip_build":0,"lanes":{k:{"last_activity":1000,"status":"idle"} for k in ("qa-playwright","defect-hunter","pentest-security","coordinator")}},["defect-hunter","qa-playwright","pentest-security","coordinator"]),
+ ("leased-not-idle-gemini-dormant",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"gemini":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend"]),
  ("validation-leases-dont-shrink-other",{"wip_build":0,"lanes":{"qa-playwright":{"last_activity":1000,"status":"working","lease_until":9999},"pentest-security":{"last_activity":1000,"status":"working","lease_until":9999},"defect-hunter":{"last_activity":1000,"status":"working","lease_until":9999},"coordinator":{"last_activity":1000,"status":"idle"},"backend":{"last_activity":1000,"status":"idle"}}},["backend","coordinator"]),
 ]:
  checks+=1
