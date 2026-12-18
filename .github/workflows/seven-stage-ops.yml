@@ -69,6 +69,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          export PATH="/home/ghrunner/tools/bin:$PATH"
           fingerprint="stage07-synthetic-staging"
           existing=$(gh issue list --state open --search "$fingerprint in:title" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then
