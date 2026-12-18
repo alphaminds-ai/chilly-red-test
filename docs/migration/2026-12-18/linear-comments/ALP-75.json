@@ -1,0 +1,119 @@
+{
+  "linear_id": "ALP-75",
+  "github_issue_number": 158,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/158",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-75/architect-plugin-gap-analysis-high46-vs-githubstaging-missing-modular",
+  "title": "[architect] Plugin gap analysis High46 vs GitHub/staging — missing modular plugins",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 7,
+  "comments": [
+    {
+      "id": "d765da06-fdf5-4586-b4ae-d22ca18ee6e9",
+      "body": "SPEC-033 watchdog 2026-12-18 16:10 Asia/Dubai (wordpress-platform wake, idle 22, WIP 3/3): ALP-75 was the stale heartbeat pointer for that lane; it remains High/In Progress for agent:architect. The wordpress-platform lane is already leased/working to ~16:32 Dubai on defect #219 (staging cross-session cart/affiliate REST cache leak), draft PR #227, validators qa-playwright/pentest-security/defect-hunter queued. No duplicate spawn or lease. Only wordpress-labelled Linear item is ALP-53 High/Backlog, not ready, so defect-first stands. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1610-wordpress-platform-219.md. Live parked, dry-run ON. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:12:18.337Z",
+      "updatedAt": "2026-12-18T12:12:18.311Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "08a812c4-6573-4879-a1ec-18e76dac4b8f",
+      "body": "SPEC-033 watchdog 15:00 Dubai: spawn withheld — lease cap 3/3 (ALP-98 to ~15:07, ALP-41 to ~15:23, ALP-92 to ~15:26) + build WIP 3/3, idle 21 payload / 22 recheck. ALP-75 High In Progress queued for architect pickup at a free lease after defect/qa priority lanes. Local revalidation: still 1 plugin chilly-premium-ui, 62 wp-content files, no chilly-core/modular plugins; gap unchanged. Blocker (internal): coordinator confirms legacy source and pulls chilly-core skeleton when a build slot frees. Evidence: watchdog-2026-12-18-1500-architect-alp75.md. Live parked, dry-run ON. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:00:53.021Z",
+      "updatedAt": "2026-12-18T11:00:52.892Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0713a51d-bf81-4c09-adf7-9d8d24b9cbfa",
+      "body": "SPEC-033 watchdog 2026-12-18 12:26 Dubai — wordpress-platform wake (idle 21,061s payload, idle 22). Recheck: leases 3/3 (ALP-8 to 12:28, ALP-105 to 12:39, ALP-85 to 12:43), build WIP 3/3, idle 21. No lease/duplicate spawn; cap filled after payload. Lane queue: only ALP-53 High/Backlog labelled wordpress-platform, no defect/In Review/ready Todo; ALP-85 defect co-owned but leased to cicd-devsecops. Queued next free lease for ALP-75 modular-plugin slice. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1226-wordpress-platform-alp75.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:25:57.477Z",
+      "updatedAt": "2026-12-18T08:25:57.371Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fe221498-b6c2-45b2-b769-345932400cbb",
+      "body": "[architect watchdog 2026-12-18 11:35 Dubai] Wake idle 27,718s, idle 22, WIP build 3/3. Spawn/lease withheld: recheck active leases 3/3 (defect-hunter ALP-85 to ~11:40, pentest-security ALP-105 to ~11:56, cicd-devsecops ALP-85 to ~11:59), wake [] — leasing would exceed cap and duplicate validators. ALP-75 High In Progress queued for next free lease (~11:41, subject to qa-playwright ALP-8 priority); In Review ALP-105 already pentest-leased. Revalidation: local wp-content 62 files (61 + mu-plugins/chilly-alp85-diagnostics.php), still 1 plugin chilly-premium-ui 1.1.9, no chilly-core; gap unchanged. Blocker internal: coordinator legacy-source decision + chilly-core pull when build slot frees. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1135-architect-alp75.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:35:49.209Z",
+      "updatedAt": "2026-12-18T07:35:49.105Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "18109b86-5b8d-4bc6-aca2-dc862e4c38d6",
+      "body": "Watchdog wake 2026-12-18 06:11 Dubai — wordpress-platform lane (lease ALP-75, 30m; idle 22 before, 20 after lease; build WIP 3/3, no build pulled).\n\nPick: label agent:wordpress-platform has only ALP-53 (High, Backlog, readiness already sliced); defect ALP-85 was worked by cicd-devsecops at 06:11 with qa/pentest validators, so no duplicate. This slice is the allocation package 3 wordpress-platform work on ALP-75: plugin inventory and extraction order.\n\nEvidence (local test repository, 06:13 Dubai): wp-content 61 files, 1 plugin (chilly-premium-ui 1.1.9, 9 files, dry-run by design) and 1 theme (chilly-premium 1.0.6), unchanged. The plugin's 14 shortcodes map cleanly onto the missing modular plugins (chatbot, admin_analytics, supplier_ops, reseller/affiliate dashboards, my_esims, login, catalog/home group), so extraction can move shortcode groups one plugin at a time behind the same names. Highest-risk seam: rewrite_rules_array + request filters — move with chilly-core first. Staging test.blackbyte.net HTTP 200 with HSTS/CSP/nosniff; live parked, dry-run ON. Unknown: local PHP lint (no php binary here) and remote repo state.\n\nBlocker (internal, not external): coordinator confirms legacy source (staging export vs rebuild) and pulls chilly-core skeleton when a build slot frees. ALP-75 stays In Progress, not Done. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0611-wordpress-platform-alp75.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:14:29.002Z",
+      "updatedAt": "2026-12-18T02:14:28.903Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e8158840-cd63-4274-88ca-3269d11f21a4",
+      "body": "[architect watchdog 2026-12-18 03:45 Dubai] Lane leased ALP-75 (30m), idle 22 before / 21 after lease. Ready queue agent:architect: In Review Urgent/High 0, Todo Urgent 0, Todo High 5 (ALP-58/60/61/62/63, other lanes build slices, build WIP 3/3 so not pulled), In Progress High ALP-75. Revalidation: local test repo still 61 wp-content files, 1 plugin chilly-premium-ui 1.1.9 (9 files), 1 theme chilly-premium 1.0.6; gap verdict unchanged, no chilly-core yet locally. Named blocker: coordinator confirm legacy source (staging export vs rebuild) and pull chilly-core skeleton when a build slot frees; internal decision, not blocked-external. Unknown: remote repo state (local copy not a git checkout, cicd heartbeat records ALP-83 PR merged). Evidence: workspace/chilly-factory/watchdog-2026-12-18-0345-architect-alp75.md. Live parked, dry-run ON, no state change, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:47:21.009Z",
+      "updatedAt": "2026-12-17T23:47:20.963Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "bc4dc500-b218-4e6b-9522-e7f4090d7cb1",
+      "body": "[architect] Verified docs/ARCHITECT-PLUGIN-GAP-ANALYSIS-2026-12-17.md vs repo wp-content: 1 plugin chilly-premium-ui 1.1.9 (9 files), 1 theme chilly-premium 1.0.6 (52 files), 61 files/10 PHP total — verdict confirmed. Corrected stale count 24/P1-6/20-cat -> 23 (P0 17,P1 5,P2 1). Added Verification evidence + Appendix A prioritized extraction sequence + Appendix B chilly-core skeleton spec (boundaries/hooks/no-duplication vs premium-ui dry-run banner/admin widgets, fail-closed, acceptance tests). No code, live parked, dry-run ON. Next: coordinator confirm legacy source (staging export vs rebuild) + plugin-build chilly-core slice; QA validates (not Done).",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:21:59.170Z",
+      "updatedAt": "2026-12-17T19:21:59.159Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

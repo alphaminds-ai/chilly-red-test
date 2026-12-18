@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-33",
+  "github_issue_number": 116,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/116",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-33/us-c12-offline-first-install-pack-idea-20261217-01-approved",
+  "title": "[US-C12] Offline-first install pack — IDEA-20261217-01 approved",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "13559265-b4e6-46f7-b31d-1efa715baf3b",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: backend implements offline install pack, architect integration, QA+pentest test. TDD failing test first. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:20.283Z",
+      "updatedAt": "2026-12-17T15:15:20.272Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2ed6d3d6-ab62-4bb2-9cf1-aece6bf93ade",
+      "body": "Architect integration owner added SPEC-018/ALP-36: plugin-build implements, qa-playwright+pentest test, architect integration sign-off (My eSIMs->device-local offline pack, ownership/expiry/no shared cache) required before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:50:36.731Z",
+      "updatedAt": "2026-12-17T14:50:36.716Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

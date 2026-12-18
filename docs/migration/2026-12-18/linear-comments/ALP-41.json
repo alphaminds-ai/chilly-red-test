@@ -1,0 +1,194 @@
+{
+  "linear_id": "ALP-41",
+  "github_issue_number": 124,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/124",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-41/spec-023-owasp-capability-in-security-engineer-production",
+  "title": "[SPEC-023] OWASP capability in Security Engineer + production authorization gates",
+  "expected_comments_count_from_2026_12_18_export": 9,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 12,
+  "comments": [
+    {
+      "id": "73b1dce4-a8cc-46bf-8463-74706635ca1a",
+      "body": "SPEC-033 watchdog 2026-12-18 15:28 Asia/Dubai: pentest-security woken idle 1944s on ALP-41, idle 22 payload, leases 2/3, build WIP 3/3. Queue via Linear CLI (label agent:pentest-security): no open pentest defect (ALP-13 Urgent Duplicate); ALP-105 In Review already security-validated PASS conditional twice, no duplicate; ALP-63 slice delivered 13:50 awaiting architect gate. Leased pentest-security ALP-41 to ~15:59 Dubai, idle 22 -> 21, leases 3/3, one lane subagent spawned (workflow-run-01ccc0fa5c6e4848bfa82a14d2fe3133).\n\nSlice: API authorisation test-design matrix T-SEC-API-01..12 (ASVS V13 / WSTG API) for backend TDD — BOLA on order/eSIM/QR, BOPLA mass-assignment, function-level authz, webhook signature/replay/idempotency, rate-limit/enumeration, SSRF logo URL, log hygiene, dry-run bypass. Existing tests/api asserts contract JSON/spec text only, zero authenticated-principal tests; both api test files pass as scripts but unittest discover tests/api errors=2 (top-level sys.exit, wrap in TestCase); tests/security 8/8 OK. All 12 cases NOT RUN (design only, endpoints not in mirror, throwaway staging accounts owed). Evidence: workspace/chilly-factory/watchdog-2026-12-18-1528-pentest-security-alp41.md.\n\nNext: backend PR converts api tests to TestCase and implements red-first P0 T-SEC-API-01/05/06/11; pentest re-validates. ALP-41 stays Todo, not Done. Live chilly.red parked, dry-run ON, no spend/destructive/credentials/outward.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:30:54.039Z",
+      "updatedAt": "2026-12-18T11:30:53.981Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c7cac88f-5d21-4557-a694-24102ce8318f",
+      "body": "SPEC-033 watchdog 2026-12-18 14:51 Asia/Dubai: pentest-security leased ALP-41 to ~15:23 (idle 22 payload -> 20, leases 2/3, WIP 3/3). Queue: no pentest defect, ALP-105 In Review already security-validated, ALP-63 awaiting architect gate. Slice: ASVS-L2 worksheet + WSTG checklist skeletons filed as evidence watchdog-2026-12-18-1451-pentest-security-alp41.md (ready-to-commit, local mirror is not a git checkout); tests/security 8/8 OK. Authenticated items NOT RUN, wave exit not claimable. Next: commit skeletons via PR, backend API authz tests, authenticated staging pass with throwaway accounts. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:54:07.240Z",
+      "updatedAt": "2026-12-18T10:54:07.200Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a7548e94-9109-4790-b34f-219611951049",
+      "body": "SPEC-033 watchdog 14:20 Dubai: pentest-security leased ALP-41 to ~14:51 (idle 22->21, leases 3/3, WIP 3/3). Defects ALP-98/85/90 not pentest-labelled and leased other lanes; In Review ALP-105 already security-validated twice; ALP-63 slice delivered 13:50 awaiting architect gate. Wave-exit readiness audit: tests/security 8/8 OK; security.yml has gitleaks/semgrep/trivy/zizmor/ZAP-baseline. Gaps: no ASVS-L2 worksheet in Git, no WSTG report file, tests/api has no BOLA/authz/webhook-replay tests, authenticated staging pass not yet run (throwaway accounts needed). Evidence: watchdog-2026-12-18-1420-pentest-security-alp41.md. Not Done; live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:22:06.566Z",
+      "updatedAt": "2026-12-18T10:22:06.496Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5f5d2c25-a3cc-41fd-a316-fbb26e5427c1",
+      "body": "Watchdog 10:23 Asia/Dubai 2026-12-18: pentest-security idle 3525s, idle 22, leases 2, WIP build 3/3. Linear CLI: In Review ALP-87 only (qa-playwright leased validator, no duplicate), no open Urgent, pentest ready High Todo ALP-41/61/62/63/105. Leased pentest-security/ALP-41 30m (~10:53 Dubai), idle 22->21, leases 2->3 cap, no build pulled. Offline static slice (chilly-premium-ui, 5 PHP files, non-duplicate of 09:21 gate run): no wp_ajax/REST/nopriv/wp_remote/eval/unserialize; sole admin_post handler capability+nonce protected; all 8 $_GET reads unslash+sanitize; direct SQL static, no user input; ABSPATH guards in all 5 files. No new Medium+ finding; helper-escaped echo phpcs-ignore trust boundary noted Low. ALP-41 stays Todo, not Done; authenticated staging WSTG/ASVS pass queued wave exit. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1023-pentest-security-alp41.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:24:00.085Z",
+      "updatedAt": "2026-12-18T06:23:59.980Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9da38131-2d44-4882-8f19-f7bb2edd16f7",
+      "body": "Watchdog 09:21 Asia/Dubai 2026-12-18: pentest-security idle 2911s, idle 21, leases 2, WIP build 3/3. Linear check: In Review ALP-87 only (qa/defect validators), no open Urgent, pentest ready High Todo ALP-41/61/62/63. Leased pentest-security/ALP-41 30m (~09:52 Dubai), idle 21->20, no build pulled. Offline slice: security_gate.py pass 0 blocking/2 warnings (unpinned semgrep/zizmor, unchanged), OWASP capability tests 4 OK, security gate tests 4 OK. ALP-63 readiness: chilly-security-auth plugin absent locally (only chilly-premium-ui), no wp_ajax handlers there; architect gate + WIP pull required before build/validation. ALP-41 stays Todo, not Done; authenticated staging WSTG/ASVS pass queued wave exit. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0921-pentest-security-alp41.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:23:40.590Z",
+      "updatedAt": "2026-12-18T05:23:40.534Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9768ac91-0ffa-41b8-9a41-4ce585e126e2",
+      "body": "[SPEC-033 watchdog 2026-12-18 08:32 Asia/Dubai] pentest-security leased 30m on ALP-41 (High Todo; In Review 0, Urgent Todo 0, defects ALP-102/86/103 already owned/leased; idle 22 -> 21, active leases 2 -> 3, build WIP 3/3 unchanged, no build pulled).\n\nNon-duplicate offline slice (passive staging recheck already done 07:27, no re-probe; live parked, dry-run ON, no auth/spend):\n- scripts/security_gate.py exit 0: pass, 5 workflows, 0 blocking, 2 warnings (SEC-04 unpinned semgrep + zizmor installs, SHA-pin backlog, owner cicd-devsecops).\n- tests/security/test_owasp_capability.py: 4 tests OK. tests/security/test_security_gate.py: 4 tests OK.\n\nVerdict: no new blocking finding locally. Staging Lows from 07:27 unchanged (CSP unsafe-inline/broad https:, unauth /wp-json/ 200, LiteSpeed login cache-control, cookie SameSite). ALP-41 stays Todo, not Done; authenticated staging WSTG/ASVS pass queued wave exit. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0830-pentest-security-alp41.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:32:43.603Z",
+      "updatedAt": "2026-12-18T04:32:43.559Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f3070871-f8b7-4ded-ad9a-337ec8763d09",
+      "body": "Watchdog 08:00 Asia/Dubai 2026-12-18: pentest-security wake (idle 1737s, idle_count 21 at poll) checked via Linear CLI. No In Review validator or defect labelled agent:pentest-security; highest ready remains ALP-41 Todo/High, passive recheck already done 07:27 Dubai with no new Medium+ (prior Lows open). Duplicate spawn withheld: active leases reached cap 3/3 (theme-build ALP-102, qa-playwright ALP-86, defect-hunter ALP-85) and build WIP 3/3, so no new lease taken. Next: authenticated staging WSTG/ASVS pass at wave exit / when a lease slot frees. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:02:18.408Z",
+      "updatedAt": "2026-12-18T04:02:18.363Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "25c1d0d5-8661-4298-90fe-d8003d881bb4",
+      "body": "[SPEC-033 watchdog 2026-12-18 07:27 Asia/Dubai] pentest-security leased 30m. Wake issue ALP-100 already Done (security PASS 06:42); In Review empty, ALP-85 already pentest-sliced, so picked ALP-41 (High, lane-owned). Passive staging recheck (test.blackbyte.net only, live parked, dry-run ON, headers/status only, no auth/spend): no new Medium+. Prior Lows STILL OPEN unchanged since 23:06: CSP unsafe-inline + broad https: (img/font/connect/frame); unauth /wp-json/ 200 1.29MB (users 401 pass); login Cache-Control private/no-store vs x-litespeed-cache-control public,max-age=604800; wordpress_test_cookie Secure+HttpOnly, no SameSite. Pass: full headers on /, login, my-account; my-account no-store. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0724-pentest-security-alp41.md. Next: cicd-devsecops/wordpress-platform fix slice when Build WIP frees (3/3), pentest retest; authenticated WSTG/ASVS still unproven, ALP-41 not Done, state not moved.",
+      "attachments": [],
+      "createdAt": "2026-12-18T03:28:08.082Z",
+      "updatedAt": "2026-12-18T03:28:07.952Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "13f61482-f50f-4914-93bc-9c0362044c08",
+      "body": "Passive recheck 23:06 Asia/Dubai, staging test.blackbyte.net only (GET headers/status, bodies discarded, no auth): (1) /wp-login.php missing HSTS/CSP/XCTO/referrer/permissions = FIXED, full header set now present. (2) CSP unsafe-inline + broad https: = STILL OPEN Low. (3) Unauth /wp-json/ 200 = STILL OPEN Low (/wp/v2/users 401 pass). (4) Fingerprinting cloudflare/LiteSpeed = still Info/Low. New Low: wordpress_test_cookie Secure+HttpOnly but no SameSite; login Cache-Control private/no-store vs x-litespeed-cache-control public + cache hit — verify LiteSpeed login exclusion. No new Medium+. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-17-2303/pentest-security.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:08:15.132Z",
+      "updatedAt": "2026-12-17T19:08:15.100Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "417bbf7e-a00e-4903-943d-26c2b15f6c20",
+      "body": "[SPEC-033 watchdog 2026-12-17 23:03 Asia/Dubai] pentest-security leased 30m, pickup ALP-41: High In Progress; recheck 22:20 passive findings (login headers/CSP) after evening deploys, passive staging only. Staging test.blackbyte.net only, live chilly.red parked, dry-run ON, no spend/destructive/credentials.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:06:02.198Z",
+      "updatedAt": "2026-12-17T19:06:01.756Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5fd5366c-9479-4117-9b24-db43f2382b3d",
+      "body": "Passive staging slice 2026-12-17 22:20 Asia/Dubai (test.blackbyte.net only, HEAD/GET headers+status, bodies discarded, no auth/exploitation, dry-run untouched). Result: no Critical/High/Medium. Low: (1) /wp-login.php missing HSTS/CSP/XCTO/referrer/permissions headers present on /; (2) CSP unsafe-inline + broad https: in connect/frame/img; (3) unauth /wp-json/ index 200 (~1.29MB, users endpoint 401); (4) LiteSpeed fingerprint header. Pass: HSTS/CSP/XFO/XCTO/referrer/permissions + noindex on /, http->https 301, wp-admin 302 to login, xmlrpc/.git/.env/wp-config/wp-cron 403, readme/license/author-enum 404, no Set-Cookie unauthenticated (cookie flags need throwaway-account slice). Evidence: ~/workspace/chilly-factory/watchdog-2026-12-17-2216/pentest-security.md. Next: edge header fix for login + recheck; authenticated role-matrix with throwaway accounts under ALP-41 authorization gate. ALP-63 not started.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:22:30.786Z",
+      "updatedAt": "2026-12-17T18:22:30.751Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "3aa3c112-67ca-4118-88d5-a5e028ba20f4",
+      "body": "SPEC-033 watchdog pickup 2026-12-17 22:16 Asia/Dubai: pentest-security leased 30m, resuming ALP-41 (High, In Progress). ALP-63 Todo is WIP/Scrum-gated (do not start), so not pulled. Scope: passive/authenticated staging OWASP slice only, live parked, dry-run ON, no active prod testing.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:18:50.996Z",
+      "updatedAt": "2026-12-17T18:18:50.970Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

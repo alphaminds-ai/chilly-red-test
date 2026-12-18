@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-31",
+  "github_issue_number": 114,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/114",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-31/spec-015-defect-hunter-26th-agent-continuous-hunt-automated-bug-cycle",
+  "title": "[SPEC-015] Defect hunter — 26th agent, continuous hunt + automated bug cycle",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "de0b01c1-abbd-44dd-9a01-fab96b58ecd0",
+      "body": "SPEC-015 22:00 cycle: In Review queue empty; PR #9 (ALP-50+ALP-57) merged+deployed e186c12, defect-hunter retest PASS both (QA gate before Done). Rotating hunt slice link-integrity: new ALP-71 footer region/use-case links 404 x12, reproduced 2x, failing-test PR #12. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:28:57.798Z",
+      "updatedAt": "2026-12-17T18:28:57.759Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e85fc872-c087-486b-9f6f-3f5b88ca22a7",
+      "body": "Defect-hunter 2h hunt 2026-12-17 20:00 Asia/Dubai: slice=guest journeys destinations/search/cart/support/my-account. New ALP-57 P2 duplicate destinations block (defect:ef65290c3327), reproduced 2x, dedupe clean, failing-test PR #2, Notion log posted, owner via Coordinator theme-build/backend. ALP-50 retest: still In Progress, no fix PR open, nothing to retest yet. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:13:27.085Z",
+      "updatedAt": "2026-12-17T16:13:27.031Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

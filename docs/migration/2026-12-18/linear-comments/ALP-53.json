@@ -1,0 +1,119 @@
+{
+  "linear_id": "ALP-53",
+  "github_issue_number": 136,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/136",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-53/high46-e10backend-platform-core-dry-run-sandbox-audit-backup-modular",
+  "title": "[High46 E10][backend] Platform core: dry-run sandbox, audit, backup, modular registry, supplier health (US-054, US-082, US-087, US-088, US-100)",
+  "expected_comments_count_from_2026_12_18_export": 5,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 7,
+  "comments": [
+    {
+      "id": "f4340f60-6a5e-4c21-a605-3de71267318f",
+      "body": "SPEC-033 watchdog 2026-12-18 15:01 Asia/Dubai — database-admin lane. Payload idle 22, leases 2, WIP 3/3; recheck idle 21-22, leases 3/3 (ALP-98 to 15:07, ALP-41 to 15:23, ALP-92 to 15:26), WIP 3/3. Spawn/lease withheld: lease cap full, no over-cap lane. Lane queue verified via CLI: only ALP-53 High Backlog + ALP-39 Done; no defect/Urgent/In Review/ready Todo ahead. Local slice: chilly-red-test has 1 plugin, no custom tables (no CREATE TABLE/dbDelta), no audit/backup code, tests/database README only; US-087 audit table + US-088 backup drill have no code/test yet. Next: database-admin pickup at a free lease after defect/qa priority (ALP-85/ALP-8) and backend/architect pull from Backlog. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1501-database-admin-alp53.md. Live parked, dry-run ON. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:02:39.327Z",
+      "updatedAt": "2026-12-18T11:02:39.277Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b96f8c02-a85d-4ee6-9814-d4f9abfb59ae",
+      "body": "SPEC-033 watchdog 2026-12-18 12:19 Asia/Dubai (database-admin wake, idle 29,268s in payload): spawn withheld — recheck showed lease cap 3/3 (qa-playwright ALP-8, pentest-security ALP-105, cicd-devsecops ALP-85) and build WIP 3/3, idle 22. No lease taken, no duplicate subagent. Lane queue check: agent:database-admin has only ALP-53 (High, Backlog) and ALP-39 (Done); no lane defect/In Review/ready Todo. Local re-verification: one plugin (chilly-premium-ui, 5 PHP files), no custom tables/dbDelta, single $wpdb aggregate at helpers.php:113-120; tests/database/README.md now exists but no executable database test yet. ALP-53 stays Backlog, not Done. Next free lease: coordinator/scrum-master to pull ALP-53 with a WIP swap (backend owner; database-admin on US-087 audit-table schema/index slice) or assign a defined database readiness test. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1219-database-admin-alp53.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:20:06.945Z",
+      "updatedAt": "2026-12-18T08:20:06.829Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2acfa2bb-37ff-422e-81b5-a55a1f547d1d",
+      "body": "[database-admin watchdog 2026-12-18 03:52 Dubai] Lane leased ALP-53 (30m); payload issue was ALP-75 but architect already leased that at 03:45, so no duplicate. Ready queue agent:database-admin: defects/In Review 0, Todo Urgent/High 0, only open lane issue ALP-53 High Backlog; build WIP 3/3 so no build pulled — data-layer readiness slice instead. Findings (local chilly-red-test; staging DB not accessed, unknown): no custom tables/dbDelta/migrations; activation writes only cpui_version+cpui_dry_run, no schema version/uninstall cleanup; exactly 1 direct DB query (cpui_category_from_prices, read-only literal aggregate, no injection surface) with per-request static cache but no transient/object cache — recommend transient invalidated on product/price save + staging EXPLAIN before change. US-087: recommend append-only custom audit table (created_at/actor/event/subject indexes, redacted meta) over option ring. US-088: chilly-backup-ops missing locally, restore drill still pending, no restore evidence in repo. tests/database/ missing despite SPEC-020. Named blocker (internal, not blocked-external): coordinator pull ALP-53/chilly-core when build WIP <3 and confirm audit-table decision; backend builds, database-admin reviews migration/rollback/backup. Evidence: workspace/chilly-factory/watchdog-2026-12-18-0352-database-admin-alp53.md. Dashboard updated. Live parked, dry-run ON, no state change, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:54:49.281Z",
+      "updatedAt": "2026-12-17T23:54:49.140Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4a845ac7-05c5-4e4c-912d-3df2e868a0f7",
+      "body": "[wordpress-platform watchdog 23:26 Dubai, lease 30m] Validator slice done, audit only (WIP cap, epic not started). Repo plugins: only chilly-premium-ui; chilly-core/chilly-backup-ops/chilly-supplier-core absent, so US-054/082/087/088/100 have no plugin home / modular registry not evidenced. Existing admin-analytics+supplier-ops shortcodes manage_options-only, DEMO-labelled, dry-run, no supplier calls; guest check clean. Guest-visible admin link tracked in ALP-88. Next internal: backend/architect slice into per-plugin child stories (core first); restore drill needs Sohail test-DB approval (morning). Evidence: workspace/chilly-factory/watchdog-2026-12-17-2326/wordpress-platform.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:30:07.428Z",
+      "updatedAt": "2026-12-17T19:30:07.362Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fe16213f-d7cd-4f02-b6cd-3964ffffd36b",
+      "body": "[watchdog 2026-12-17 23:23 Dubai] database-admin leased ALP-53 (30m, reviewer slice; epic owner backend, Backlog). Repo: no CREATE TABLE/dbDelta/audit schema, only chilly-premium-ui plugin (chilly-core/backup-ops/supplier-core absent), no DB tests. Restore drill still pending and needs test-DB approval (morning queue). Next: backend/architect slice US-087 audit schema + US-088 backup/restore child stories with rollback spec. Evidence: workspace/chilly-factory/watchdog-2026-12-17-2323/database-admin.md. No DB touched, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:26:07.239Z",
+      "updatedAt": "2026-12-17T19:26:07.218Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "db610b8c-b3bc-4dff-baca-de49b8986394",
+      "body": "Idle-lane pickup 2026-12-17 20:50 Asia/Dubai — wordpress-platform + database-admin validators (staging only, live parked, dry-run ON). READINESS checklist only; no new build slice, no restore/delete/destructive action.\n\nwordpress-platform next ready:\n- [ ] Confirm staging system-cron actually firing (last-run timestamp evidence, no secrets), WP-Cron fallback state noted.\n- [ ] Backup inventory: latest chilly/staging/tandav private backups outside docroot, SHA256 manifest present, age/size recorded.\n- [ ] Health panel readiness (US-088): cron/DKIM/SSL status shown honestly — unknown = unknown, not green. DKIM check via existing ticket trail, no DNS change without approval.\n- [ ] Modular registry (US-100) readiness: plugin list vs one-feature/plugin, dupes flagged for backend owner (no deactivation in this pass).\n\ndatabase-admin next ready:\n- [ ] Restore-drill plan (not execution): target = throwaway/test DB only, steps + rollback + verification queries listed; execution needs explicit approval (test-DB approval still pending per memory).\n- [ ] DB integrity read-only checks: table sizes, orphaned postmeta/usermeta counts, autoload options size, Woo order/meta consistency — report counts only, no PII/secrets, no writes.\n- [ ] Audit-log readiness (US-087): required fields (who/what/when, supplier writes, price changes) + retention, for backend slice when WIP frees.\n- [ ] Dry-run sandbox (US-054) guard verify: provisioning writes blocked in dry-run, evidence linked.\n\nGate: Done only on validator evidence; architect sign-off before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:04.977Z",
+      "updatedAt": "2026-12-17T16:52:04.956Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a610352f-c7b8-480f-8630-115bb73703da",
+      "body": "Scrum Master proactive pickup 2026-12-17 19:55 Asia/Dubai (Sohail directive): moved to In Progress, highest-severity internal-first. Owner per agent label, validator QA/defect-hunter, Architect integration gate, TDD failing-test first. External dependencies stay External tab. Next: owner activity update + PR/CI evidence same cycle; stale >2h chased/reassigned. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:56:32.064Z",
+      "updatedAt": "2026-12-17T15:56:32.039Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

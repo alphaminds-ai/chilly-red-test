@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-10",
+  "github_issue_number": 93,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/93",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-10/analytics-ga4-gtm-pixel-search-console-ids",
+  "title": "[analytics] GA4 GTM Pixel Search Console IDs",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "bb75ceb9-1a9f-4b79-908f-a0aa6867442b",
+      "body": "Review pickup 2026-12-17: cannot close honestly. SPEC-011 disabled blank-ID config/consent/events ready and tests pass, but GA4/GTM/Pixel/Search Console IDs + consent approval not provided. Moving In Review -> Backlog (blocked); Gemini way-out: keep disabled-ready, no dummy IDs. Reopen when Sohail supplies IDs.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:07:27.594Z",
+      "updatedAt": "2026-12-17T15:07:27.579Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2cfc080b-c982-4926-a0eb-55ea39e06d5f",
+      "body": "Assignment sync 2026-12-17 (SPEC-008 analytics): Owner agent:analytics. Contributor agent:product (KPIs). Validator agent:legal-compliance (consent) + agent:qa-playwright. Acceptance: consent-gated checkout/usage events, blank-ID disabled config until Sohail supplies GA4/GTM/Pixel/Search Console IDs (IDs not in Git/Linear). Status: In Review, blocked on IDs - not Done. Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:45.726Z",
+      "updatedAt": "2026-12-17T14:07:45.696Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "933e7ae9-97ac-4656-8749-53c8d65555e9",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:analytics (single owner, stay in lane). Validator: coordinator. Status: Todo. Blocked on Sohail providing GA4/GTM/Pixel/Search Console IDs (values not in Linear/Git/chat logs beyond approved config). Spec/event wiring ready to proceed once IDs arrive. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:24.075Z",
+      "updatedAt": "2026-12-17T14:05:24.063Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-11",
+  "github_issue_number": 94,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/94",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-11/spec-008-g1us-c04-fix-intermittent-empty-checkout-gemini-001",
+  "title": "[SPEC-008 G1][US-C04] Fix intermittent empty checkout (Gemini 001)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "66d55662-4a2b-44db-829f-e143d7f231d6",
+      "body": "Assignment sync 2026-12-17 (SPEC-008 G1, canonical): Owner agent:plugin-build. Validator agent:qa-playwright. Acceptance T-E2E-C04 refresh 10x persist 100%, never empty 0.00. Status: In Progress; parallel SPEC-009 checkout guards, test currently failing TDD - NOT Done. Related duplicate ALP-5. Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:48.146Z",
+      "updatedAt": "2026-12-17T14:07:48.046Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "328091b4-96c3-44a1-a426-25a34eae04e0",
+      "body": "Checked by supplier-api+analytics+product agents 2026-12-17: ALP-11 is plugin-build owned (empty checkout, Gemini 001), not supplier/analytics/product. Not taken over; no change. Validator qa-playwright per description.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:33.181Z",
+      "updatedAt": "2026-12-17T14:05:32.981Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e874aaaa-846c-41a4-aefe-865c94ba0312",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:plugin-build (single owner, stay in lane). Validator: qa-playwright. Status: In Progress. SPEC-008 G1 canonical. Work started (plugin-build lane). Acceptance T-E2E-C04: add to cart, refresh 10x, checkout item+total persist 100%, never empty 0.00. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:28.201Z",
+      "updatedAt": "2026-12-17T14:05:28.172Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

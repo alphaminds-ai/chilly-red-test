@@ -9,9 +9,13 @@ on:
 permissions:
   contents: read
 
+# Per-PR / per-branch group (#244): one PR's run must never cancel another
+# PR's required QA gate (cancelled 3x on PR #260). Within the same PR a
+# superseded run is cancelled so a slow/stale QA gate cannot block the
+# queue; push-to-main runs are never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -59,10 +63,14 @@ jobs:
           find wp-content -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
           node --check scripts/qa_gate.mjs
 
-  qa:
-    name: QA gate (Playwright)
+  qa-shard:
+    name: QA shard (${{ matrix.scheme }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [light, dark]
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -80,19 +88,29 @@ jobs:
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Run QA gate
+        timeout-minutes: 15
         if: vars.QA_BASE_URL != ''
         env:
           QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+          QA_SCHEME: ${{ matrix.scheme }}
+          QA_DEADLINE_MS: '720000'
         run: node scripts/qa_gate.mjs
       - name: Upload QA artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: qa-artifacts
-          path: qa-artifacts/
+          name: qa-artifacts-${{ matrix.scheme }}
+          path: qa-screenshots/
           if-no-files-found: ignore
           retention-days: 7
 
+  qa:
+    name: QA gate (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: qa-shard
+    steps:
+      - run: echo 'QA gate shards (light + dark) passed.'
   stage6-security:
     name: Stage 6 security slice
     runs-on: ubuntu-latest

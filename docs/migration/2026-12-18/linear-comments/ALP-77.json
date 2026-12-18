@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-77",
+  "github_issue_number": 160,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/160",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-77/wp-admin-wa-slice-1-coresecurityauditbackup",
+  "title": "[WP Admin] WA slice 1 core/security/audit/backup",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "cb3a878a-30f5-4de9-b55e-c2715323571d",
+      "body": "Watchdog legal-compliance readiness slice 2026-12-18 06:51 Dubai (leased, not pulled: Backlog behind defects, WIP 3/3). Repo has only chilly-premium-ui + chilly-premium theme; none of chilly-core/security-auth/mcp-abilities/backup-ops exist. Footer patterns/footer.php:81-85 links /privacy-policy/ /terms/ /refund-policy/ /cookie-policy/ but no legal page content/templates in repo; staging page existence/content unverified in this slice = unverified 404/empty risk (cf ALP-84). Honest plan-terms code (helpers.php, ALP-58) is not a substitute for legal pages. No legal/pricing decision made; legal content/refund terms/jurisdiction queue for Sohail. Next: verify staging legal pages, draft checklist for his approval, no publishing without him. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0651-defect-legal.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:52:30.186Z",
+      "updatedAt": "2026-12-18T02:52:30.141Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b6b25c38-4d36-4264-bff5-8fd7e3b48fcb",
+      "body": "Watchdog wake 2026-12-18 06:47 Dubai (payments leased 30m, idle 6.6h). Readiness slice only: this issue is Backlog behind defects and WIP build is 3/3, so no build pulled. Repo check: none of chilly-core/chilly-security-auth/chilly-mcp-abilities/chilly-backup-ops exist in wp-content/plugins/ (only chilly-premium-ui); no payment gateway code in repo PHP. Dry-run guards present: cpui_dry_run_banner, top-up disabled in dry-run, fulfilment labelled dry-run/not provisioned. Next: coordinator pull after defect queue; no gateway enablement or spend without Sohail decision. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-18-0647-support-payments.md. Live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:49:33.811Z",
+      "updatedAt": "2026-12-18T02:49:33.793Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "df3f2b89-52c3-41bc-a1c5-f8313684642b",
+      "body": "Watchdog sdlc-management traceability slice 2026-12-18 03:43 Dubai (lease ALP-77, idle 22 before / 21 after, build WIP 3/3, no build pulled, state unchanged).\n\nReady-queue check for agent:sdlc-management: no In Review or Urgent item; only Todo High is ALP-56, already leased to scrum-master, so no duplicate pickup. ALP-77 stays Backlog behind defects per its description.\n\nEvidence: ALP-77..82 are all High Backlog, assignee null, labels empty, no comments; slice story counts 5+5+6+4+4+2 = 26, matching the ALP-76 recount of 26 High rows (Want/Wishlist arithmetic still unresolved, needs product recount). Plugins named for ALP-77 (chilly-core, chilly-security-auth, chilly-mcp-abilities, chilly-backup-ops) do not exist yet in the test repo (only chilly-premium-ui); architect gap analysis records chilly-core missing, skeleton first. Gap: empty labels mean lane label searches miss ALP-77..82; coordinator/notion-linear to add lane labels at pull time. Full evidence: workspace/chilly-factory/watchdog-2026-12-18-0341-sdlc-management-alp77.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:44:35.344Z",
+      "updatedAt": "2026-12-17T23:44:35.243Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

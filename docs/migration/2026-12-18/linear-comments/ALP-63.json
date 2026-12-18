@@ -1,0 +1,119 @@
+{
+  "linear_id": "ALP-63",
+  "github_issue_number": 146,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/146",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-63/us-006pentest-security-passwordless-email-code-login-social-optional",
+  "title": "[US-006][pentest-security] Passwordless email-code login, social optional, never wp-admin (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 4,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 7,
+  "comments": [
+    {
+      "id": "8abfc6ed-0c68-48fb-aaab-626d2e7525d2",
+      "body": "Watchdog 13:50 Dubai (SPEC-033): pentest-security woken idle 448s on ALP-63, idle 22 payload, leases 2/3, build WIP 3/3. Defects first: ALP-98/ALP-90/ALP-85 leased to qa/defect/cicd lanes, none pentest-labelled; ALP-105 In Review already security-validated PASS conditional twice, no duplicate. Leased pentest-security ALP-63 to ~14:20 Dubai (queued next-free-lease at 13:35, now taken); idle 22 -> 20, leases 3/3. ALP-63 stays Todo, no build pull (WIP 3/3, architect gate unrecorded).\n\nSlice: failing-test design T-SEC-US006-01..08 for backend TDD — hashed <=10m single-use codes, enumeration-safe generic denial, per-email/IP rate-limit + captcha, role-cap injection ignored + admin-via-code default deny, never wp-admin/supplier routes role matrix, session rotation + cookie flags + nonce + same-site redirect, social coming-soon honesty (v2.2.5 not re-enabled), log hygiene. Repo recheck: only chilly-premium-ui, no chilly-security-auth, no US-006 tests yet.\n\nNext: architect gate approve/return, scrum pull when WIP frees, backend writes tests failing first, QA+security validate. Evidence: workspace/chilly-factory/watchdog-2026-12-18-1350-pentest-security-alp63.md. Staging only, live parked, dry-run ON, no spend/destructive/credentials/outward. Not Done, not blocked-external.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:51:01.633Z",
+      "updatedAt": "2026-12-18T09:51:01.505Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e9620d33-748b-468b-a00e-77ca7b3457c8",
+      "body": "Watchdog wake 2026-12-18 13:35 Dubai (pentest-security): spawn/lease withheld, lease cap 3/3 at recheck (qa-playwright ALP-58 to 13:41, cicd-devsecops ALP-85 to 13:48, defect-hunter ALP-90 to 14:03), WIP build 3/3, idle 22 payload/recheck. ALP-105 In Review already security-validated PASS conditional twice, no duplicate validator slice. ALP-63 High Todo queued next free lease (priority re-sort applies); readiness unchanged from 13:00 slice — no chilly-security-auth in repo (only chilly-premium-ui), architect gate + scrum pull still required, not ready to pull. Evidence: watchdog-2026-12-18-1335-pentest-security-alp63.md. Staging only, live parked, dry-run ON. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:36:11.020Z",
+      "updatedAt": "2026-12-18T09:36:10.984Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4420d793-85f3-4bf0-b75b-667750ab793d",
+      "body": "Watchdog 13:00 Dubai (SPEC-033): pentest-security woken idle 580s on ALP-105, idle 22, leases 2/3, build WIP 3/3. No open pentest defect; ALP-105 In Review already security-validated 11:25 + 12:07 PASS conditional, so no duplicate slice. Leased pentest-security to ALP-63 (highest lane-owned High Todo) to about 13:31 Dubai for a readiness/security-design slice only — no build pull, stays Todo.\n\nReadiness verdict: NOT ready to pull. (1) No chilly-security-auth plugin in repo (only chilly-premium-ui); repo login shortcode is a labelled non-functional demo, real email-code panel is legacy chilly-ui outside version control, so code expiry/single-use/rate-limit/enumeration cannot be reviewed or regression-tested from the repo. (2) No US-006 auth tests (tests/security: OWASP capability + security gate only); failing-test-first still owed. (3) No architect-gate approve/return recorded here yet — gate required before In Progress, plus scrum-master pull when build WIP frees. Social Login v2.2.5 must not be re-enabled.\n\nEvidence: workspace/chilly-factory/watchdog-2026-12-18-1300-pentest-security-alp63.md. Staging only, live parked, dry-run ON, no spend/destructive/credentials/outward. Not Done, not blocked-external.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:02:35.425Z",
+      "updatedAt": "2026-12-18T09:02:35.391Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d72f5400-8811-4e8e-9e3f-7b0743118b1c",
+      "body": "Watchdog 10:53 Dubai (SPEC-033): pentest-security woken idle 1773s on ALP-41, idle 22, leases 2/3, WIP 3/3. In Review none, Urgent open none; ALP-41 reviewed 10:23, so highest non-duplicate pentest slice = ALP-63. Leased pentest-security/ALP-63 30m to ~11:25; idle 22->21, leases 3/3, no build pulled. Offline static review: chilly-security-auth absent from staging repo (only chilly-premium-ui); in-repo login is a labelled non-functional demo (shortcodes.php:329-371, action=#, sends no code); real email-code panel is legacy chilly-ui not in repo, so code expiry/rate-limit/role-cap/never-wp-admin cannot be audited from source. No new exploitable finding locally. ALP-63 stays Todo, not Done. Blocker internal: auth source outside repo behind ALP-75 plugin-gap gate + WIP 3/3. Build acceptance must evidence hashed single-use short-expiry codes, per-email/IP rate limits, no account enumeration, role cap, wp-admin block, verified-email social linking. Evidence: watchdog-2026-12-18-1053-pentest-security-alp63.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:55:48.203Z",
+      "updatedAt": "2026-12-18T06:55:48.158Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "44133369-5d32-46e3-9218-96dda5a88078",
+      "body": "[SPEC-033 watchdog 23:42 Asia/Dubai] pentest-security leased ALP-63 (High Todo, ALP-41 passive recheck already done 23:06). Security acceptance slice complete, NOT validated, no auth attempts/credentials. Passive staging GET: my-account 200 noindex HSTS/CSP/nosniff, email-code + social coming-soon visible. Criteria: code entropy/hashed storage, <=10m expiry, single-use, per-email/IP rate-limit+captcha, enumeration, session fixation/cookies/CSRF, role-escalation + wp-admin/supplier lockdown + IDOR, social-login risks (v2.2.5 not re-enabled), XSS/open-redirect/log hygiene; QA cases S1-S10 throwaway accounts. Next: architect gate, scrum pull (WIP cap), backend TDD, QA+security validate. Blocker internal architect/WIP; no Sohail/external unless social credentials/admin-via-code policy. Evidence ~/workspace/chilly-factory/watchdog-2026-12-17-2342/pentest-security.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:47:28.246Z",
+      "updatedAt": "2026-12-17T19:47:28.214Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9cbebd6f-24f1-4f9c-8e33-385bce7625ac",
+      "body": "## Product acceptance criteria — passwordless login (product slice, no build)\n\n**Scope guard:** Product criteria only. Do NOT start build / move from Todo while WIP leases active. Staging test.blackbyte.net only; live chilly.red parked; dry-run ON; no social credentials, spend, or outward send. Aligns with ALP-72 login-form defect (In Review).\n\n### Entry / form visibility (ALP-72 alignment)\n- [ ] Guest on My Account sees exactly one unified Login / Register email-code form inside main content, above footer, visible without scrolling past footer — mobile + tablet + desktop, light + dark, hard-refresh.\n- [ ] No duplicate/orphan Login heading, no second Woo password form, no separate login/register/affiliate toggles.\n- [ ] Form is keyboard/screen-reader usable: labelled email + code fields, visible focus, error text announced, touch targets usable on mobile.\n\n### Happy path\n- [ ] Given a valid email, when user requests a code, then a single-use, time-limited code is sent and UI confirms generically (same message whether account exists or not — no enumeration).\n- [ ] Given valid unexpired code, when entered, then existing user logs in with role preserved; new user auto-registers as Woo customer; both land on frontend dashboard — never wp-admin.\n- [ ] Reseller/affiliate roles are preserved on login (not downgraded to customer); affiliate/reseller features appear only per role.\n- [ ] Session persists per normal WP auth; logout returns to guest state and protected dashboard routes require re-login.\n\n### Failure / abuse paths\n- [ ] Wrong, expired, or reused code: generic denial, code invalidated after use/expiry, no hint which part failed.\n- [ ] Resend is rate-limited with clear wait state; repeated requests/attempts throttled + captcha/honeypot gated; no code sent in QA evidence/logs.\n- [ ] Invalid email format blocked client+server with inline guidance; server validation is authoritative.\n- [ ] Code request does not reveal account existence, role, or order data.\n\n### Authorization boundary\n- [ ] Logged-in customer/reseller/affiliate requesting wp-admin, supplier, or admin-only routes is denied/redirected to frontend dashboard (role-matrix evidence required).\n- [ ] Admin login remains separate wp-login path; email-code/social never grants admin/super-admin.\n- [ ] Social login optional: unconfigured providers show coming-soon/absent honestly, no broken buttons; broken Social Login v2.2.5 must not be re-enabled; no Passkey/Apple/WhatsApp.\n\n### Done gate\n- [ ] Architect gate recorded before In Progress; TDD failing test first.\n- [ ] QA Playwright (mobile/tablet/desktop, light/dark, hard-refresh) + pentest-security (authz/IDOR/XSS/CSRF/rate-limit/enumeration/secrets-in-logs) validate with evidence in Linear. Complete stays 0 until both pass; builder self-test is not Done.\n\n**Product decision:** One-card email-code is the primary path; social is optional enhancement, not a launch blocker.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:35:46.664Z",
+      "updatedAt": "2026-12-17T18:35:46.600Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a78c2119-2221-46e4-b42e-d80a75688167",
+      "body": "SPEC-033 watchdog wake 2026-12-17 22:30 Asia/Dubai: product lane leased 30m to ALP-63 (High, Todo, US-006). Task: product acceptance slice only — passwordless email-code login criteria aligned with ALP-72 login-form defect (In Progress, backend); do NOT start build while WIP leases active. Live chilly.red parked, dry-run ON, no social credentials/spend.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:33:11.760Z",
+      "updatedAt": "2026-12-17T18:33:11.734Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

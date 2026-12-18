@@ -1,0 +1,89 @@
+{
+  "linear_id": "ALP-90",
+  "github_issue_number": 173,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/173",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-90/defect-hunteralp-74-p2-tap-targets-24px-bottom-nav-contrast-4211",
+  "title": "[defect-hunter][ALP-74 P2] Tap targets <24px, bottom-nav contrast 4.21:1, cart/checkout 63 scripts 892KB, CSP unsafe-inline (staging)",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 5,
+  "comments": [
+    {
+      "id": "3c48f1cd-46cd-48c4-91ee-9dbb60789861",
+      "body": "SPEC-033 watchdog qa-playwright 2026-12-18 16:44 Asia/Dubai: leased to ~17:15, idle 22->20 (parallel pentest lease took leases to 4/3), WIP 3/3, no build pulled. Queue: ALP-85 leased defect-hunter, ALP-105 In Review already QA PASS conditional, ALP-98 confirmed awaiting build, ALP-8 logged-in blocked. Extended ALP-90 to surfaces not covered at 15:55 (Playwright CLI fresh contexts 390/1440 x light/dark, staging only): /all-destinations/, /destinations/, /destinations/?cpui_q=india, /support/ — 16/16 200, theme==scheme, one header, zero overflow/errors, 11 scripts ~232KB. NEW remainder: /support/ 6 mail links 20-22px high (<24px) in all 4 cells; other surfaces 0 small targets. CSP: 2 headers on all 16 cells with https: wildcards + unsafe-inline (double header not home-only). Verdict PASS-partial extended, stays In Progress not Done. Builder: support link targets >=24px, CSP dedupe/tighten, cart/checkout script cut when slot frees. Evidence: watchdog-2026-12-18-1644-qa-playwright-alp90.md + evidence dir. Live parked, dry-run ON, no order/spend.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:49:09.119Z",
+      "updatedAt": "2026-12-18T12:49:09.062Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d490de16-a419-48d7-a9f6-90c61393c70b",
+      "body": "SPEC-033 watchdog qa-playwright 2026-12-18 15:55 Asia/Dubai: leased to ~16:25, idle 22->21 leases 3/3 WIP3/3. Payload pointer ALP-8 guest matrix already completed 15:23; ALP-85 defect leased, ALP-98 confirmed awaiting build, ALP-105 In Review already QA PASS conditional — so picked ALP-90, whose 10:42 verdict awaited qa-playwright.\n\nQA verdict PASS-partial, not Done. Playwright CLI fresh contexts 390/1440 x light/dark, home/cart/checkout/my-account, staging only: 16/16 cells 200 (checkout redirects /cart/), theme==scheme 16/16, one header, zero overflow, zero page/console errors, 0 visible tap targets under 24px, bottom nav 66px with active contrast 6.79:1 and aria-current=page.\n\nRemainder still open: cart/checkout 60 script[src] (home 11, my-account 13) — script budget not met. CSP: home 2 headers, cart/my-account 1; all carry connect/font/frame https: wildcards + script-src unsafe-inline; translate-pa on home only.\n\nNext: builder tightens CSP cart/my-account, dedupes home double CSP, cuts cart/checkout scripts when build slot frees (WIP 3/3); QA re-validates before Done. Evidence watchdog-2026-12-18-1555-qa-playwright-alp90.md + evidence dir (results.json, headers, 8 screenshots). Live parked, dry-run ON, no order.",
+      "attachments": [],
+      "createdAt": "2026-12-18T12:01:50.275Z",
+      "updatedAt": "2026-12-18T12:01:50.176Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0311ad37-a005-44fa-8d77-92f171650800",
+      "body": "SPEC-033 watchdog 2026-12-18 13:31 Dubai — defect-hunter wake (idle 2543s, payload idle 22 / leases 2 / WIP 3/3). ALP-85 already leased to cicd-devsecops to ~13:48, so no duplicate; lane leased ALP-90 (next open defect, Medium In Progress; no In Review validator item) 30m to ~14:03, idle 22->21, leases 3/3, no build pulled, in-worker slice. Re-check of 12:00 QV remainder blockers on staging: /cart/ + /my-account/ still serve single OLD CSP (connect/frame/font https: wildcards, no translate-pa) — Defect 2 persists; home now has two CSP headers, both with translate-pa, first still wildcard connect/frame; cart 373,813 bytes identical to 12:00, 59 script src, jquery-migrate still present. Not Done; builder still owes tightened CSP on cart/my-account + green CI QA gate, then re-validate. Evidence workspace/chilly-factory/watchdog-2026-12-18-1331-defect-hunter-alp90.md + evidence dir. Live parked, dry-run ON, no order/spend.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:34:26.818Z",
+      "updatedAt": "2026-12-18T09:34:26.785Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "29c24014-fbfd-4546-a30a-8617da482e8a",
+      "body": "Defect-hunter QV PASS-partial 2026-12-18 ~10:42 Dubai (watchdog wake, leased defect-hunter/ALP-90 to ~11:08; In Review validators first over repeat ALP-85 probe). Independent Playwright CLI staging: home 390 light/dark + 1440 light all 200, 9/9 link-list targets 44px (>=24), bottom nav 52px, active contrast 6.79:1, non-active 17.8:1 light/~17:1 dark (hidden 1440 red computes 4.54:1, still >=4.5). a/button sweep home/cart/checkout: only sub-24px is 1x1 Skip-to-content. Overflow/broken/pageerrors 0, noindex kept. Remainder confirmed open: cart+checkout 63 scripts each, CSP meta 0. Stays In Review, not Done, pending qa-playwright verdict + script-budget/CSP slice. Evidence ~/workspace/chilly-factory/watchdog-2026-12-18-1037-defect-hunter-alp90.md + evidence dir. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:40:15.464Z",
+      "updatedAt": "2026-12-18T06:40:14.595Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0a34693d-3296-4823-98f5-774c2d26b9fe",
+      "body": "Build lane slice 1 merged + staging deployed 2026-12-18 ~10:33 Dubai -> In Review for QA/Security/Defect QV (not Done). PR #71 sohail-adnan/chilly-red-test head 345bc16 mergeable clean, merged aa59eda. Staging test.blackbyte.net Playwright 390/1440 light/dark: home 200, .cpui-link-list a height 44px (was 20/22), bottom-nav More transparent/ink, active white on #B90510 (6.79:1), overflowX false, broken imgs 0, pageerrors 0, noindex preserved. Evidence ~/workspace/chilly-factory/alp90-merge-2026-12-18-1012.md + alp90-merge-2026-12-18-1012-evidence/. Remainder separate slice: cart/checkout script budget + CSP. Note for QV: non-active bottom-nav links still red rgb(225,29,46) on transparent. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:35:18.611Z",
+      "updatedAt": "2026-12-18T06:35:18.557Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,284 @@
+{
+  "linear_id": "ALP-58",
+  "github_issue_number": 141,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/141",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-58/us-002data-engineering-honest-unlimitedfup-disclosure-before-checkout",
+  "title": "[US-002][data-engineering] Honest unlimited/FUP disclosure before checkout (story slice)",
+  "expected_comments_count_from_2026_12_18_export": 15,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 18,
+  "comments": [
+    {
+      "id": "0e72cd1a-17ad-4e06-a907-68f4bfc44052",
+      "body": "SPEC-033 watchdog qa-playwright 2026-12-18 14:15 Dubai: ALP-58 post-merge staging smoke GREEN 4/4 (Playwright CLI 390/1440 x light/dark). Checkout+cart plan terms visible (82px mobile/62px desktop, Hard stop text), Store API cart 200 extensions chilly-premium-ui cpui_plan_terms/cpui_plan_class=fixed, 0 errors, no overflow. Pre-merge baseline RED 4/4, now red->green. GitHub main bb3d04a: CI 50273432694, Security 50273432562, Deploy staging 50273432802 all success. Evidence watchdog-2026-12-18-1415-qa-playwright-alp58.md + evidence dir. Owed QA/CI/deploy gates satisfied; coordinator/scrum to close Done or name remaining gate. Live parked, dry-run ON, no order.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:17:46.315Z",
+      "updatedAt": "2026-12-18T10:17:46.243Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "7ccf3f44-7768-4905-9db7-87a5c1c13797",
+      "body": "SPEC-033 watchdog 14:03 Dubai: defect-hunter wake (idle 1752s, pointer ALP-90) resolved as false idle — coordinator 14:00 loop already spawned the defect-hunter Stage 6 slice on ALP-58/PR #193, evidence timestamped 14:02-14:04 Dubai. No duplicate spawn. Lane leased to ALP-58 until ~14:35 Dubai; idle 22->21, leases 3/3, build WIP 3/3. Verdict + architect sign-off gate merge + staging smoke. Not Done. Live parked, dry-run ON. Evidence: watchdog-2026-12-18-1403-defect-hunter-alp58.md",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:05:50.614Z",
+      "updatedAt": "2026-12-18T10:05:50.581Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "60403d80-c137-4630-a201-2ace381aabab",
+      "body": "Watchdog 13:11 Dubai qa-playwright Stage-6 QA (leased ALP-58 30m to ~13:41, idle 22->21, leases 3/3, WIP build 3/3; ALP-85 defect leased defect-hunter, ALP-105 In Review already QA+pentest PASS conditional, ALP-8 logged-in blocked no throwaway account). Verdict on PR #193 head 3974fc7: PASS conditional for merge decision, NOT Done. CI 50260559537 + Security 50260559412 green; wired test_alp58_honest_unlimited_surfaces pass on fetched PR-head files; plugin 1.1.35. Gate no longer hides .cpui-checkout-terms (removes inline display each reconcile, only #chilly-checkout-legal hidden while gated); Store API terms via registered cart-item extension items[].extensions.chilly-premium-ui.cpui_plan_terms/class, dead filter gone. Behavioral smoke vs current staging pre-merge baseline RED 4/4 (390/1440 light/dark) exactly on both QV defects: checkout terms display:none height 0, cart visible, Store API extensions {} no terms, 0 errors/no overflow — smoke catches the defects and must go GREEN after merge+staging deploy. Still owed: merge decision, deploy, smoke GREEN rerun, Security+defect Stage-6, architect sign-off. Evidence watchdog-2026-12-18-1311-qa-playwright-alp58.md. Staging only, live parked, dry-run ON, no order.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:17:03.903Z",
+      "updatedAt": "2026-12-18T09:17:03.852Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c0442b15-df85-401f-9b07-d94eba3f2808",
+      "body": "Build lane handoff 2026-12-18 10:12 Dubai pull — In Review (never Done).\n\nCommit: 8538264 merged ead64ee\nPR: https://github.com/alphaminds-ai/chilly-red-test/pull/82 (repo moved sohail-adnan -> alphaminds-ai; GitHub CLI token 404s, MCP fallback used)\nCI: mergeable_state unstable -> clean (check-runs API 403 for integration; clean is the CI evidence)\nStaging: test.blackbyte.net deployed (TEST page terms 8 duplicate -> 5, throttled copy live); live parked, dry-run ON, no order/spend\nAC/test IDs: US-002; tests/defects/test_alp58_honest_unlimited_surfaces.py restored (wired but missing on main) red 8 fails -> green + PHP unit classifier cases\nSlice: fixed allowance + stated reduced speed now discloses 'then reduced speed … until validity ends' instead of plain hard stop; TEST cards deduped + fixed-then-throttled card; terms from product data, nothing hardcoded; chilly-premium-ui 1.1.32\nPlaywright CLI 390/1440 light/dark PASS: TEST page 5 notices (unlimited stated/unknown, fixed, fixed-throttled, unknown), UAE destination 3 hard-stop, checkout Plan data terms hard-stop; 0 errors/overflow. Evidence ~/workspace/chilly-factory/alp58-fix-2026-12-18-1012.md + evidence dir (results.json, 12 PNGs)\nHonest limit: no real unlimited product in staging catalog (6 fixed); unlimited proven on labelled TEST fixture + unit tests.\nNamed testers: qa-playwright + pentest-security + defect-hunter; architect sign-off before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:21:11.743Z",
+      "updatedAt": "2026-12-18T07:21:11.665Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "97a1fcee-a98e-41ce-bdda-778888f21562",
+      "body": "## Product lane watchdog slice — 2026-12-18 03:55 Asia/Dubai\n\nBuild work in progress is 3/3 at cap, so ALP-58 stays Todo; no fourth build slice pulled and no state moved by this lane.\n\nChecked: local `test_us002_honest_unlimited.py` PASS and `test_alp58_honest_unlimited_surfaces.py` PASS; terms notice is wired in code for shop loop, single product, cart item name, checkout order review, Store API cart item data and block rendering. PHP unit not run locally (no PHP binary; CI must cover it). No staging deployment, seeded test-plan, or Playwright retest evidence exists for the current code, so the earlier staging FAIL is not yet cleared.\n\nResidual acceptance gap before Done: a fixed-data plan that throttles after its allowance (fixed plus fair-use speed) still falls into the fixed branch and is described as a hard stop — a false claim. Add an executing test and honest copy for fixed-plus-throttle, or architect-approved rescope.\n\nNext pull, when a build slot frees: owner data-engineering/backend pulls Todo to In Progress, closes the gap, deploys staging only, seeds unlimited-with-FUP / unlimited-without / unknown / fixed / fixed-plus-throttle test plans, then qa-playwright retest (mobile+desktop, light+dark, destination/detail/checkout) and architect sign-off before In Review handoff.\n\nEvidence: workspace/chilly-factory/watchdog-2026-12-18-0355-product-alp58.md. Live parked, dry-run ON, no spend/destructive/credentials/outward.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:57:30.905Z",
+      "updatedAt": "2026-12-17T23:57:30.886Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4df89505-9b06-48ea-bf7f-b287f96221f3",
+      "body": "[watchdog 2026-12-18 03:30 Asia/Dubai] Product lane leased ALP-58 for 30 minutes. Idle lanes were 21 before the lease and build work in progress was already at the cap of 3, so product is not starting a new build slice. This is a product acceptance clarification for the reopened honest unlimited and fair-use disclosure slice.\n\nProduct acceptance matrix for the fix and retest:\n1. Fixed data plan: show the hard stop wording only. Do not show any unlimited or fair-use claim.\n2. Unlimited plan with a known fair-use speed and a known daily allowance: show both values exactly as supplied, before checkout, on the plan card, the plan detail and the checkout summary.\n3. Unlimited plan with an unknown fair-use speed or an unknown daily allowance: show the known value and say plainly that the other value is not stated by the supplier. Do not invent a daily allowance, a reset time or a speed.\n4. A negated, placeholder or invalid supplier value is treated as not stated. A headline speed in the product name is never presented as the fair-use cap.\n5. Validation needs a clearly labelled staging-only unlimited test example, because the reopening audit found no unlimited product in the staging catalogue. Test data must never be presented as a real supplier offer, and no order is to be placed.\n\nNext owner: data-engineering for the staging test example and the branch fixes already listed on this issue, then qa-playwright for mobile and desktop, light and dark retest, then architect sign-off before Done. Live chilly.red stays parked and provisioning dry-run stays on.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:31:58.867Z",
+      "updatedAt": "2026-12-17T23:31:58.842Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c291e976-3a59-495e-8d65-230c9a00fe63",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:19.445Z",
+      "updatedAt": "2026-12-17T19:56:19.427Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "9ae03c5c-24d4-4d6d-8f77-a5fdd4397a8e",
+      "body": "[watchdog 2026-12-17 23:23 Dubai] data-engineering leased ALP-58 (30m). ALP-60 not started (WIP gate). Repo helpers classify/extract FUP/terms notice present; test_us002_honest_unlimited.py PASS. Staging: home 200 with 6 hard-stop terms, /destinations/ 200 with 0 cpui-plan-terms. Next: qa-playwright verify destination detail + checkout + unlimited example mobile/desktop light/dark before Done. Evidence: workspace/chilly-factory/watchdog-2026-12-17-2323/data-engineering.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:26:05.036Z",
+      "updatedAt": "2026-12-17T19:26:05.008Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a0254b4a-5bc5-4707-a2e6-090a5b17feb5",
+      "body": "REOPENED by false-Done audit slice A 2026-12-17 ~23:00 Asia/Dubai (Playwright CLI 0.1.26 pinned, staging test.blackbyte.net only, live parked, dry-run ON, no order/spend). Verdict: FAIL.\n\nFixed sub-claim passes: UAE 3/3 + US cards show 'Hard stop when the data allowance or validity ends.' on destination (390/1440 light+dark manual toggle) and checkout Plan data terms repeats it; no misleading unlimited on fixed cards.\n\nCore AC unmet: staging catalog has NO unlimited/daily-unlimited product — Woo Store API products per_page=100 returns 6 fixed products only (UAE 1/3/3GB, US 10GB, Japan 1GB, UK 1GB). FUP/throttled speed, daily allowance, hard-stop-or-explicit-unknown for unlimited, and missing-meta honest-unknown are absent/untestable on destination+checkout. Done was claimed on fixed hard-stop text only.\n\nEvidence: workspace/reassess-false-done-2026-12-17/sliceA/REPORT.md + measurements.json + uae/checkout/unlimited-dest screenshots (390/1440 light/dark). Extra: Japan/UK '7Days' name vs '1 day validity' text.\n\nNext: seed unlimited + unknown-meta plans, render terms card/detail/checkout, QA retest 390/1440 light/dark before Done. No code fixed by auditor.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:20:37.226Z",
+      "updatedAt": "2026-12-17T19:20:37.205Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "79b2eb98-360e-4cb1-b172-530ee79ada59",
+      "body": "QA VALIDATED Done 2026-12-17 staging test.blackbyte.net (live parked, dry-run ON). Deploy: PR #8 merged main 27f077f, FTPS sync state 17:42 UTC, LiteSpeed purged (mu-plugin once, inert after). Playwright CLI clean URL /destination/united-arab-emirates/: terms 3/3 Hard stop, ae.svg theme 200 naturalWidth200, broken images 0, card-body tap select selected=true radio checked, Go to Checkout -> /checkout/ non-empty 3GB/15d $9.36 with Plan data terms hard-stop. Dark/light x 390/1440: terms3 ae200 broken0 overflow false, dark bg rgb(11,18,32). Note geometric centre of tall card hits Plan details link (navigation), card body tap selects. PR #7 closed superseded duplicate. Stories 1/46.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:51:22.473Z",
+      "updatedAt": "2026-12-17T17:51:22.397Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "aca71dc8-870e-4cab-9da7-78989ddea954",
+      "body": "Lane D baseline retest prep 2026-12-17 ~21:30 Dubai (Playwright CLI pinned, staging only, dry-run ON, no order/spend/secrets, no code edits). Evidence: workspace/qa-laneD-baseline-2026-12-17/REPORT.md + probes/screenshots.\n\n- UAE fixed cards (3): terms element=0, hardStop=false on card; no misleading unlimited claim. Checkout summary DOES show 'Plan data terms ... Hard stop when the data allowance or validity ends.' (.cpui-plan-terms=0).\n- No unlimited product on staging: FUP speed/daily allowance/unknown-meta AC untestable. AC unmet overall—do not close on checkout text alone.\n- Dedupe/mislabel: ALP-58=story not defect; ALP-50=ae.svg/select defect; ALP-57=dup destinations defect.\n- Security slice: headers CSP/HSTS/nosniff/frame/referrer present; 6 $_GET all unslash+sanitize; secret-pattern scan 0; note footer.php:107 unescaped companion chatbot echo for diff review.\nRetest after A/B deploy: seeded unlimited+unknown-meta, card/detail/checkout terms, 390/1440 light/dark fresh sessions, console/network clean. Full checklist in REPORT.md.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:33:46.549Z",
+      "updatedAt": "2026-12-17T17:33:46.522Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8bc602f4-5e48-4ea4-ac61-4a67ceb23504",
+      "body": "Lane B (backend+data) defect fix ready for QA retest — In Review handoff.\n\nCommit: 64702eabd48d7e551c271b2d8d77f5aba7faf6a9\nPR: https://github.com/sohail-adnan/chilly-red-test/pull/7 (branch agent/backend/ALP-58-honest-unlimited-surfaces, base main b8deb8e incl. merged PR #5 shared-tree snapshot)\nCI: local tests/run.py PASS + security_gate PASS (2 pre-existing SEC-04 warnings); GitHub check-runs API 403 via integration, CI result unverified here — QA/coordinator to confirm Actions green.\nStaging: test.blackbyte.net only after merge+deploy; TEST DRAFT unlimited+fixed seed is code-gated to staging siteurl, draft+hidden+no price, idempotent SKU (not yet seeded — seeds on first init after deploy). Live parked, dry-run ON, no order/spend.\nAC/test IDs: US-002; tests/defects/test_alp58_honest_unlimited_surfaces.py (failing-first 21 -> pass) + tests/unit/test_helpers.php ALP-58 cases (no PHP runtime on VM, run in CI/QA).\nFix: classifier fixed=non-daily amount/hard-stop, unlimited=data-context only with daily+FUP cap or explicit not-stated, unknown/garbage=not stated; FUP only in throttle context; terms on card, destination data-plan-type radio cards, Woo loop, block add-to-cart, single, cart, classic+block checkout, Store API.\nNamed tester: qa-playwright + pentest-security; architect sign-off before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:32:26.747Z",
+      "updatedAt": "2026-12-17T17:32:26.657Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cbc39897-bbfb-4757-845f-36b6e4388437",
+      "body": "Tracker verdict 2026-12-17 21:21 Asia/Dubai: QA FAIL/BLOCKED + defect-hunter FAIL (security PASS earlier). Returned In Review -> In Progress same-cycle. Pickup: owner data-engineering/backend fix P1 mislabels + terms on destination/detail/checkout, coordinator/cicd-devsecops merge PR #3 sequence + staging deploy + seed staging-only unlimited/unknown test products, validators qa-playwright + defect-hunter retest in parallel, architect sign-off last. Defects before features; this fix occupies 1 of WIP cap 3 build slices. Internal blocker, not Sohail. Live parked, dry-run ON. Evidence: ~/workspace/qa-alp58-2026-12-17/QA-ALP58-2026-12-17.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:22:13.343Z",
+      "updatedAt": "2026-12-17T17:22:13.317Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a792a130-7b79-49b0-8b04-bd651384f1ba",
+      "body": "qa-playwright validator verdict 2026-12-17 ~21:25 Asia/Dubai: **FAIL / BLOCKED on staging** (SLA pickup 21:12, verdict within 2h). Staging test.blackbyte.net only, live parked, dry-run ON, no order/spend/secrets. Playwright CLI first, then Playwright library matrix; MCP not used. NOT Done — defect-hunter + architect still required.\n\nRoot cause (internal, not Sohail): PR #3 (587f82a) is open/unmerged, mergeable unstable; staging cpui.css has 0 `cpui-plan-terms` rules (last-modified 18:21 Dubai, pre-PR). Staging catalog = 6 fixed products only, 0 unlimited (WC Store API). Destination renders legacy `.chilly-plan-card`, 0 `.cpui-plan-terms` on home/destinations/UAE/shop/cart/checkout/my-account.\n\nPer case:\n- Fixed card hard-stop: FAIL — UAE cards show \"Fixed data · 7 days validity\" + price, no hard-stop on card or checkout summary (no misleading unlimited claim: that sub-part passes).\n- Unlimited with FUP (daily allowance + throttled speed): FAIL/BLOCKED — no such product/terms element on staging.\n- Unlimited without FUP (\"fair-use speed not stated\"): FAIL/BLOCKED — same.\n- Unknown meta honest unknown: FAIL/BLOCKED — same.\n- 320/390/1440 light+dark destination: layout PASS (6/6 overflow=false, manual toggle works, dark renders), terms FAIL (0/6).\n- Checkout summary terms: FAIL — UAE 1GB added to cart session only, checkout non-empty (1GB/7d/3.50 $), hardStop=false, FUP=false, terms=0, 6/6. No order placed.\n- Console: 1 error/combo = ae.svg 404, already ALP-50 (deduped, not refiled; ALP-57/ALP-59 also checked, no new bug — failure is ALP-58 itself).\n- Logged-in: GAP — no throwaway staging account route exists; none created, no real credentials.\n\nCode-level: local `tests/stories/test_us002_honest_unlimited.py` PASS; PHP unit not run (no PHP binary, CI to cover). Wording risk for defect-hunter: unlimited+FUP with no daily allowance says \"after the daily allowance is used\" — asserts an allowance not stated.\n\nNext owner backend/coordinator: merge PR #3 + deploy staging, seed staging-only unlimited-with-FUP / without-FUP / unknown test products, confirm terms also on legacy chilly-ui destination cards + checkout summary (not only cpui cards) or AC stays unmet; then qa-playwright retest. Recommend back to In Progress until deployed (status left to Scrum/coordinator).\n\nEvidence: workspace/qa-alp58-2026-12-17/QA-ALP58-2026-12-17.md + probe.json/matrix.json + uae/checkout 320/390/1440 light/dark screenshots.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:21:37.224Z",
+      "updatedAt": "2026-12-17T17:21:37.186Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6514dab4-9885-4d06-9a2f-954859f29594",
+      "body": "## defect-hunter retest verdict: FAIL — return to In Progress (not Done)\n\nTracker pickup 2026-12-17 21:12 Asia/Dubai, parallel slice (security PASS already recorded; qa-playwright still separate). Staging/PR only, live parked, dry-run ON, no spend/secrets/outward. Method: PR #3 (587f82a) code-level edge hunt on `cpui_plan_terms_notice()` + `cpui_plan_data/fup_speed/fact()` in chilly-premium-ui helpers.php, logic table simulated case-by-case; `tests/stories/test_us002_honest_unlimited.py` PASS locally (string-presence only — it does not execute the PHP branches; no PHP binary here, CI still to run PHP unit). Clean cases pass: fixed `10 GB` → hard-stop copy, no unlimited/FUP wording; unlimited+FUP+daily → both stated; empty data → honest unknown. The edges below break AC1/AC2/AC3 honesty:\n\n### P1 — AC1 not met: notice only on plan card\n`cpui_plan_terms_notice()` is wired only in `cpui_plan_card()` (helpers.php:348). No product-detail or checkout-summary rendering exists (grep: no other call site). AC requires card/detail **and checkout summary** before checkout. Distinct from ALP-50/ALP-59 (empty checkout / click no-op) — dedupe checked, no duplicate bug filed; fix here or explicitly rescope AC with architect.\n\n### P1 — mislabels both directions\n1. **Unlimited mislabelled fixed:** `cpui_plan_data()` keys include `allowance`; `cpui_plan_fact()` returns first matching attribute in map order. A `Daily allowance: 1 GB` attribute ahead of `Data: Unlimited` makes data_label=`1 GB` → \"Hard stop…\" for a daily-unlimited plan.\n2. **Fixed mislabelled unlimited:** any data label containing the substring wins — `10 GB (not unlimited)` → \"Unlimited — fair-use speed not stated…\". Name fallback likewise picks bare `Unlimited` from a product name (e.g. unlimited calls) when no data attribute exists.\n3. **Fixed-then-throttled:** fixed branch ignores a present FUP speed → claims hard stop for plans that throttle after allowance. False hard-stop.\n4. **Unknown placeholders invented as fixed:** `N/A`, `—`, `See details` (non-empty, no \"unlimited\") → hard-stop claim. AC3: honest unknown, no fabricated terms.\n\n### P2 — wording invents/drops terms\n5. Unlimited+FUP, daily unknown → \"…after the daily allowance is used\" invents a daily allowance that may not exist (could be monthly FUP threshold). Say allowance unknown/not stated.\n6. Unlimited+daily known, FUP unknown → daily allowance silently dropped from the unknown-FUP branch. Show known daily + FUP not stated.\n7. Daily branch asserts cap applies \"for the rest of the day\" (daily reset) from an unvalidated attribute — only claim reset if supplier meta says so.\n\n### P2 — unvalidated FUP/daily passthrough (security low warning confirmed)\n8. Attribute values pass through verbatim into the sentence (escaped at render, so not XSS): FUP=`No fair-use cap` → \"fair-use speed cap No fair-use cap…\"; FUP=`guaranteed full speed forever` rendered as a cap. Validate against speed pattern (`\\d+(\\.\\d+)?\\s*(kbps|mbps)`) + negation, else honest unknown. Same for daily allowance value.\n9. Name fallback for FUP picks any `kbps|mbps` in product name — headline speed (e.g. \"300 Mbps\") would be presented as the fair-use cap. Restrict fallback or drop it.\n\n### Dedupe\nChecked ALP-50 (plan-card click/checkout empty/ae.svg), ALP-57 (duplicate destinations block), ALP-59 (US-004 checkout fix): none covers FUP mislabel/terms disclosure. No new bug issue created — defects recorded here on ALP-58 same-cycle.\n\n### To pass retest\nFix 1–9 (or architect-approved AC rescope for checkout/detail), add executing branch tests (PHP unit in CI) for: daily-allowance-attribute collision, negated unlimited, fixed+FUP, placeholder unknown, unlimited+FUP-no-daily, unlimited+daily-no-FUP, invalid/negated FUP value. Then qa-playwright visual slice + architect sign-off still required before Done.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:15:47.099Z",
+      "updatedAt": "2026-12-17T17:15:47.024Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ec2ec525-3f35-4dd2-a6bf-b9c49ca28140",
+      "body": "Quality/Build lane verification 2026-12-17 ~20:50 Asia/Dubai (staging only, live parked, dry-run ON, no spend/secrets). NOT a pass — evidence incomplete.\n\nVerified: ALP-58 In Review, PR #3 open/unmerged (587f82a, backend US-002 honest unlimited/FUP). Parallel SPEC-027 slices per comments: pentest-security slice PASS recorded (escaping ok, no new routes/secrets, security_gate 0 blocking; low warnings: unvalidated FUP attribute passthrough, mislabel cases for QA, CI unverifiable 403, mergeable unstable).\n\nMISSING slices (spawned != evidence):\n1. qa-playwright (named validator): plan-card evidence fixed vs unlimited-with-FUP vs unlimited-without-FUP vs unknown, 320/390/1440 light+dark, no overflow, console 0, checkout summary terms, PHP unit run (not run locally, no PHP binary), screenshots/snapshot links + CI result.\n2. defect-hunter retest: independent mislabel/edge hunt on PR #3 terms (daily allowance/hard-stop wording, unknown state), verdict + evidence.\n3. Architect integration sign-off after 1+2.\n\nBlocker (internal, not Sohail): PR #4 SPEC-027 workflow files ci.yml/security.yml not synced (MCP 403 workflows) — test_quality_security_gate will fail CI until browser GitHub UI sync; owner cicd-devsecops/coordinator. Gemini way-out: sync 2 workflow files via GitHub UI, or run qa_gate/tests/run.py locally on staging and attach output as interim evidence (does not replace CI green for Done).\n\nDone only on QA + defect-hunter evidence + architect sign-off. WIP cap 3: this In Review slice occupies 1 validation slot; no new build pickup in data-engineering/backend lanes until it clears or Scrum swaps.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:00.024Z",
+      "updatedAt": "2026-12-17T16:52:00.004Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ec922a22-3b2b-4d72-84e2-e2d512085907",
+      "body": "SPEC-027 Quality/Security parallel gate applied 2026-12-17 (bottleneck fix).\n- Parallel slices spawned same cycle for ALP-58/PR#3: qa-playwright + pentest-security + defect-hunter retest. Security slice PASS (escaping ok, no new routes/secrets, security_gate 0 blocking; warnings: unvalidated FUP attribute passthrough low, mislabel cases for QA, CI checks unverifiable via connector 403, mergeable unstable).\n- PR #4 https://github.com/sohail-adnan/chilly-red-test/pull/4 commit 8743cb5: SPEC-027, qa_gate plan-card click/select/checkout journey, test_quality_security_gate in tests/run.py (local PASS 29 specs).\n- Blocker (internal, not Sohail): workflow files ci.yml/security.yml edited locally (parallel QA job, tests/run.py step, QA_BASE_URL staging default, security on PR/ZAP schedule-only) but MCP push 403 workflows. Gemini way-out: browser GitHub UI sync of the 2 workflow files, then CI gate goes green; owner cicd-devsecops/coordinator.\n- Cron coordinator 2h + tracker 30m updated SPEC-027 parallel/WIP cap 3. Done only QA+security evidence. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:49:02.538Z",
+      "updatedAt": "2026-12-17T16:49:02.502Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "50a815d6-41b7-405a-9597-d6b89b032b59",
+      "body": "Developer->tester handoff (reconciled): US-002 slice built, PR https://github.com/sohail-adnan/chilly-red-test/pull/3 commit 587f82a, tests/run.py PASS 28 specs, security gate 0 blocking, PHP unit not executed locally (no PHP binary) - CI/QA to run. Tester: qa-playwright. Epic ALP-43 returned to Backlog container (US-001/US-084 remain). Done only after QA retest + architect sign-off. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:23:02.922Z",
+      "updatedAt": "2026-12-17T16:23:02.843Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

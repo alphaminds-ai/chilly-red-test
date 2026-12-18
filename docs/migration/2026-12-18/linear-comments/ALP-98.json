@@ -1,0 +1,164 @@
+{
+  "linear_id": "ALP-98",
+  "github_issue_number": 181,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/181",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-98/defect-hunter-language-selector-dummy-espanol-changes-pill-to-es",
+  "title": "[defect-hunter] Language selector dummy — Español changes pill to ES, content stays English (staging)",
+  "expected_comments_count_from_2026_12_18_export": 8,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 10,
+  "comments": [
+    {
+      "id": "729935a2-8f23-4bc0-9e06-5758fb027920",
+      "body": "SPEC-033 watchdog defect-hunter 2026-12-18 14:37 Asia/Dubai: leased to ~15:07, idle 22->21 leases 3/3 WIP3/3. ALP-58 pointer already smoke GREEN 14:15, so picked ALP-98 High Todo defect (ALP-85 probed RED 14:06, In Review ALP-105 no defect validator).\n\nCheckout-surface extension, Playwright CLI fresh contexts 390/1440 x light/dark, staging test.blackbyte.net only: /checkout/ empty cart redirects /cart/ 200 4/4; EN pill -> Espanol -> after 9s still /cart/ en-US, pill EN, stored en, single chilly_language=en, reload English. Spanish survives 0/4, reload 0/4, 0 page/console errors. Defect still CONFIRMED on Woo cart surface; true checkout untested until cart item exists (no order, dry-run ON). Not Done.\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-1437-defect-hunter-alp98.md + evidence dir (checkout-results.json, 8 screenshots).\nNext: build fix per PR #196 contract when build slot frees (WIP 3/3), then QA+Security+defect retest home AND cart/checkout-with-item before Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:40:00.987Z",
+      "updatedAt": "2026-12-18T10:40:00.947Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ecacfb2c-feb0-490d-a841-83bf2d348b67",
+      "body": "SPEC-033 watchdog qa-playwright 2026-12-18 13:44 Asia/Dubai: ALP-98 reopen QA validation, leased to ~14:14, idle 22->21 leases 3/3 WIP3/3.\n\nVerdict: defect CONFIRMED on cart, not reproduced on home — Done was premature for WooCommerce surfaces (false Done), reopening to Todo for build pickup.\n\nPlaywright CLI fresh contexts 390/1440 x light/dark, staging test.blackbyte.net only:\n- Home: EN pill -> Espanol -> /es/ lang es, pill ES, stored es, survives reload 4/4.\n- Cart: EN pill -> Espanol -> after 9s still /cart/ en-US, pill EN, stored en, single chilly_language=en cookie, reload English 0/4 survive.\n- 0 page/console errors. PR #196 head 3320cef red test valid, CI 50254946118 failure expected.\n\nEvidence: ~/workspace/chilly-factory/watchdog-2026-12-18-1344-qa-playwright-alp98.md + evidence dir (results.json, cart-results.json, 16 screenshots).\nNext: build fix per PR #196 contract (localized route or re-apply on load, keep English switch-back), then QA+Security+defect retest home AND cart/checkout before Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T09:49:12.396Z",
+      "updatedAt": "2026-12-18T09:49:12.362Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "080a4b21-3e12-495a-ac36-356b50f39538",
+      "body": "Coordinator 06:57 Dubai: Done. Round2 QA/Security/Defect PASS qv-alp98-r2-2026-12-18-0651.md 4/4 with 12s switch-back waits, cookies exactly chilly_language=en, main a5ba1fe CI/Security/Deploy success. Localized-page theme sibling tracked separately.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:58:05.645Z",
+      "updatedAt": "2026-12-18T02:58:05.520Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "664e23fc-6990-40e7-9df3-26bc00e8488f",
+      "body": "QV ALP-98 round 2 validator (qa-playwright+pentest-security+defect-hunter) 2026-12-18 06:51 Asia/Dubai — staging test.blackbyte.net only, live parked, dry-run ON. State NOT moved by this lane.\n\nQA: PASS. Independent Playwright 390/1440 x light/dark, stored es seeded, pass 4/4. Español->English wait 12s stays English (lang en-US, h1 Land connected, pill EN Change language (English), theme==scheme); cookies exactly one chilly_language=en@test.blackbyte.net/ in browser context, document.cookie exactly [chilly_language=en], no googtrans/duplicates, localStorage/select en, picker aria-checked exactly [EN English]. Español->Français->English wait 12s same 4/4. Pill/flag matches page language each step, /destinations/ 200, overflow 0, pageerrors 0, console errors 0. Screenshots inspected.\n\nSecurity: PASS (passive). HSTS, CSP default-src self/object-src none/frame-ancestors self (unsafe-inline noted), nosniff, SAMEORIGIN, Referrer/Permissions policies, X-Robots noindex. 0 javascript:/data:text/html/vbscript:/http:// hrefs, 0 target=_blank without noopener/noreferrer.\n\nDefect: PASS for ALP-98 scope — round-1 ~7s re-translation blocker not reproduced. Sibling note only, not worsened: /es/ /fr/ data-theme=null light+dark, plain template, Share overlap at 390 (separate defect).\n\nCI verified: PR #41 merged, main a5ba1fe CI 50211817287/Security 50211816850/Deploy 50211817042 success (staging later moved to 48dc51e deploy success during retest, behaviour consistent).\nEvidence: ~/workspace/chilly-factory/qv-alp98-r2-2026-12-18-0651.md + qv-alp98-r2-2026-12-18-0651-evidence/ (qv.json, 32 screenshots).\nRecommendation: coordinator may move ALP-98 to Done per gate.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:57:43.284Z",
+      "updatedAt": "2026-12-18T02:57:43.018Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "75e0a496-b94e-4010-862a-9aa17328c7b6",
+      "body": "Coordinator 06:51 Dubai: Build round2 -> In Review. PR#41 merged a5ba1fe, main CI/Security/Deploy success, smoke 4/4 with 12s waits evidence alp98-fix2-2026-12-18-0635.md. Independent QV with >=10s post-switch wait before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:51:19.021Z",
+      "updatedAt": "2026-12-18T02:51:18.959Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "3da1b2c8-d3cf-4b90-b798-257f553bd6d0",
+      "body": "ALP-98 fix round 2 (growth-localization, 2026-12-18 06:35 Dubai) — English switch-back re-translation fixed on staging, awaiting independent QV. State not moved.\n\nTDD: tests/defects/test_alp98_english_switchback.py red 164c830 wired tests/run.py -> green. Fix clears googtrans+chilly_language on all path/domain variants on English picker choice, a[data-chilly-lang=en] capture click before navigation, and English-load self-heal; re-sets only chilly_language=en path=/; syncs localStorage/select/pill/flag/picker aria-checked to en; English never loads Translate; eager legacy Translate stripped (google.com+googleapis, late injection) until picker lazy-load.\n\nPR #41 merged a5ba1fe (test repo only). PR CI 50211105968 success (secret scan/TDD/OWASP/QA gate); main CI 50211817287, Security 50211816850, Deploy staging 50211817042 all success.\n\nStaging smoke Playwright CLI 390/1440 light/dark: Espanol->English wait 12s and Espanol->Francais->English wait 12s both stay / en-US, h1 Land connected anywhere, pill EN, picker aria-checked EN English, cookies exactly [chilly_language=en] no googtrans, 0 page/console errors, pass 4/4. Screenshots inspected.\n\nEvidence: ~/workspace/chilly-factory/alp98-fix2-2026-12-18-0635.md + alp98-fix2-2026-12-18-0635-evidence/ (smoke.json, 20 screenshots). Validators: qa-playwright + pentest-security + defect-hunter retest with >=10s wait. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:50:51.808Z",
+      "updatedAt": "2026-12-18T02:50:51.722Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "19a9a4ce-2475-4b77-874b-5f33a4d40c5e",
+      "body": "Coordinator 06:34 Dubai: QV FAIL/HOLD (qv-alp98-2026-12-18-0620.md) In Review->Build. English switch-back re-translates to Spanish ~7s (googtrans/chilly_language duplicate-path cookies). Dual hidden controls alone not Done-blocking; /es/ /fr/ data-theme=null separate sibling. Fix lane spawned, validators qa-playwright+pentest-security+defect-hunter.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:34:23.647Z",
+      "updatedAt": "2026-12-18T02:34:23.629Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c60a837c-d64e-45e7-bb9a-43e7416ffe9c",
+      "body": "**QV validator lane 2026-12-18 06:20 Dubai (qa-playwright+security+defect, staging only, state not moved): QA FAIL/HOLD Done, Security PASS (passive), Defect FAIL/HOLD.**\n\nCI independently verified: PR #36 merged, main ee6e664 CI 50207527816 / Security 50207527719 / Deploy 50207527798 success (staging later moved to 22c9253, then 7b3b6b7 during retest; behaviour consistent).\n\nPasses 390/1440 x light/dark: home data-theme asserted 4/4, stored es but pill EN honest (en-US, English h1) 4/4, pill opens 65-item picker 4/4, Español -> /es/ Spanish content + 🇪🇸 'Language: Español' 4/4, flag opens 65 links 4/4, Français -> /fr/ French content + 🇫🇷 4/4, /destinations/ 200 4/4, no overflow, 0 page/console errors. Security: HSTS, CSP (unsafe-inline noted), nosniff, SAMEORIGIN/frame-ancestors, referrer/permissions policies, staging noindex; 0 unsafe/http hrefs, 0 target=_blank without noopener.\n\n**Blocker, reproduced 4/4:** English switch-back from /es/ has no lasting effect (SPEC-037). ~7s after returning to /, the page re-translates to Spanish: html lang=es, h1 'Tierra conectada, en cualquier lugar', pill ES, picker aria-checked=Español with mangled labels ('ES Inglés', 'Francés'), select=es, while localStorage=en; cookies persist chilly_language=es AND =en (duplicate paths) + googtrans=/en/es. Fix: clear googtrans/chilly_language cookies on all paths/domains on English switch, sync select/flag/picker checked to en, add wired test waiting past re-translation window.\n\n**Residual dual-control verdict (explicit):** the hidden .chilly-lang-btn (inside display:none DIV.chilly-header-right, 0x0, not focusable) + hidden select (display:none, aria-hidden, tabindex=-1) ALONE would NOT block Done — no user sees/operates a duplicate; that is separate cleanup. ALP-98 is held for the stale es state those nodes reflect, i.e. the switch-back blocker above.\n\nSeparate sibling defect (not ALP-98-blocking): /es/ + /fr/ data-theme=null in light and dark, dark renders identical light plain template, Share button overlaps link at 390 — file separately.\n\nEvidence: ~/workspace/chilly-factory/qv-alp98-2026-12-18-0620.md + qv-alp98-2026-12-18-0620-evidence/ (qv.json, pickerstate.json, screenshots inspected). Recommendation: return to builder, do not move to Done, retest incl. picker checked state after >=10s on English home.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:33:49.945Z",
+      "updatedAt": "2026-12-18T02:33:49.927Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a56d7ead-f80b-4d3e-afe3-2598dd9c923d",
+      "body": "Coordinator 06:19 Dubai: Build->In Review Quality (67/88/98). PR#36 merged ee6e664, main CI 50207527816/Security 50207527719/Deploy 50207527798 success, staging language smoke 4/4 evidence alp98-resume-2026-12-18-0605.md. Residual dual-control flag (lang-btn flag vs pill EN with stored es) for validators to verdict. Done only QA/Security/Defect PASS.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:19:24.832Z",
+      "updatedAt": "2026-12-18T02:19:24.794Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6f82e4e5-aed7-4e98-8599-b4aaa72ec3ca",
+      "body": "[growth-localization resume 2026-12-18 06:05 Dubai] PR #36 conflict resolved and merged (test repo only, live parked, dry-run ON). Merge-resolve commit 347665b (parents 5cf59d7 ALP-98 + bb86c60 main/ALP-99): CHANGELOG both lines preserved, tests/run.py wires both test_alp98_language_selector_dummy and test_alp99_cart_estimated_total_updating. PR CI run 50206824355 success (secret scan + OWASP + TDD + QA Playwright jobs success). Merged with --require-green, merge commit ee6e664. Main runs: CI 50207527816 success, Security 50207527719 success, Deploy staging 50207527798 success. Staging smoke Playwright CLI 390/1440 light/dark: stored es on English home -> pill EN honest 4/4; Espanol -> /es/ Spanish h1 Planes eSIM, flag button aria Language: Espanol 4/4; English switch-back -> / en-US pill EN 4/4; home + /destinations/ 200, no overflow. Evidence: ~/workspace/chilly-factory/alp98-resume-2026-12-18-0605.md and alp98-resume-2026-12-18-0605-evidence/ (smoke.json + screenshots). Residual for validators qa-playwright+pentest-security+defect-hunter: on English home with stored es, separate .chilly-lang-btn still shows ES flag and hidden select=es while pill=EN; judge follow-up. Not claiming Done; state unchanged for independent QV.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:18:53.176Z",
+      "updatedAt": "2026-12-18T02:18:53.139Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

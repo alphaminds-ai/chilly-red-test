@@ -1,0 +1,194 @@
+{
+  "linear_id": "ALP-87",
+  "github_issue_number": 170,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/170",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-87/defect-hunteralp-74-p2-sitemap-chain-dead-staging",
+  "title": "[defect-hunter][ALP-74 P2] Sitemap chain dead (staging)",
+  "expected_comments_count_from_2026_12_18_export": 12,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 12,
+  "comments": [
+    {
+      "id": "b3757cae-3588-495b-a475-653d09b12625",
+      "body": "QV retest PASS — 2026-12-18 10:19 Dubai Quality pickup (independent validator, staging+test repo only, live parked, dry-run ON). State NOT moved by validator.\n\nResidual from qv-alp87-2026-12-18-0920 FAIL-partial is fixed (builder alp87-fix-2026-12-18-0912, PR #68 merged 2e835b0, plugin 1.1.28), independently reproduced:\n- Sitemap chain: /sitemap.xml nofollow 301 -> /wp-sitemap.xml, follow 200 application/xml 205B sitemapindex, 1 child wp-sitemap-posts-page-1.xml 200 urlset.\n- Listed 20 unique locs, direct nofollow 20/20 HTTP 200, bad=[] (was 20/23).\n- No /shop/, /affiliate/, /esim-for-hotspot/ listed; no cart/checkout/my-account/admin/supplier/author locs; /wp-sitemap-users-1.xml 404. /all-destinations/, /local-ip/, /contact/ present.\n- robots.txt Disallow: / preserved; home meta + X-Robots-Tag noindex, nofollow.\n- Wired test from main (github_actions.py file-get): static PASS, --live PASS (listed=20 checked-nofollow=20 bad=[], leaks []).\n- Playwright CLI 390/1440 x light/dark home+sitemap 4/4: 200, theme=scheme, 1 header, overflowX false, broken 0, pageerrors 0; screenshots inspected.\n\nEvidence: ~/workspace/chilly-factory/qv-alp87-2026-12-18-0912.md + qv-alp87-2026-12-18-0912-evidence/ (chain.json, wired logs, playwright-results.json, 8 PNG). Coordinator may pull to Done subject to its gate.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:23:03.861Z",
+      "updatedAt": "2026-12-18T06:23:03.820Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e8f02d4f-c471-4f73-a257-d4db652ba8df",
+      "body": "Build residual done (2026-12-18 09:53-10:18 Dubai), state NOT moved, awaiting re-QV (qa-playwright + pentest-security + defect-hunter). Staging/test repo only, live parked, dry-run ON.\n\nFix for QV 09:20 FAIL-partial: sitemap.php excludes shop (Woo page ID+slug, 302->/all-destinations/), affiliate (301->/my-account/affiliate/ private), esim-for-hotspot (302->/local-ip/); wired test_alp87 --live now asserts nofollow direct-200 per listed loc + no redirect-path leaks. Plugin 1.1.28.\n\nRed static (4 fails) + red live (23 listed, 3 leaks) -> green static + green live: 20 listed, leaks [], checked-nofollow=20 bad=[] (20/20 direct 200), robots Disallow preserved.\nPR #68 merged 2e835b0; PR CI 50237212192 success; main Deploy 50238105726 + Security 50238105740 + CI 50238105847 success.\nPlaywright 390/1440 light/dark home+sitemap 4/4, screenshots inspected.\nEvidence: ~/workspace/chilly-factory/alp87-fix-2026-12-18-0912.md (+ -evidence/)",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:19:14.201Z",
+      "updatedAt": "2026-12-18T06:19:14.186Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "356214ff-7544-4641-bbc1-9454d26997d0",
+      "body": "QV verdict 2026-12-18 09:20-09:30 Asia/Dubai (qa-playwright, independent): FAIL-partial — do not mark Done.\n\nPASS: /sitemap.xml 301 -> /wp-sitemap.xml 200 application/xml 205B, XML parses (sitemapindex, 1 child wp-sitemap-posts-page-1.xml 200 application/xml urlset); 23 unique locs (builder 22 + /contact/ from ALP-88 PR #62) all follow-200; no cart/checkout/my-account/admin/supplier/author locs listed; /wp-sitemap-users-1.xml 404 (users provider removed); robots.txt Disallow: / and home noindex,nofollow (meta + X-Robots-Tag) preserved; wired test_alp87_sitemap_chain present+wired on main, static and --live PASS; PR #59/#61 merged, dfa819c CI 50230846784/Security 50230846841/Deploy 50230846790 success (current main 1e5022e CI 50231853134 was in_progress at 09:29); Playwright home+sitemap 390/1440 light/dark 4/4 clean, screenshots inspected.\n\nFAIL (small Build slice): 3 listed locs are redirects, not canonical direct-200 (20/23 nofollow): /shop/ 302->/all-destinations/, /affiliate/ 301->/my-account/affiliate/ (private area, must not be listed even indirectly), /esim-for-hotspot/ 302->/local-ip/. Exclude/canonicalise those slugs and extend wired --live test to assert nofollow 200 per loc, then re-QV.\n\nEvidence: ~/workspace/chilly-factory/qv-alp87-2026-12-18-0920.md + qv-alp87-2026-12-18-0920-evidence/. Staging/test repo only, live parked, dry-run ON. State not moved.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:27:57.826Z",
+      "updatedAt": "2026-12-18T05:27:57.762Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c25e4375-7ed2-45d0-bbee-362cefabec56",
+      "body": "Build lane 2026-12-18 08:42 Dubai (state not moved, not Done): sitemap chain fixed on staging. Parallel lane PR #59/#61 merged native-core sitemap (wp_sitemaps_enabled forced, users provider removed, admin/transactional excluded, robots Disallow kept); my duplicate PR #60 (CI green) closed as superseded. PR #62 added alias redirects (sitemap_index/page/post/product-sitemap.xml were still 404) + wired alias assertions in test_alp87_sitemap_chain.py. CI green run 50231145530, merged 1e5022e, deploy 50231853172 success, plugin 1.1.24. Smoke: all sitemap names 200 application/xml, index 1 child, page child 23 locs, no admin locs. Note: no published post/product children exist yet, those aliases land on index. Evidence ~/workspace/chilly-factory/alp87-88-fix-2026-12-18-0842.md. Ready for QV (qa+security+defect-hunter). Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:26:25.776Z",
+      "updatedAt": "2026-12-18T05:26:25.757Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "998fb0f7-7fa5-43f7-8a6d-8e16118bc021",
+      "body": "Build lane growth-localization 2026-12-18 08:52 Dubai (Build 3/3, validators qa-playwright+pentest-security+defect-hunter shift-left). Staging + test repo only, live parked, dry-run ON. State not moved, not Done — QV verdict pending.\n\nRoot cause: staging noindex (blog_public=0) disables WP core sitemaps by default, so /sitemap.xml 301 -> /wp-sitemap.xml 404 HTML. Physical robots.txt Disallow is intentional, untouched.\n\nFix (repo code): new chilly-premium-ui includes/sitemap.php forces wp_sitemaps_enabled true (late priority, before init) without touching blog_public/noindex/robots; users provider removed; attachment + cart/checkout/my-account/admin-analytics/my-esims/supplier-ops/cpui-test-plan-terms excluded; duplicate '<base>-2' pages excluded (3 were listed but 404) and identical loc deduped. Plugin 1.1.23, README/CHANGELOG.\n\nTDD: tests/defects/test_alp87_sitemap_chain.py red first (15 + 6 failures, --live reproduced 404), wired tests/run.py, green.\nPR #59 CI 50228994265 green, merged 92cb640, deploy 50229675009 success. PR #61 follow-up CI 50230165164 green, merged dfa819c, deploy 50230846790 + main CI 50230846784 + Security 50230846841 success. ALP-102/103 cart files untouched.\n\nSmoke: GET /sitemap.xml follow 200 application/xml, 1 child (/wp-sitemap-posts-page-1.xml 200 XML), all 22 listed URLs checked 200, robots keeps Disallow, home noindex preserved. Playwright 390/1440 light/dark sitemap+home sanity pass, screenshots inspected.\nEvidence: ~/workspace/chilly-factory/alp87-fix-2026-12-18-0852.md + alp87-fix-2026-12-18-0852-evidence/ (live-chain.log, listed-urls.txt, playwright-results.json, 8 PNG).",
+      "attachments": [],
+      "createdAt": "2026-12-18T05:20:30.624Z",
+      "updatedAt": "2026-12-18T05:20:30.560Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ef01140b-6f60-46f5-8d65-9e44ec00f447",
+      "body": "**QA retest 2026-12-18 08:00 Dubai — FAIL, reproduced 2x (8/8 combo-passes).** robots.txt 200 (staging Disallow intentional); /sitemap.xml, /sitemap_index.xml, /wp-sitemap.xml, /page-/post-/product-sitemap.xml all 404 text/html, 0 loc. Acceptance (200 valid XML index+children, wired test) unmet. Next: enable sitemap route on staging + wired CI test. Evidence: ~/workspace/chilly-factory/defect-hunter-2026-12-18-0800-qa.md + defect-hunter-2026-12-18-0800-qa-evidence/ (results.json, PNGs, playwright.log). No state move by QA.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:16:35.577Z",
+      "updatedAt": "2026-12-18T04:16:35.525Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "621b3c88-3fe6-447d-b11a-4fb70d58021e",
+      "body": "Defect-hunter 08:00 Security lane retest 2026-12-18 Dubai: FAIL (exposure PASS, sitemap FAIL, curl 2x identical staging only). robots.txt 200 Disallow:/ no Sitemap line, meta+X-Robots noindex,nofollow - staging closed, no leak. /sitemap.xml 301->/wp-sitemap.xml 404 HTML 0 loc; sitemap_index/page/product 404 HTML. Evidence ~/workspace/chilly-factory/defect-hunter-2026-12-18-0800-security.md + -evidence/curl.log. Blocker: sitemap generation absent + rewrite to dead route -> Gemini way-out (not consulted; enable core/SEO sitemap keeping Disallow + wired XML/200 test) -> growth-localization -> Build pull, re-QV. No Done/state move.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:10:31.946Z",
+      "updatedAt": "2026-12-18T04:10:31.907Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4fb3a1b3-65c9-4224-a4ab-3689ab00c314",
+      "body": "QV 2026-12-18 ~07:52-08:01 Dubai: **FAIL-known confirmed current staging (build-ready red test, not a revalidation pass).** Evidence: `~/workspace/chilly-factory/qv-alp86-87-88-2026-12-18-0742.md` + evidence dir. Playwright 4/4 combos + curl: robots.txt 200 Disallow:/ no Sitemap line (staging-intentional, not failure); /sitemap.xml 301->/wp-sitemap.xml 404 text/html 0 loc; /sitemap_index.xml, /wp-sitemap.xml, /page|post|product-sitemap.xml all 404 text/html 0 loc. Root cause: sitemap generation absent/disabled, rewrite points to dead core route, no index/children.\n\nRed test for Build: /sitemap.xml follow ==200 XML parses >=1 child loc; children 200 valid XML; listed URLs all 200; robots Disallow kept until launch. Enable core/SEO-plugin sitemap on staging, wire into CI, re-QV. No state moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T04:05:11.142Z",
+      "updatedAt": "2026-12-18T04:05:11.130Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4caefd66-a778-4243-9cdd-d39cc37345d5",
+      "body": "**Defect-hunter 06:00 Security lane 2026-12-18 — FAIL reproduced after In Review re-pull**\n\nStaging only, live parked, dry-run ON, passive sequential curl. Evidence `~/workspace/chilly-factory/defect-hunter-2026-12-18-0600-security.md` + evidence/sitemap/.\n\n- robots.txt 200 `Disallow: /`, no Sitemap line (staging-intentional, not counted).\n- sitemap.xml 301 -> wp-sitemap.xml 404 text/html; sitemap_index/wp-sitemap/page/post/product sitemaps all 404 text/html, zero loc entries, no valid XML. Listed-URL sample impossible.\n- Same as 03:22 tracker FAIL; acceptance (index+children 200 valid XML, only 200 URLs, wired test) unmet. Return to Build defect-first. State not moved by this lane.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:08:14.365Z",
+      "updatedAt": "2026-12-18T02:08:14.351Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b63a30f3-0008-458f-886c-40e6ae9c918c",
+      "body": "QV retest 2026-12-18 ~06:01-06:03 Dubai — **FAIL (unchanged, sitemap chain dead)**. Staging test.blackbyte.net only, live parked, dry-run ON, no state moved.\n\nPlaywright CLI (fresh contexts, 390+1440 x light+dark, data-theme asserted on HTML pages, screenshots inspected) + sequential curl. Evidence: `~/workspace/chilly-factory/qv-alp87-2026-12-18-0542.md` + `qv-alp87-2026-12-18-0542-evidence/`.\n\n- `/robots.txt` 200 text/plain `Disallow: /`, no Sitemap: line (staging-intentional, not a failure; x-robots-tag + meta noindex/nofollow consistent)\n- `/sitemap.xml` 301 -> `/wp-sitemap.xml` **404 text/html**, 0 `<loc>` (4/4 combos)\n- `/sitemap_index.xml` **404 text/html**, `/wp-sitemap.xml` **404**, `/page-sitemap.xml` **404** — no index, so no children/listed URLs to resolve\n- Control `/` 200 4/4, theme correct; pageerrors 0, unsafe hrefs 0 (passive security clean)\n\nIntentional noindex does not justify 404 HTML sitemap routes and no formal sitemap gating evidence exists. Build lane (queues, Build full 54/98/99): enable/fix sitemap generation so index+children 200 valid XML listing only 200 URLs, keep staging Disallow until launch, wired test red->green + CI, then re-QV. Done gate NOT MET.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:02:57.217Z",
+      "updatedAt": "2026-12-18T02:02:57.166Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "3e12e9b4-29db-499b-98dd-63273cd19163",
+      "body": "Tracker 03:22 Asia/Dubai: Quality verdict FAIL reproduced (qv-2026-12-18-0312.md) — sitemap.xml/sitemap_index.xml/wp-sitemap.xml/page-sitemap.xml all 404 text/html, zero loc entries, no wired test/PR. Parked In Review -> Todo, back to Build defect-first. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:22:23.941Z",
+      "updatedAt": "2026-12-17T23:22:23.927Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "15facef9-d129-456a-9e60-3e15648c2621",
+      "body": "Tracker pull 2026-12-18 02:52 Asia/Dubai: Quality slot freed by ALP-86 FAIL->Todo; defect-first pull Todo -> In Review (Quality 3/3 ALP-83/85/87, CONWIP 9/9). Validator pickup next tracker cycle within 30m SLA, verdict 2h. Done only red->green wired test + Playwright + QA/Security PASS.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:52:35.829Z",
+      "updatedAt": "2026-12-17T22:52:35.808Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "linear_id": "ALP-74",
+  "github_issue_number": 157,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/157",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-74/defect-hunter-1000-defect-hunt-staging-94-slice-defects-80-unique",
+  "title": "[defect-hunter] 1000-defect hunt staging: 94 slice defects, ~80 unique roots, >1000 occurrences",
+  "expected_comments_count_from_2026_12_18_export": 5,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 5,
+  "comments": [
+    {
+      "id": "3fb272d2-353e-4acd-8f79-054d66547b27",
+      "body": "Frontend functional tester sweep complete: ~75 unique roots, >1250 occurrences (A 1218 occ/60 roots, B 8 defects P1x7, C 17 findings). P1 checkout payment dead end, AED mispricing, duplicate bottom nav/More dead, cart no remove, pageerror 120 occ, 22-25 linked 404s, sitemap dead, SEO template no theme/nav. Report workspace/frontend-functional-1000/REPORT.md sliceA/B/C. Split P1 child bugs WIP3 TDD.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:01:36.907Z",
+      "updatedAt": "2026-12-17T22:01:36.887Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e7de98f4-fc27-4e28-9137-f5d65169f42e",
+      "body": "Split done Lane2: P1 children ALP-83 duplicate legacy bottom nav, ALP-84 linked 404s beyond footer, ALP-85 503/TTFB; P2 ALP-86 SEO non-uniform, ALP-87 sitemap, ALP-88 support/admin link, ALP-89 meta/og, ALP-90 tap/contrast/weight/CSP. Deduped: header into ALP-67/73, hero search into search lane PR21, More into ALP-83/69. ALP-83/84 + reopened ALP-58/59/67/69/71 fixed PR23-27 merged staging, In Review pending independent QA/security. Remaining children Todo WIP queue. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:47.311Z",
+      "updatedAt": "2026-12-17T19:56:47.234Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "92fcbd83-36a6-4af3-9e20-7b5cbaa27b57",
+      "body": "[tracker 23:12 Asia/Dubai] Pickup assigned same-cycle: owner scrum-master (split decision <=30m) + defect-hunter (child-bug drafts), validators qa-playwright + pentest-security. Split order defects-before-features: #2 duplicate bottom nav and #5 linked 404s first (both spot-verified reproducing 23:07), #1 header deduped into ALP-67/ALP-73 (no duplicate child), then #3 More-button, #4 hero search (note active search-defect lane — dedupe), #6 503/TTFB. WIP cap 3 build respected: children Todo/ready queue ahead, build starts only as header/search/frontend lanes free. No Done without red->green wired test + Playwright CLI evidence (SPEC-037). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:15:57.324Z",
+      "updatedAt": "2026-12-17T19:15:57.298Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "149f63a5-19b1-4dd7-a8ba-7838236706d5",
+      "body": "defect-hunter watchdog 23:03: Deduped top-10 P1/P2 roots ready to split (6 P1 + 4 P2, title/sev/owner/fingerprint), NO child issues created (WIP/Scrum gate). Spot-verified 2 P1s still reproduce on staging test.blackbyte.net via curl ~23:07 Asia/Dubai: (1) duplicate bottom nav — home has class=chilly-bottom-nav (eSIM->/destinations/) AND id=chilly-bottom-nav (eSIM->/all-destinations/), two More buttons; (2) linked 404s — /europe-esim/ /asia-esim/ /destination/india/ /esim-for-hotspot/ /destination/japan/28-days/ all 404, / 200. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-17-2303/defect-hunter.md Next: Scrum/WIP approval to split; #1 header overlaps ALP-73. Live parked, dry-run ON, no code edits.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:08:46.356Z",
+      "updatedAt": "2026-12-17T19:08:46.294Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d3201512-6cda-40b4-b194-8fa1f3913593",
+      "body": "[SPEC-033 watchdog 2026-12-17 23:03 Asia/Dubai] defect-hunter leased 30m, pickup ALP-74: High Todo defect (stale ALP-57 is Done); bounded slice: split top P1/P2 roots from defect-hunt-1000 REPORT into deduped child-bug-ready list, verify 2-3 P1s still reproduce on staging. Staging test.blackbyte.net only, live chilly.red parked, dry-run ON, no spend/destructive/credentials.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:05:56.014Z",
+      "updatedAt": "2026-12-17T19:05:55.948Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}
