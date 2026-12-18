@@ -68,6 +68,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_uiux_responsive_raci.py'],ca
 if r.returncode: fails.append('uiux_raci: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_visual_inspection_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('visual_inspection_gate: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_alp103_add_to_cart_feedback.py'],capture_output=True,text=True)
+if r.returncode: fails.append('alp103: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
