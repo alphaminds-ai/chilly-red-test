@@ -90,5 +90,7 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue219_session_api_nocach
 if r.returncode: fails.append('issue219_223_session_nocache: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue244_universal_header.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue244_universal_header: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_spec_writing_standard.py'],capture_output=True,text=True)
+if r.returncode: fails.append('spec_writing_standard: '+r.stdout[-500:])
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
 sys.exit(1 if fails else 0)
