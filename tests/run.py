@@ -72,6 +72,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_visual_inspection_gate.py'],
 if r.returncode: fails.append('visual_inspection_gate: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_github_partial_migration.py'],capture_output=True,text=True)
 if r.returncode: fails.append('github_partial_migration: '+r.stdout[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_stage6_parallel_quality.py'],capture_output=True,text=True)
+if r.returncode: fails.append('stage6_parallel_quality: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'scripts/security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('security_gate: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_devsecops_evolution.py'],capture_output=True,text=True)
