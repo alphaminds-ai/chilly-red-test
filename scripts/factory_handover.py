@@ -24,14 +24,14 @@ def owners_from_labels(labels):
 
 def classify_comment(body):
     b = (body or "").strip()
-    if f"<!-- {MARKER}:" in b:
-        return "dispatch"
     if re.search(r"\bHANDOFF\b", b):
         return "handoff"
     if re.search(r"\bACK\b", b):
         return "ack"
     if re.search(r"\bVERDICT\b|\bPASS\b|\bFAIL\b", b):
         return "verdict"
+    if f"<!-- {MARKER}:" in b:
+        return "dispatch"
     return "other"
 
 def evaluate(issue, comments, now):
