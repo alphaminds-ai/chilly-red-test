@@ -60,9 +60,6 @@ function cpui_guard_repair_once() {
 		}
 		if ( $missing ) {
 			chilly_premium_create_pages();
-			// ALP-84: new pages 404'd on pretty permalinks (pagename=200)
-			// until rewrites flushed and cached 404s purged below.
-			flush_rewrite_rules( false );
 		}
 	}
 	$stored = get_option( 'rewrite_rules' );
@@ -75,9 +72,10 @@ function cpui_guard_repair_once() {
 			}
 		}
 	}
-	if ( $hijack || ! is_array( $stored ) ) {
-		flush_rewrite_rules( false );
-	}
+	// ALP-84: verbose page rules are per-page; newly created landing
+	// pages 404 on pretty permalinks (pagename=200, blog body class)
+	// until rewrites flush. Version-gated, so flush unconditionally.
+	flush_rewrite_rules( false );
 	// Drop cached soft-404/search-redirect HTML once per guard version.
 	do_action( 'litespeed_purge_all' );
 	update_option( 'cpui_guard_version', CPUI_VERSION );
@@ -475,4 +473,163 @@ function cpui_guard_named_404_redirect() {
 		wp_safe_redirect( $map[ $path ], 302 );
 		exit;
 	}
+}
+
+/* ------------------------------------------------------------------ */
+/* ALP-86 legacy SEO pages: uniform shell                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * /esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-esim/
+ * (plus locale-prefixed variants) are standalone legacy documents
+ * (header.top, no data-theme, legacy footer policy slugs, missing or
+ * legacy bottom nav, broken empty-src logo) emitted before
+ * template_redirect, so the theme output buffer never sees them
+ * (QV 2026-12-18 05:42 FAIL 4/4 combos). Buffer from plugins_loaded,
+ * scoped to those slugs only, and rewrite just the shell to the
+ * uniform header/footer/bottom-nav. Legacy currency/language
+ * <select> controls are preserved verbatim so they keep working;
+ * theme toggle + More drawer are real controls, never dummy.
+ * Content, prices and plan markup are untouched. Stands down when
+ * the legacy header is absent (page already uniform / changed).
+ */
+function cpui_guard_seo_slugs() {
+	return array( 'esim-deals', 'regional-esim', 'cheap-unlimited-esim', 'local-ip-esim' );
+}
+
+add_action( 'plugins_loaded', 'cpui_guard_seo_uniform_shell', 0 );
+function cpui_guard_seo_uniform_shell() {
+	if ( ! isset( $_SERVER['REQUEST_METHOD'] ) || 'GET' !== $_SERVER['REQUEST_METHOD'] ) {
+		return;
+	}
+	$path = isset( $_SERVER['REQUEST_URI'] )
+		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+		: '';
+	$path = preg_replace( '#^[a-z]{2}(?:-[a-z]{2})?/#', '', $path );
+	if ( ! in_array( $path, cpui_guard_seo_slugs(), true ) ) {
+		return;
+	}
+	ob_start( 'cpui_guard_seo_uniform_shell_transform' );
+}
+
+function cpui_guard_seo_uniform_shell_transform( $html ) {
+	if ( ! is_string( $html ) || false === strpos( $html, '<header class="top">' ) ) {
+		return $html;
+	}
+	$home      = home_url( '/' );
+	$theme_uri = get_template_directory_uri();
+	$logo      = $theme_uri . '/assets/img/chilly-red-logo-light.svg';
+	$logo_dark = $theme_uri . '/assets/img/chilly-red-logo-dark.svg';
+
+	// Preserve legacy currency/language selects (functional controls).
+	$selects = '';
+	if ( preg_match( '#<header class="top">.*?</header>#is', $html, $hm )
+		&& preg_match_all( '#<select\b.*?</select>#is', $hm[0], $sm ) ) {
+		foreach ( $sm[0] as $select ) {
+			$select = preg_replace( '/\sstyle="[^"]*"/i', '', $select, 1 );
+			$selects .= $select;
+		}
+	}
+
+	$header = '<header class="chilly-header" data-chilly-header="">'
+		. '<div class="chilly-header__inner">'
+		. '<a class="chilly-logo" href="' . esc_url( $home ) . '" rel="home" aria-label="Chilly — home">'
+		. '<img decoding="async" class="chilly-logo__img" data-chilly-logo="" data-logo-light="' . esc_url( $logo ) . '" data-logo-dark="' . esc_url( $logo_dark ) . '" src="' . esc_url( $logo ) . '" alt="Chilly.RED" width="196" height="44"></a>'
+		. '<nav class="chilly-nav" aria-label="Primary"><ul class="chilly-nav__list">'
+		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
+		. '</ul></nav>'
+		. '<div class="chilly-header__actions">' . $selects
+		. '<button class="chilly-icon-btn chilly-theme-toggle" type="button" data-theme-toggle="" aria-pressed="false" aria-label="Switch to dark mode">'
+		. '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"></path></svg></button>'
+		. '<a class="chilly-btn chilly-btn--primary chilly-login-btn" href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a>'
+		. '<a class="chilly-hbtn chilly-basket-btn" href="' . esc_url( home_url( '/cart/' ) ) . '" aria-label="Basket">'
+		. '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg></a>'
+		. '</div></div></header>';
+	$html = preg_replace( '#<header class="top">.*?</header>#is', $header, $html, 1 );
+
+	$footer = '<footer class="chilly-site-footer"><div class="chilly-footer-inner">'
+		. '<p class="chilly-footer-copy">© ' . esc_html( gmdate( 'Y' ) ) . ' Chilly. All rights reserved.</p>'
+		. '<nav class="chilly-footer-legal" aria-label="Legal">'
+		. '<a href="' . esc_url( home_url( '/terms-and-conditions/' ) ) . '">Terms</a>'
+		. '<a href="' . esc_url( home_url( '/refund-and-returns-policy/' ) ) . '">Refund Policy</a>'
+		. '<a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a>'
+		. '<a href="' . esc_url( home_url( '/acceptable-use-policy/' ) ) . '">Acceptable Use</a>'
+		. '</nav></div></footer>';
+	$html = preg_replace( '#<footer>.*?</footer>#is', $footer, $html, 1 );
+
+	// Drop legacy bottom nav; uniform one is inserted below.
+	$html = preg_replace( '#<nav\b[^>]*\bid=["\']chilly-bottom-nav["\'][^>]*>.*?</nav>#is', '', $html );
+
+	$bottom = '<nav class="chilly-bottom-nav" aria-label="Quick navigation">'
+		. '<a class="chilly-bottom-nav__item" href="' . esc_url( $home ) . '"><span>Home</span></a>'
+		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/destinations/' ) ) . '"><span>eSIM</span></a>'
+		. '<a class="chilly-bottom-nav__item" href="' . esc_url( home_url( '/my-account/' ) ) . '"><span>Login</span></a>'
+		. '<button class="chilly-bottom-nav__item" type="button" data-chilly-menu-toggle="" aria-expanded="false" aria-controls="chilly-more-drawer"><span>More</span></button>'
+		. '</nav>'
+		. '<div id="chilly-more-drawer" hidden><nav aria-label="Mobile"><ul class="chilly-more-drawer__list">'
+		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Basket</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a></li>'
+		. '</ul></nav></div>'
+		. '<script id="cpui-seo-shell-js">(function(){'
+		. 'var t=document.querySelector("[data-theme-toggle]");'
+		. 'function sync(){var d=document.documentElement.getAttribute("data-theme")==="dark";'
+		. 'if(t){t.setAttribute("aria-pressed",d?"true":"false");t.setAttribute("aria-label",d?"Switch to light mode":"Switch to dark mode");}'
+		. 'var img=document.querySelector("[data-chilly-logo]");'
+		. 'if(img){img.src=d?img.getAttribute("data-logo-dark"):img.getAttribute("data-logo-light");}}'
+		. 'sync();'
+		. 'if(t){t.addEventListener("click",function(){'
+		. 'var v=document.documentElement.getAttribute("data-theme")==="dark"?"light":"dark";'
+		. 'document.documentElement.setAttribute("data-theme",v);'
+		. 'document.documentElement.setAttribute("data-chilly-theme",v);'
+		. 'try{localStorage.setItem("chilly-theme",v);localStorage.setItem("chilly_theme_manual",v);}catch(e){}'
+		. 'sync();});}'
+		. 'var b=document.querySelector("[data-chilly-menu-toggle]"),dr=document.getElementById("chilly-more-drawer");'
+		. 'if(b&&dr){b.addEventListener("click",function(){'
+		. 'var open=dr.hidden;dr.hidden=!open;b.setAttribute("aria-expanded",open?"true":"false");});}'
+		. '})();</script>';
+	$html = str_replace( '</body>', $bottom . '</body>', $html );
+
+	$head = '<script id="cpui-seo-theme-bootstrap">(function(){try{'
+		. 'var t=window.localStorage.getItem("chilly-theme")||window.localStorage.getItem("chilly_theme_manual");'
+		. 'var v=t==="dark"?"dark":"light";'
+		. 'document.documentElement.setAttribute("data-theme",v);'
+		. 'document.documentElement.setAttribute("data-chilly-theme",v);'
+		. '}catch(e){document.documentElement.setAttribute("data-theme","light");'
+		. 'document.documentElement.setAttribute("data-chilly-theme","light");}})();</script>'
+		. '<style id="cpui-seo-shell">'
+		. 'body{padding-bottom:72px}'
+		. '.chilly-header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid #e5e7eb}'
+		. '.chilly-header__inner{display:flex;align-items:center;gap:14px;max-width:1100px;margin:0 auto;padding:8px 16px}'
+		. '.chilly-logo__img{height:36px;width:auto;max-width:160px;display:block}'
+		. '.chilly-nav__list{display:flex;gap:16px;list-style:none;margin:0;padding:0}'
+		. '.chilly-nav__list a{color:inherit;text-decoration:none;font-weight:600}'
+		. '.chilly-header__actions{display:flex;align-items:center;gap:8px;margin-left:auto}'
+		. '.chilly-header__actions select{border:1px solid #d1d5db;background:#fff;border-radius:999px;padding:7px 8px;font-weight:700;font-size:13px;max-width:110px}'
+		. '.chilly-icon-btn{border:1px solid #d1d5db;background:#fff;border-radius:999px;width:38px;height:38px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:inherit}'
+		. '.chilly-login-btn{background:#e11d48;color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;text-decoration:none;white-space:nowrap}'
+		. '.chilly-basket-btn{color:inherit;display:inline-flex;padding:8px}'
+		. '.chilly-site-footer{text-align:center;padding:24px 16px 8px}'
+		. '.chilly-footer-legal{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}'
+		. '.chilly-footer-legal a{color:inherit}'
+		. '.chilly-bottom-nav{display:none}'
+		. '#chilly-more-drawer{position:fixed;left:12px;right:12px;bottom:76px;z-index:60;background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:12px 16px;box-shadow:0 12px 32px rgba(0,0,0,.18)}'
+		. '#chilly-more-drawer ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}'
+		. '#chilly-more-drawer a{color:inherit;font-weight:600;text-decoration:none}'
+		. '@media(max-width:860px){.chilly-nav{display:none}.chilly-login-btn{display:none}'
+		. '.chilly-bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:55;background:#fff;border-top:1px solid #e5e7eb}'
+		. '.chilly-bottom-nav__item{flex:1;display:flex;align-items:center;justify-content:center;padding:14px 4px;color:inherit;text-decoration:none;font-weight:600;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit}}'
+		. 'html[data-theme="dark"] body{background:#0b1220!important;color:#e5e7eb}'
+		. 'html[data-theme="dark"] .chilly-header,html[data-theme="dark"] .chilly-bottom-nav,html[data-theme="dark"] #chilly-more-drawer{background:#0b1220;border-color:#24344d;color:#e5e7eb}'
+		. 'html[data-theme="dark"] .chilly-header__actions select,html[data-theme="dark"] .chilly-icon-btn{background:#111c30;color:#e5e7eb;border-color:#24344d}'
+		. 'html[data-theme="dark"] main section,html[data-theme="dark"] main article{background:#111c30!important;color:#e5e7eb;border-color:#24344d!important}'
+		. 'html[data-theme="dark"] main a{color:#93c5fd}'
+		. '</style>';
+	$html = preg_replace( '#</head>#i', $head . '</head>', $html, 1 );
+
+	return $html;
 }
