@@ -31,6 +31,9 @@ for needle in ("width:auto!important", "background:transparent!important",
         fails.append(f"skeleton override missing: {needle}")
 if r"Updating\u2026" in guards:
     fails.append("literal \\u2026 escape renders as Updatingu2026; use literal ellipsis")
+for needle in ("position:static!important", "transform:none!important", "animation:none!important"):
+    if needle not in guards:
+        fails.append(f"::after shimmer reset missing: {needle}")
 # No stale-price hack: never write a hardcoded/previous total into footer.
 if any("totals-footer-item" in ln and "textContent" in ln for ln in guards.splitlines()):
     fails.append("guards.php must not JS-write totals footer text (stale price risk)")
