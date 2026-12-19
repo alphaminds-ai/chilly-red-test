@@ -195,6 +195,7 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
              trusted_authors=None):
     """Handover state + respawn plan for one PR at its exact current head."""
     leases, heartbeats = leases or {}, heartbeats or {}
+    comments = [c for c in (comments or []) if isinstance(c, dict)]
     prior = set(prior_respawn_keys or ())
     now = _epoch_value(now)
     if now is None:
@@ -203,9 +204,12 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
     # through _created_epoch; unparseable timestamps fail closed and
     # never count toward handoff/ack/verdict/respawn ages.
     epochs = {id(c): _created_epoch(c) for c in comments}
+    def _id_key(c):
+        v = c.get("id")
+        ok = isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+        return (0, float(v), "") if ok else (1, 0.0, str(v))
     ordered = sorted(comments, key=lambda c: (epochs[id(c)] is None,
-                                              epochs[id(c)] or 0.0,
-                                              c.get("id", 0)))
+                                              epochs[id(c)] or 0.0, _id_key(c)))
     classified = []
     for c in ordered:
         k = classify(c, current_head, validators, trusted_authors)
@@ -267,7 +271,7 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
         "pr": pr, "head": current_head, "handoff_at": handoff_at,
         "validators": vals, "uncountable": uncountable,
         "protected_from_reassignment": protected,
-        "all_verdict_pass": bool(vals) and all(v["state"] == "verdict_pass" for v in vals.values()),
+        "all_verdict_pass": handoff_at is not None and bool(vals) and all(v["state"] == "verdict_pass" for v in vals.values()),
         "respawn": respawn, "respawn_suppressed_dedupe": suppressed,
         "respawn_queued_cap": queued,
         "active_validation": _clamp_active(active_validation), "validation_cap": VALIDATION_CAP,
@@ -294,6 +298,15 @@ def _check_agent(agent):
     return agent
 
 
+def _check_evidence(evidence):
+    if evidence is None:
+        return None
+    text = str(evidence)
+    if "\r" in text or "\n" in text:
+        raise ValueError("evidence must be a single line (no CR/LF)")
+    return text
+
+
 def generate_handoff(head, next_owners, issue=None, evidence=None):
     """Countable HANDOFF body; first line is the exact classify() template."""
     _check_head(head)
@@ -309,7 +322,10 @@ def generate_handoff(head, next_owners, issue=None, evidence=None):
     lines = [f"HANDOFF head={head} next owners {','.join(owners)} in parallel. "
              f"ACK due +{ACK_DUE_MIN}m verdict due +{VERDICT_DUE_MIN}m"]
     if issue is not None:
+        if not isinstance(issue, int) or isinstance(issue, bool):
+            raise ValueError(f"issue must be an int, got {issue!r}")
         lines.append(f"Issue #{issue}.")
+    evidence = _check_evidence(evidence)
     if evidence:
         lines.append(f"Evidence: {evidence}")
     lines.append("Merge only on countable VERDICT PASS from every next owner "
@@ -335,6 +351,7 @@ def generate_verdict(agent, head, verdict, evidence=None):
     if verdict not in ("PASS", "FAIL"):
         raise ValueError(f"verdict must be PASS or FAIL, got {verdict!r}")
     lines = [f"VERDICT {verdict} {agent} head={head}"]
+    evidence = _check_evidence(evidence)
     if evidence:
         lines.append(f"Evidence: {evidence}")
     return "\n".join(lines)
@@ -349,16 +366,19 @@ def order_validation_queue(items, active_validation=0,
     entries collapse to the earliest handover. Returns ordered/active/
     queued_cap; active never exceeds VALIDATION_CAP - active_validation.
     """
+    def _handoff_key(item):  # malformed/NaN/inf handoff_at sorts last
+        epoch = _epoch_value(item.get("handoff_at"))
+        return (1, 0.0) if epoch is None else (0, epoch)
     rank = {int(pr): i for i, pr in enumerate(priority_prs or ())}
     by_pr = {}
     for item in items or []:
         pr = int(item["pr"])
         prev = by_pr.get(pr)
-        if prev is None or (_epoch_value(item.get("handoff_at")) or 0) < (_epoch_value(prev.get("handoff_at")) or 0):
+        if prev is None or _handoff_key(item) < _handoff_key(prev):
             by_pr[pr] = item
     ordered = sorted(by_pr.values(),
                      key=lambda x: (rank.get(int(x["pr"]), len(rank)),
-                                    _epoch_value(x.get("handoff_at")) or 0, int(x["pr"])))
+                                    _handoff_key(x), int(x["pr"])))
     slots = max(0, VALIDATION_CAP - _clamp_active(active_validation))
     return {"ordered": ordered, "active": ordered[:slots],
             "queued_cap": ordered[slots:], "validation_cap": VALIDATION_CAP,
