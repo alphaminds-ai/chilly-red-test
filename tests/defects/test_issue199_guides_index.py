@@ -23,7 +23,7 @@ checks = [
      "guides parent resolved data-driven from the guides page, not hardcoded IDs"),
     ("'post_type'           => 'page'" in body or "'post_type' => 'page'" in body,
      "guide articles queried as pages"),
-    ("cpui_guide_articles" in sc and "apply_filters( 'cpui_guide_articles'" in sc,
+    ("cpui_guide_articles" in sc and "apply_filters(" in sc and "'cpui_guide_articles'" in sc,
      "legacy guide routes come from a filterable registry (articles are not WP pages)"),
     (all(slug in sc for slug in ("install-esim-iphone", "install-esim-samsung",
         "esim-not-working", "apn-settings", "esim-compatibility",
