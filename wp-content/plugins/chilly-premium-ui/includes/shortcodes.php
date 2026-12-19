@@ -60,6 +60,9 @@ function cpui_sc_home( $atts ) {
 					<datalist id="cpui-dest-list">
 						<?php foreach ( $categories as $term ) : ?>
 							<option value="<?php echo esc_attr( $term->name ); ?>"></option>
+							<?php foreach ( array_filter( explode( ' ', cpui_destination_aliases( $term ) ) ) as $alias ) : ?>
+								<option value="<?php echo esc_attr( strlen( $alias ) <= 3 ? strtoupper( $alias ) : ucfirst( $alias ) ); ?>" label="<?php echo esc_attr( $term->name ); ?>"></option>
+							<?php endforeach; ?>
 						<?php endforeach; ?>
 					</datalist>
 					<button class="cpui-btn cpui-btn-primary" type="submit"><?php esc_html_e( 'Search', 'chilly-premium-ui' ); ?></button>
