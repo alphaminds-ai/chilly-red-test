@@ -1,0 +1,36 @@
+name: Daily Bugs fields at creation
+on:
+  issues:
+    types: [opened, labeled]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: daily-bugs-fields-${{ github.event.issue.number }}
+  cancel-in-progress: false
+jobs:
+  fields:
+    if: contains(github.event.issue.labels.*.name, 'bug')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Flag missing Daily Bugs fields (evidence only, never guess)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          labels=$(gh issue view "$ISSUE" --repo "$REPO" --json labels --jq '[.labels[].name]|join(",")')
+          missing=""
+          case ",$labels," in *",finder:"*) ;; *) missing="$missing finder";; esac
+          case ",$labels," in *",severity:"*) ;; *) missing="$missing severity";; esac
+          case ",$labels," in *",agent:"*) ;; *) missing="$missing owner/fixer";; esac
+          case ",$labels," in *",next-owner:"*) ;; *) missing="$missing validator(named-at-pull)";; esac
+          if [ -z "$missing" ]; then echo "Daily Bugs fields complete"; exit 0; fi
+          if gh issue view "$ISSUE" --repo "$REPO" --json comments --jq '.comments[].body' | grep -q 'daily-bugs-fields-marker'; then
+            echo "Already flagged; not duplicating"; exit 0
+          fi
+          gh issue comment "$ISSUE" --repo "$REPO" --body "<!-- daily-bugs-fields-marker -->
+          Daily Bugs fields incomplete at creation. Missing:$missing.
+          Complete from evidence only: finder:<lane> recorded by hunting lane, severity:p0-p3 triaged by finder (priority is not severity), owner/fixer build lane (finder is never fixer), validator next-owner:<lane> named at pull/handoff. Age is computed from creation time at sync. Unknown is stated with an owner and date, never guessed. Live parked, dry-run ON."

@@ -1,0 +1,42 @@
+name: Bug / defect (Daily Bugs)
+description: A defect with complete Daily Bugs fields at filing; unknown is stated, never guessed.
+title: "[defect-hunter] "
+labels: ["bug", "type:defect"]
+body:
+  - type: input
+    id: fingerprint
+    attributes:
+      label: Fingerprint
+      description: surface + route/component + symptom class + root-cause key; searched open/recently-closed defects for duplicates before filing
+    validations: {required: true}
+  - type: input
+    id: finder
+    attributes:
+      label: Finder
+      description: Hunting lane recorded at creation (also add finder:<lane> label); finder is never fixer
+    validations: {required: true}
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Triaged by finder (also add severity:p0|p1|p2|p3 label); priority is not severity
+      options: [p0, p1, p2, p3, unknown - finder to triage]
+    validations: {required: true}
+  - type: input
+    id: owner_fixer
+    attributes:
+      label: Owner / fixer
+      description: Build lane (agent:<lane> label); finder/validator alone is not fixer
+    validations: {required: true}
+  - type: input
+    id: validator
+    attributes:
+      label: Validator
+      description: Named at pull/handoff (next-owner:<lane> labels); write unknown until named, never a guessed default
+    validations: {required: true}
+  - type: textarea
+    id: symptom
+    attributes:
+      label: Symptom, reproduction and evidence
+      description: What is wrong, where, who sees it; steps; expected vs actual; screenshot/log/failing test. Age is computed from creation time at sync, not typed. No secret values or personal data.
+    validations: {required: true}
