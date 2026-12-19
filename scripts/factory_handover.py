@@ -260,24 +260,86 @@ def api_all(path):
         if len(batch) < 100: return out
         page += 1
 
-def comment_once(repo, number, key, body):
+def comment_once_status(repo, number, key, body):
+    """comment_once with outcome: (status, id), status in
+    posted|duplicate|unknown. Callers gating a destructive follow-up
+    (e.g. auto-close PATCH, #300 retry1) must require posted|duplicate:
+    unknown means the evidence comment may not exist (fail closed)."""
     # Defense in depth (#262): sanitize the dedupe key segment-wise before
     # marker/body/log use, whatever the caller passed.
     key = ":".join(sanitize_id(p) for p in str(key).split(":"))
     existing = api_all(f"/repos/{repo}/issues/{number}/comments")
     if existing is None:
         print(f"dedupe unknown, not posting {key} (fail closed)")
-        return None
+        return "unknown", None
     # Only a trusted author's marker dedupes (#255): an outsider copying
     # a predictable marker must not suppress the real HANDOFF/alert.
     if any(trusted_comment(c) and f"<!-- {key} -->" in (c.get("body") or "")
            for c in existing):
         print(f"dedupe skip {key}")
-        return None
+        return "duplicate", None
     out = api("POST", f"/repos/{repo}/issues/{number}/comments",
               {"body": f"<!-- {key} -->\n{body}"}) or {}
     print(f"comment {out.get('id')} on #{number} key={key}")
-    return out.get("id")
+    return ("posted", out.get("id")) if out.get("id") else ("unknown", None)
+
+def comment_once(repo, number, key, body):
+    return comment_once_status(repo, number, key, body)[1]
+
+def raise_failure_alert(repo, name, run_id, branch, ref=None, reason=""):
+    """Raise/comment the deduped [factory-alert] for a failed run.
+    Returns True only when an alert issue/comment is confirmed present;
+    dedupe-unknown or POST failure returns False (fail closed, caller
+    must surface it, never swallow). Shared by attempt>=2 failure and
+    the attempt-1 rerun-refused path (#300 retry1)."""
+    body = (f"ALERT: workflow **{name}** failed (run {run_id}, "
+            f"branch `{branch}`).{reason} Owner: cicd-devsecops. "
+            f"Next: inspect redacted logs, fix, rerun. No secret "
+            f"values in this alert. Live parked, dry-run ON.")
+    if ref:
+        status, _ = comment_once_status(
+            repo, ref, alert_key(f"wf-fail-{name}", run_id), body)
+        if status == "unknown":
+            return False
+        add_labels(repo, ref, ["agent:cicd-devsecops"])
+        return True
+    title = f"[factory-alert] {name} failed on {branch}"
+    open_alerts = api_all(
+        f"/repos/{repo}/issues?state=open&labels=factory-alert")
+    if open_alerts is None:
+        # Dedupe unknown != no alert: fail closed, never POST a
+        # possible duplicate alert issue (#255 case 4 retry1).
+        print("alert dedupe unknown, not posting issue (fail closed)")
+        return False
+    match = [i for i in open_alerts
+             if i.get("title") == title and "pull_request" not in i]
+    if match:
+        status, _ = comment_once_status(
+            repo, match[0]["number"],
+            alert_key(f"wf-fail-{name}", run_id), body)
+        return status != "unknown"
+    out = api("POST", f"/repos/{repo}/issues",
+              {"title": title, "body": body,
+               "labels": ["agent:cicd-devsecops", "priority:high",
+                          "status:todo"]}) or {}
+    print(f"alert issue {out.get('number')}")
+    if not out.get("number"):
+        return False
+    add_labels(repo, out["number"], ["factory-alert"])
+    return True
+
+def handle_rerun_refused(repo, name, run_id, branch):
+    """#300 retry1: attempt-1 alert is deferred only because
+    factory-dispatch auto-retries once. If `gh run rerun` is refused
+    there is no attempt 2, so the refusal itself must raise the
+    deduped factory-alert; returning False makes the workflow step
+    fail visibly instead of hiding the failure."""
+    print(f"rerun refused for {name} run {run_id}: raising factory-alert")
+    return raise_failure_alert(
+        repo, name, run_id, branch,
+        reason=" Auto-retry rerun was refused (already rerun or not "
+               "rerunnable), so no attempt 2 will run; this alert "
+               "owns the failure (#300).")
 
 def add_labels(repo, number, labels):
     api("POST", f"/repos/{repo}/issues/{number}/labels", {"labels": labels})
@@ -415,44 +477,44 @@ def handle_event(event_name, event, repo):
                 print("stale-alert scan unknown, not closing (fail closed)")
             else:
                 for i in open_alerts:
-                    if i.get("title") == title and "pull_request" not in i:
-                        comment_once(
-                            repo, i["number"],
-                            alert_key(f"wf-ok-close-{name}", run["id"]),
-                            f"Resolved: workflow **{name}** succeeded "
-                            f"(run {run['id']}, branch "
-                            f"`{run['head_branch']}`). Auto-closing "
-                            "stale factory-alert (#300).")
-                        api("PATCH", f"/repos/{repo}/issues/{i['number']}",
-                            {"state": "closed", "state_reason": "completed"})
-                        print(f"closed stale alert #{i['number']}")
+                    if i.get("title") != title or "pull_request" in i:
+                        continue
+                    # Recency (#300 retry1): a delayed success from an
+                    # older run must not close an alert opened/updated
+                    # by a newer failure. Unparseable/missing stamps
+                    # fail closed (leave open for a human).
+                    try:
+                        alert_at = parse_ts(i.get("updated_at")
+                                            or i["created_at"])
+                        success_at = parse_ts(run.get("updated_at")
+                                              or run["created_at"])
+                    except Exception:
+                        print(f"alert #{i['number']} recency unknown, "
+                              "not closing (fail closed)")
+                        continue
+                    if alert_at > success_at:
+                        print(f"alert #{i['number']} newer than success "
+                              f"run {run['id']}, not closing")
+                        continue
+                    status, _ = comment_once_status(
+                        repo, i["number"],
+                        alert_key(f"wf-ok-close-{name}", run["id"]),
+                        f"Resolved: workflow **{name}** succeeded "
+                        f"(run {run['id']}, branch "
+                        f"`{run['head_branch']}`). Auto-closing "
+                        "stale factory-alert (#300).")
+                    if status == "unknown":
+                        # Gate PATCH on evidence comment (#300 retry1):
+                        # never close without the resolution record.
+                        print(f"evidence comment unknown for "
+                              f"#{i['number']}, not closing (fail closed)")
+                        continue
+                    api("PATCH", f"/repos/{repo}/issues/{i['number']}",
+                        {"state": "closed", "state_reason": "completed"})
+                    print(f"closed stale alert #{i['number']}")
         if concl == "failure":
-            body = (f"ALERT: workflow **{name}** failed (run {run['id']}, "
-                    f"branch `{run['head_branch']}`). Owner: cicd-devsecops. "
-                    f"Next: inspect redacted logs, fix, rerun. No secret "
-                    f"values in this alert. Live parked, dry-run ON.")
-            if ref:
-                comment_once(repo, ref, alert_key(f"wf-fail-{name}", run["id"]), body)
-                add_labels(repo, ref, ["agent:cicd-devsecops"])
-            else:
-                title = f"[factory-alert] {name} failed on {run['head_branch']}"
-                open_alerts = api_all(f"/repos/{repo}/issues?state=open&labels=factory-alert")
-                if open_alerts is None:
-                    # Dedupe unknown != no alert: fail closed, never POST
-                    # a possible duplicate alert issue (#255 case 4 retry1).
-                    print("alert dedupe unknown, not posting issue (fail closed)")
-                    return
-                match = [i for i in open_alerts if i.get("title") == title]
-                if match:
-                    comment_once(repo, match[0]["number"],
-                                 alert_key(f"wf-fail-{name}", run["id"]), body)
-                else:
-                    out = api("POST", f"/repos/{repo}/issues",
-                              {"title": title, "body": body,
-                               "labels": ["agent:cicd-devsecops", "priority:high", "status:todo"]}) or {}
-                    print(f"alert issue {out.get('number')}")
-                    if out.get("number"):
-                        add_labels(repo, out["number"], ["factory-alert"])
+            raise_failure_alert(repo, name, run["id"],
+                                run["head_branch"], ref=ref)
         elif concl == "success" and name == "Deploy staging":
             body = ("HANDOFF: staging deploy succeeded (run %s). Next owners "
                     "qa-playwright + defect-hunter: smoke + Playwright "
@@ -500,7 +562,16 @@ def handle_event(event_name, event, repo):
         print(f"trigger {event_name} #{obj['number']} action={event.get('action')}")
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "evaluate":
+    if len(sys.argv) > 1 and sys.argv[1] == "rerun-refused":
+        # Invoked by factory-dispatch retry step only when
+        # `gh run rerun` was refused (#300 retry1). Exit non-zero if
+        # the alert could not be confirmed, so the step fails visibly.
+        ok = handle_rerun_refused(os.environ["GITHUB_REPOSITORY"],
+                                  os.environ["WORKFLOW_NAME"],
+                                  os.environ["RUN_ID"],
+                                  os.environ["HEAD_BRANCH"])
+        sys.exit(0 if ok else 1)
+    elif len(sys.argv) > 1 and sys.argv[1] == "evaluate":
         data = json.load(sys.stdin)
         print(json.dumps(evaluate(data["issue"], data["comments"],
                                   parse_ts(data["now"])), indent=2))
