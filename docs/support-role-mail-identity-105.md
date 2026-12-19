@@ -60,3 +60,18 @@ rate-limited (expiry + rate limit are part of T-INT-C06 acceptance).
    unrestricted resolver and record the result on #105.
 
 Agent: support-chatbot
+
+## Defect fix 2026-12-19 (defect-hunter VERDICT FAIL 7864280543)
+
+- String/array-embedded-newline `wp_mail` headers are normalized to
+  single lines before parsing in both the marketing gate
+  (`pre_wp_mail`) and the identity filter (`wp_mail`); any marketing
+  tag among duplicates gates the send.
+- Unknown mail type or untagged mail fails closed to the support@
+  role identity; only an exact known-role From is kept (substring and
+  display-name lookalikes do not count), and Reply-To is always a
+  role address.
+- `tests/backend/test_mail_identity_t_int_c06_x03.py` now executes the
+  plugin behaviorally under PHP (string/CRLF/embedded-newline headers,
+  duplicate tags, unknown type, personal From/Reply-To, role spoofs);
+  missing PHP or a missing login plugin fails loudly, never silently.
