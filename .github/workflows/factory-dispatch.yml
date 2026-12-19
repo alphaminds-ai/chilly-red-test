@@ -13,8 +13,8 @@ on:
   workflow_run: # zizmor: ignore[dangerous-triggers] default-branch code only, no PR-head checkout, persist-credentials false
     workflows: [CI, Security, Deploy staging, Release]
     types: [completed]
-  check_run:
-    types: [completed]
+  # check_run removed (Lane A #250): every check completion spawned a
+  # no-op dispatch run (storm); workflow_run owns failure/success dedupe.
   repository_dispatch:
     types: [factory-handoff, factory-alert]
   workflow_dispatch:
@@ -38,8 +38,12 @@ permissions:
   actions: write
 
 concurrency:
-  group: factory-dispatch-${{ github.event.issue.number || github.event.pull_request.number || github.event.workflow_run.id || github.run_id }}
-  cancel-in-progress: true
+  # Per-issue for issue/PR events; ONE shared chain group for
+  # workflow_run/schedule/dispatch so parallel successes dedupe
+  # (1 running + latest pending) instead of storming. Never cancel
+  # in-progress: a dispatch may be mid comment/tag/dispatch.
+  group: factory-dispatch-${{ github.event.issue.number || github.event.pull_request.number || 'chain' }}
+  cancel-in-progress: false
 
 jobs:
   dispatch:

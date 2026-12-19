@@ -59,6 +59,7 @@ jobs:
           else
             echo 'No PHPUnit suite in repo; spec and test directories verified.'
           fi
+          python3 tests/agents/test_factory_handover.py
       - name: Stage 05 OWASP DevSecOps gate
         run: python3 scripts/security_gate.py
       - name: SPEC-061 supplier secrets wiring test (names only)

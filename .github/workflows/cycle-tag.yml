@@ -37,7 +37,12 @@ jobs:
           if [ -z "$nn" ]; then echo "not a cycle merge, no tag"; exit 0; fi
           tag="v0.1.$((10#$nn))"
           if gh api "repos/$GH_REPO/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo "tag $tag exists, no-op"; exit 0
+            if gh api "repos/$GH_REPO/releases/tags/$tag" >/dev/null 2>&1; then
+              echo "tag $tag and release exist, no-op"; exit 0
+            fi
+            echo "tag $tag exists, release missing: dispatching release (recovery)"
+            gh workflow run release.yml --ref main -f tag="$tag" --repo "$GH_REPO"
+            exit 0
           fi
           gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$HEAD_SHA"
           echo "created $tag"
