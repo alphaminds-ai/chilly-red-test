@@ -396,6 +396,36 @@ def handle_event(event_name, event, repo):
         name, concl = run["name"], run.get("conclusion")
         prs = run.get("pull_requests") or []
         ref = prs[0]["number"] if prs else None
+        if concl == "failure" and run.get("run_attempt") == 1:
+            # #300: factory-dispatch auto-retries attempt 1 once and
+            # "alert path owns second failure"; alerting here created
+            # false alert #299 for run 50430479819, whose retry
+            # succeeded. Defer: attempt>=2 failure alerts below.
+            print(f"attempt-1 failure {name} run {run['id']}: "
+                  "auto-retry owns it, alert deferred to attempt 2")
+            return
+        if concl == "success":
+            # #300: a green run resolves any stale factory-alert for
+            # the same workflow/branch (e.g. manual rerun success);
+            # never leave a false alert open. Fail closed on unknown.
+            title = f"[factory-alert] {name} failed on {run['head_branch']}"
+            open_alerts = api_all(
+                f"/repos/{repo}/issues?state=open&labels=factory-alert")
+            if open_alerts is None:
+                print("stale-alert scan unknown, not closing (fail closed)")
+            else:
+                for i in open_alerts:
+                    if i.get("title") == title and "pull_request" not in i:
+                        comment_once(
+                            repo, i["number"],
+                            alert_key(f"wf-ok-close-{name}", run["id"]),
+                            f"Resolved: workflow **{name}** succeeded "
+                            f"(run {run['id']}, branch "
+                            f"`{run['head_branch']}`). Auto-closing "
+                            "stale factory-alert (#300).")
+                        api("PATCH", f"/repos/{repo}/issues/{i['number']}",
+                            {"state": "closed", "state_reason": "completed"})
+                        print(f"closed stale alert #{i['number']}")
         if concl == "failure":
             body = (f"ALERT: workflow **{name}** failed (run {run['id']}, "
                     f"branch `{run['head_branch']}`). Owner: cicd-devsecops. "
