@@ -828,6 +828,11 @@ add_shortcode( 'chilly_premium_reseller_dashboard', 'cpui_sc_reseller_dashboard'
  */
 function cpui_sc_affiliate_dashboard( $atts ) {
 	if ( ! cpui_user_has_role_like( 'affiliate' ) ) {
+		// Issue #215: guests/non-affiliates get program terms + join
+		// path, never a bare login wall or DEMO figures.
+		if ( function_exists( 'cpui_affiliate_landing_html' ) ) {
+			return cpui_affiliate_landing_html();
+		}
 		return '<div class="cpui">' . cpui_dry_run_banner() . cpui_notice(
 			__( 'The affiliate dashboard is available to signed-in affiliate accounts. This preview contains DEMO figures only.', 'chilly-premium-ui' ),
 			cpui_my_account_url(),
