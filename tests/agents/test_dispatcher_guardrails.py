@@ -196,5 +196,37 @@ if gen and order:
  no_created={"id":63,"body":f"ACK qa-playwright 2026-12-19 12:36 Asia/Dubai lease-30m head={HEAD}",
              "author":"sohail-adnan","target_type":"pull_request"}
  ck("classify-ack-no-created-uncountable",not dg.classify(no_created,HEAD,VALS)["countable"])
+
+# --- pentest FAIL 7864097891 + defect FAIL 7864106074 regressions ---
+if gen and order:
+ for bad_created in (float("nan"),float("inf"),float("-inf"),"garbage",True,None):
+  bad={"id":71,"body":f"ACK qa-playwright {_dubai(T0)} Asia/Dubai lease-30m head={HEAD}",
+       "author":"sohail-adnan","created_at":bad_created,"target_type":"pull_request"}
+  ck(f"classify-ack-bad-created-{bad_created!r}",not dg.classify(bad,HEAD,VALS)["countable"])
+ for variant in ("xgemini","gemini-x","x-gemini2","mygeminiagent"):
+  for make in (lambda v=variant: gen(HEAD,[v]),
+               lambda v=variant: dg.generate_ack(v,HEAD,"2026-12-19 11:05 Asia/Dubai"),
+               lambda v=variant: dg.generate_verdict(v,HEAD,"PASS")):
+   try: make(); ck(f"gen-rejects-suffix-{variant}",False)
+   except ValueError: ck(f"gen-rejects-suffix-{variant}",True)
+  vh=f"HANDOFF head={HEAD} next owners {variant} in parallel. ACK due +15m verdict due +60m"
+  ck(f"classify-handoff-suffix-{variant}",not dg.classify(c(vh,cid=72),HEAD,[variant])["countable"])
+  ck(f"classify-ack-suffix-{variant}",not dg.classify(ACK(variant,cid=73),HEAD,[variant])["countable"])
+ for prefix in ("\n","\n\n"," \n","\r\n"):
+  ck(f"classify-leading-blank-{prefix!r}",not dg.classify(c(prefix+HAND,cid=74),HEAD,VALS)["countable"])
+  ck(f"classify-leading-blank-ack-{prefix!r}",not dg.classify(c(prefix+ACK("qa-playwright",cid=75)["body"],at=T0,cid=75),HEAD,VALS)["countable"])
+ ck("classify-leading-spaces-ok",dg.classify(c("  "+HAND,cid=76),HEAD,VALS)["countable"])
+ import datetime as _dt
+ def _iso(ts): return _dt.datetime.fromtimestamp(ts,_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+ iso_comments=[c(HAND,at=_iso(T0),cid=81),
+               c(f"ACK qa-playwright {_dubai(T0+300)} Asia/Dubai lease-30m head={HEAD}",at=_iso(T0+300),cid=82),
+               c(f"VERDICT PASS qa-playwright head={HEAD}",at=_iso(T0+1800),cid=83)]
+ st=dg.evaluate(339,HEAD,VALS,iso_comments,now=T0+3600)
+ ck("evaluate-iso-created-no-crash",st["handoff_at"]==T0,st)
+ ck("evaluate-iso-ack-verdict-mins",st["validators"]["qa-playwright"]["ack_mins"]==5.0 and st["validators"]["qa-playwright"]["verdict_mins"]==30.0,st["validators"])
+ ck("evaluate-iso-respawn-age",all(isinstance(r["age_mins"],float) for r in st["respawn"]+st["respawn_queued_cap"]),st)
+ bad_iso=[c(HAND,at="not-a-time",cid=84)]
+ st=dg.evaluate(339,HEAD,VALS,bad_iso,now=T0+3600)
+ ck("evaluate-unparseable-created-fail-closed",st["handoff_at"] is None and st["respawn"]==[] and any(u["id"]==84 for u in st["uncountable"]),st)
 print("FAIL",fails) if fails else print(f"dispatcher_guardrails ok ({checks} checks)")
 sys.exit(1 if fails else 0)
