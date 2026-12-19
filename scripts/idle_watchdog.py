@@ -107,16 +107,20 @@ def parked_issues(d):
  if isinstance(raw,(str,int)): raw=[raw]
  return sorted({str(x).strip().lstrip("#") for x in raw if str(x).strip()})
 def _parked_keys(value):
- # Canonical issue keys: '267', '#267', '0267', '267-focus-cleanup',
- # '#267-focus-cleanup', 'ALP-53-#267' all carry parked issue 267.
+ # Canonical issue keys: every digit run is an issue-number token, so
+ # '267', '#267', '0267', '267-focus-cleanup', 'ALP-53-#267' and free-form
+ # '267.0'/'267abc'/'267/' all carry parked issue 267, while '1267'/'2670'
+ # are different numbers and never match. Fail closed on malformed pointers.
  raw=str(value or "").strip().lower(); keys={raw.lstrip("#")} if raw else set()
- for m in re.finditer(r"#?0*(\d+)(?:[-_]|$)",raw):
-  keys.add(str(int(m.group(1))))
+ for m in re.finditer(r"\d+",raw):
+  keys.add(str(int(m.group(0))))
  return keys
 def is_parked(value,parked):
  parked_keys=set()
  for item in parked or (): parked_keys |= _parked_keys(item)
  return bool(_parked_keys(value) & parked_keys)
+def _lane_parked(v,parked):
+ return is_parked(v.get("handover_issue"),parked) or is_parked(v.get("issue"),parked)
 def caps_report(lanes,now,ready_used=0):
  out={"active":{"used":sum(1 for v in lanes.values() if v.get("lease_until",0)>now),"cap":CAPS["active"]}}
  for name,members in STATIONS.items():
@@ -154,8 +158,8 @@ def protected_validators(lanes):
                and v.get("handover_issue") and not v.get("handover_verdict"))
 def _escalation(age_secs):
  return "escalate_coordinator_architect" if age_secs>=3600 else "escalate_coordinator" if age_secs>=1800 else "respawn"
-def respawn_plan(lanes,now):
- plan=[]; suppressed=[]; queued=[]
+def respawn_plan(lanes,now,parked=()):
+ plan=[]; suppressed=[]; queued=[]; parked_entries=[]
  val_active=sum(1 for slug,v in lanes.items() if slug in VALIDATION and v.get("lease_until",0)>now)
  slots=max(0,3-val_active)
  for slug in sorted(lanes,key=lambda x:(PRIORITY.get(x,9),x)):
@@ -167,21 +171,27 @@ def respawn_plan(lanes,now):
   elif v.get("lease_until") and v["lease_until"]<=now and v.get("status")=="working" and v.get("issue"):
    reason,since="stale_lease",v["lease_until"]
   if not reason: continue
-  age=max(0,now-since); esc=_escalation(age)
   issue=v.get("handover_issue") or v.get("issue","")
+  if _lane_parked(v,parked):
+   # Parked Backlog is never respawned or queued, and must not consume
+   # validation/ready/active candidate budget; report it once instead.
+   parked_entries.append({"lane":slug,"issue":str(issue)}); continue
+  age=max(0,now-since); esc=_escalation(age)
   key=f"{slug}:{_issue_key(issue)}:{esc}:{int(since)}"  # drop epoch: a new drop is never deduped by an earlier lease
   entry={"lane":slug,"issue":issue,"reason":reason,"age_secs":int(age),"escalation":esc,"dedupe_key":key}
   if v.get("last_respawn_key")==key: suppressed.append(entry)
   elif slug in VALIDATION and len([x for x in plan if x["lane"] in VALIDATION])>=slots: queued.append(entry)
   else: plan.append(entry)
- return plan,suppressed,queued
+ return plan,suppressed,queued,parked_entries
 def check(now):
  d=load(); focus,paused,lanes=live_lanes(d); idle=[]; wake=[]; parked=parked_issues(d); parked_suppressed=[]
  active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
  wip=derived_wip(lanes,now)
- dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease")]
- protected=protected_validators(lanes)
- respawn,respawn_suppressed,respawn_queued=respawn_plan(lanes,now)
+ dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease") and not _lane_parked(v,parked)]
+ protected=[slug for slug in protected_validators(lanes) if not _lane_parked(lanes[slug],parked)]
+ respawn,respawn_suppressed,respawn_queued,parked_respawn=respawn_plan(lanes,now,parked)
+ for entry in parked_respawn:
+  if entry["lane"] not in {x["lane"] for x in parked_suppressed}: parked_suppressed.append(entry)
  # ready6 + active9 bound ALL candidates (wake+respawn); excess queues.
  candidate_budget=max(0,min(CAPS["ready"],CAPS["active"]-active_leases))
  ready_demand=len(respawn)
@@ -192,7 +202,9 @@ def check(now):
  for slug,v in lanes.items():
   age=now-v.get("last_activity",0)
   if age>60 and v.get("lease_until",0)<=now and is_parked(v.get("issue"),parked):
-   parked_suppressed.append({"lane":slug,"issue":str(v.get("issue",""))}); continue
+   entry={"lane":slug,"issue":str(v.get("issue",""))}
+   if slug not in {x["lane"] for x in parked_suppressed}: parked_suppressed.append(entry)
+   continue
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
    if v.get("last_wake",0)>0 and now-v.get("last_wake",0)<COOLDOWN and _issue_key(v.get("issue","")) in ("",_issue_key(v.get("last_wake_issue")),_issue_key(v.get("last_verdict_issue"))): continue  # dedupe issue+verdict; unknown issue = conservative
@@ -258,7 +270,7 @@ def main():
  if not isinstance(d.get("lanes"),dict): d["lanes"]={}
  lane=_lane(d["lanes"].get(a.slug)); d["lanes"][a.slug]=lane
  focus,paused,live=live_lanes(d)
- if a.cmd=="lease" and a.slug in protected_validators(live) and _issue_key(a.issue)!=_issue_key(lane.get("handover_issue")):
+ if a.cmd=="lease" and a.slug in protected_validators(live) and not _lane_parked(lane,parked_issues(d)) and _issue_key(a.issue)!=_issue_key(lane.get("handover_issue")):
   print(json.dumps({"error":f"lane {a.slug} protected from reassignment: unacknowledged handover {lane.get('handover_issue')} head={lane.get('handover_head','')}","protected_validators":protected_validators(live)})); return 2
  if a.cmd=="lease" and a.slug in paused and is_paused(a.slug,{**lane,"status":"working","paused":False,"focus_paused":False,"priority":a.priority if a.priority is not None else lane.get("priority")},focus):
   print(json.dumps({"error":f"lane {a.slug} is focus-paused; Priority {focus['priority']} only","focus_paused":paused})); return 2
