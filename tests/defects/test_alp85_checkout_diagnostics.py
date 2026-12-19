@@ -20,7 +20,7 @@ else:
         "memory_get_peak_usage",
         "error_get_last",
         "1.5",
-        "262144", "request_id", "phase", "query_callers", "save_queries", "marks", "http_hosts", "pre_http_request", "http_api_debug",
+        "262144", "request_id", "phase", "query_callers", "save_queries", "marks", "http_hosts", "pre_http_request", "http_api_debug", "rename($log", "$log . '.1'",
     ]:
         if needle not in s:
             fails.append(f"missing {needle}")

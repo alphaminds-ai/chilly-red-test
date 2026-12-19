@@ -1,0 +1,97 @@
+name: Factory dispatch
+
+# SPEC-057 GitHub triggers/alerting/webhook invokes for factory handover.
+# Staging/test repo only. Live chilly.red parked, provisioning dry-run ON.
+# Muse receiver: 5m pull dispatcher cron + 60s idle hook spawn owners.
+on:
+  issues:
+    types: [opened, reopened, labeled]
+  issue_comment: # zizmor: ignore[dangerous-triggers] default-branch code only, no PR-head checkout, bot loop guard
+    types: [created]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, ready_for_review, closed]
+  workflow_run: # zizmor: ignore[dangerous-triggers] default-branch code only, no PR-head checkout, persist-credentials false
+    workflows: [CI, Security, Deploy staging, Release]
+    types: [completed]
+  # check_run removed (Lane A #250): every check completion spawned a
+  # no-op dispatch run (storm); workflow_run owns failure/success dedupe.
+  push:
+    branches: [main]  # quota-safe: agent-branch pushes never storm dispatch
+  repository_dispatch:
+    types: [factory-handoff, factory-alert]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue/PR number for handover invoke
+        required: false
+        type: string
+      event:
+        description: factory-handoff or factory-alert
+        required: false
+        default: factory-handoff
+        type: string
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  # Per-issue for issue/PR events; ONE shared chain group for
+  # workflow_run/schedule/dispatch so parallel successes dedupe
+  # (1 running + latest pending) instead of storming. Never cancel
+  # in-progress: a dispatch may be mid comment/tag/dispatch.
+  group: factory-dispatch-${{ github.event.issue.number || github.event.pull_request.number || 'chain' }}
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    name: Handover state machine and alerts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main  # never execute PR-head code with write token
+          persist-credentials: false
+      - name: Classify event (dry-run router; runner never spawns, Muse VM only)
+        run: |
+          if [ -f scripts/github_event_router.py ]; then
+            python3 scripts/github_event_router.py --validate-config
+            python3 scripts/github_event_router.py
+          else
+            echo 'router not on main yet (pending merge); classification starts post-merge'
+          fi
+      - name: Run factory handover dispatcher (default-branch code only)
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/factory_handover.py
+      - name: Pull request trigger proof (no PR-head code, no token use)
+        if: github.event_name == 'pull_request'
+        run: echo 'factory-dispatch pull_request trigger fired; dispatcher runs from main after merge'
+      - name: Retry failed workflow once (backpressure, attempt 1 only)
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_REPO: ${{ github.repository }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          echo "logs-first: failure run $RUN_ID attempt 1; rerunning failed jobs once, alert path owns second failure"
+          # #300 retry1: attempt-1 alert is deferred only for this
+          # retry. A refused rerun means no attempt 2, so raise the
+          # deduped factory-alert instead of swallowing the refusal;
+          # if that also fails this step fails visibly.
+          gh run rerun "$RUN_ID" --failed --repo "$GH_REPO" || python3 scripts/factory_handover.py rerun-refused
+      - name: Staging smoke after successful deploy
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy staging' && github.event.workflow_run.conclusion == 'success'
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 --max-time 60 https://test.blackbyte.net/ -o /tmp/home.html
+          grep -qi 'chilly' /tmp/home.html
+          echo 'Staging smoke passed; Playwright QA handoff posted for validators.'

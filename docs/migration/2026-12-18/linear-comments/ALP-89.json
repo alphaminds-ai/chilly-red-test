@@ -1,0 +1,44 @@
+{
+  "linear_id": "ALP-89",
+  "github_issue_number": 172,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/172",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-89/defect-hunteralp-74-p2-meta-description-missing-920-ogtwitter-image",
+  "title": "[defect-hunter][ALP-74 P2] Meta description missing 9/20, og/twitter image missing 19/19 (staging)",
+  "expected_comments_count_from_2026_12_18_export": 2,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 2,
+  "comments": [
+    {
+      "id": "fe628c63-e590-409c-87ca-88712975649d",
+      "body": "QV independent verification 2026-12-18 ~10:24 Dubai: PASS (residuals non-blocking). Evidence: ~/workspace/chilly-factory/qv-alp89-2026-12-18-0912.md + qv-alp89-2026-12-18-0912-evidence/ (crawl.json, playwright-results.json, 4 PNG). Staging+test repo only, live parked, dry-run ON, state not moved by QV.\n\n- Independent 12-page crawl (/, destinations, support, contact, guides, europe/asia/africa-esim, esim-for-business, privacy-policy, cart, my-account): all 200, exactly 1 meta description each, 12/12 unique; exactly 1 og:image + 1 twitter:image each, image HEAD 200; og:description spot-check unique per page.\n- Noindex preserved all 12 (cart/my-account show pre-existing contradictory \"noindex, nofollow, follow\" — cleanup candidate, noindex intact).\n- Wired test test_alp89_meta_og_image in tests/run.py; independent static + --live runs both pass exit 0.\n- Playwright CLI 390/1440 x light/dark on /, /destinations/, /europe-esim/: all 200, theme correct, 1/1/1 meta tags, 1 header, no overflow, 0 broken images, 0 pageerrors; screenshots visually inspected clean.\n\nResiduals (separate slices): share image is 256px favicon fallback, not 1200x630/per-page unique — set real site icon/custom logo (derivation picks it up); twitter:card stays legacy \"summary\" until legacy extraction.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:28:02.522Z",
+      "updatedAt": "2026-12-18T06:28:02.509Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "60221e37-08f0-45cb-994e-253d23410272",
+      "body": "Build lane 2026-12-18 09:32 Dubai (growth-localization, validators qa-playwright+pentest-security+defect-hunter shift-left). Root cause: no repo code emitted meta description or og/twitter image; host-only legacy chilly-ui emits og/twitter title+description+card without image and front-page-only meta description. Fix: new standalone mu-plugin wp-content/mu-plugins/chilly-seo-meta.php 1.0.1 in chilly-red-test (auto-loads on deploy, ALP-86/102/85 files untouched) emitting only missing tags — description derived excerpt->stripped content->term/archive->unique title+site fallback (front page skipped, no duplicates, no hardcoded product data), image derived featured->custom logo->site icon->existing legacy favicon PNG guarded file_exists; staging noindex untouched. TDD tests/defects/test_alp89_meta_og_image.py wired tests/run.py: red static+live -> green; slice-1 live partial (descriptions 12/12 unique, image still missing, empty chain) drove follow-up; final --live PASS 12/12 pages exactly 1 unique description + og:image + twitter:image HTTP 200 + noindex preserved. PR #65 merged 21eed1e (CI 50235587451 green, deploy 50236268176 success), PR #69 merged 44ea328 (CI 50238425612 green, deploy 50239141759 success, Security success; main CI cancelled by concurrency superseded). Playwright CLI 390/1440 light/dark /, /destinations/, /europe-esim/: 200, theme correct, 1 desc/og/tw image each, overflowX false, broken 0, pageerrors 0, screenshots inspected clean. Evidence ~/workspace/chilly-factory/alp89-fix-2026-12-18-0912.md + alp89-fix-2026-12-18-0912-evidence/. Separate slices: twitter:card summary_large_image + unique og:description need legacy chilly-ui extraction; real 1200x630 share image via site icon/custom logo when brand asset set (chain picks up automatically). State not moved — QV verdict validators call. Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:24:32.669Z",
+      "updatedAt": "2026-12-18T06:24:32.614Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

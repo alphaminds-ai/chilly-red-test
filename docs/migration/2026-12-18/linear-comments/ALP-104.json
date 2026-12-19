@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-104",
+  "github_issue_number": 187,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/187",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-104/defect-hunter-all-destinations-regionunlimited-chips-filter-no-match",
+  "title": "[defect-hunter] /all-destinations/ Region/Unlimited chips + filter no-match show blank grid, no empty-state (staging)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "9291d7ec-2679-4c25-9706-89c9d4b6dde1",
+      "body": "Build lane resumed 2026-12-18 10:12 Dubai. PR #72 merged f8a18cb (CI green 50241130065, staging deploy success). Playwright smoke caught chip wrap still clipped at 390 (page CSS !important); follow-up PR #73 merged 865207f (CI green 50242624353, deploy success 50243395276, Security success). Red->green wired test tests/defects/test_alp104_destinations_empty_state.py. Playwright CLI 390/1440 light+dark PASS: Region/no-match empty-state + way-back restores, Fixed Data wraps (right=125 at 390), /destinations/ count 4->1->0, 0 errors, screenshots visually inspected. Evidence ~/workspace/chilly-factory/alp104-fix-2026-12-18-1012.md + alp104-fix-2026-12-18-1012-evidence/. Moving to In Review for Quality validation; not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:55:55.551Z",
+      "updatedAt": "2026-12-18T06:55:55.533Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

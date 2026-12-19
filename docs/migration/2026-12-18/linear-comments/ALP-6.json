@@ -1,0 +1,74 @@
+{
+  "linear_id": "ALP-6",
+  "github_issue_number": 89,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/89",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-6/theme-build-fix-my-esimsreseller-soft-404-and-search-redirect",
+  "title": "[theme-build] Fix My eSIMs/reseller soft-404 and search redirect",
+  "expected_comments_count_from_2026_12_18_export": 4,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 4,
+  "comments": [
+    {
+      "id": "eb6a8c3f-819b-4c71-b95b-2a661c67aa48",
+      "body": "Closure validation 2026-12-17: SPEC-009 guards commit 4b3170de; staging rechecked today /my-esims/ 200, /reseller/ 200, no Nothing found, /?s=uae 302 /destinations/?cpui_q=uae; QA 98/98, tests/run.py pass 24 specs. Canonical lower ID; ALP-12 duplicate. Closing Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:07:24.151Z",
+      "updatedAt": "2026-12-17T15:07:24.118Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "503e1c45-b643-41d8-87d2-79acb1fb82fd",
+      "body": "SPEC-009 guards shipped to staging. Commit 4b3170de (Agent: plugin-build; theme page-my-account duplicate-login removal included): root-endpoint rewrite guard for my-esims/reseller/affiliate, search /?s=uae -> 302 /destinations/?cpui_q=uae (query preserved), flag-404 rewrite, cart header restore. Playwright: /my-esims/ 390 dark real H1 + sign-in gate Errors 0; /reseller/ 1440 H1 Reseller Dashboard Errors 0; curl all 200, no Nothing found. Tests/security gate PASS. Dry-run ON, live parked. Pending Actions green verification before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:09:58.079Z",
+      "updatedAt": "2026-12-17T14:09:58.046Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b10542d3-838d-42c0-ab9b-6723da2aa049",
+      "body": "Assignment sync 2026-12-17 (SPEC-008 G2 + W2 search): Owner agent:theme-build for theme/search-redirect surface; route-guard owner agent:plugin-build on canonical ALP-12. Validators agent:qa-playwright + agent:pentest-security. Acceptance T-E2E-C08 /my-esims/ 200 own data, T-SEC-C08 cross-customer denied; search params load results (Gemini 004, also ALP-16). Status: Todo, not Done. Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:34.151Z",
+      "updatedAt": "2026-12-17T14:07:34.120Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "567a6854-5edb-42a5-9406-33b7b73c3880",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:theme-build (single owner, stay in lane). Validator: qa-playwright. Status: Todo. Earlier related issue to ALP-12 (SPEC-008 G2, owner plugin-build). Theme-build lane: theme route/search-redirect only; plugin route guards owned via ALP-12. No parallel duplicate fix. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:08.250Z",
+      "updatedAt": "2026-12-17T14:05:08.194Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "linear_id": "ALP-65",
+  "github_issue_number": 148,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/148",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-65/spec-031-tool-priority-cli-mcp-browser-supersedes-mcp-first",
+  "title": "[SPEC-031] Tool priority — CLI > MCP > browser (supersedes MCP-first)",
+  "expected_comments_count_from_2026_12_18_export": 0,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 0,
+  "comments": []
+}

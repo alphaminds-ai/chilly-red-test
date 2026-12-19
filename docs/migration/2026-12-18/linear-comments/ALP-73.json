@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-73",
+  "github_issue_number": 156,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/156",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-73/defect-hunterqa-header-cropped-desktop-duplicate-currency-dropdown",
+  "title": "[defect-hunter][QA] Header cropped desktop + duplicate currency dropdown mobile (staging)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "d7c03da8-e942-456b-9b91-a1d5eaffcadb",
+      "body": "Lane1 CI gate evidence 2026-12-17: qa_gate currency sweep/bottom-nav false failures fixed (Node-side select, navigation=effect; bottom-nav mobile-only, exact-route active). PR20 https://github.com/sohail-adnan/chilly-red-test/pull/20 CI 50140428885 green, merged bb3c23f, staging deploy 50141611868 success. PR21 search routing CI 50143288308 green, merged 0575e14, staging deploy 50145723787 success. Playwright visual QA 390/1440 light/dark (home/destination/support/account): single USD control, uniform header, no overflow/console errors, bottom-nav mobile-only 4 items; screenshots workspace/qa-lane1-2026-12-17/. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:07:43.027Z",
+      "updatedAt": "2026-12-17T20:07:43.010Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "cc5e6987-8204-421e-a1b2-875dd86465e4",
+      "body": "REASSESS PASS at 390/1440 2026-12-17 ~23:05 Asia/Dubai (slice C Playwright CLI, home/my-account/destinations/support x light/dark, cache-bust, visually inspected). All 16: currency=1 language=1 visibleSelects=0 overlaps=0 overflow=false logo 142x32@390 178x40@1440. Sohail 22:55 duplicate-USD screenshot NOT reproduced fresh (~2min post Done/deploy, likely stale cache; hard-refresh recheck). Extra 360/412 pass; currency/language menus + theme toggle interactive OK. Residual: 320 currency pill display:none (no overlap) - coordinator decide SPEC-040. Done stands. Evidence ~/workspace/reassess-false-done-2026-12-17/sliceC/REPORT.md + shots/. Live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:15:39.618Z",
+      "updatedAt": "2026-12-17T19:15:39.577Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fe54d3fe-12a5-4bca-b1fa-1591b831bc4b",
+      "body": "Fixed PR #19 merged 09110e3, Deploy staging success. TDD test_alp73 red->green wired, tests/run.py PASS 39. QA Playwright CLI /my-account/ 390/1440 light/dark PASS: logo 142x32 mobile, 178x40 desktop, visible header selects 0, single currency/language pills, overflow 0. QA gate CI pre-deploy failed unrelated currency-navigation sweep (staging pre-fix). Live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:53:47.126Z",
+      "updatedAt": "2026-12-17T18:53:47.108Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

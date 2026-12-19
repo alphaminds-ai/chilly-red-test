@@ -1,0 +1,449 @@
+{
+  "linear_id": "ALP-67",
+  "github_issue_number": 150,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/150",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-67/defect-hunterqa-currency-selector-not-working-usd-pill-click-opens-no",
+  "title": "[defect-hunter][QA] Currency selector not working — USD pill click opens no menu, prices stay USD (staging)",
+  "expected_comments_count_from_2026_12_18_export": 29,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 29,
+  "comments": [
+    {
+      "id": "681d66d9-e3ad-4851-b12b-3b62cb30ee17",
+      "body": "Coordinator 06:37 Dubai: Done. Independent QA/Security/Defect PASS qv-alp67-95-2026-12-18-0633.md 12/12 pageerrors/console 0, currency conversion + nav + UAE controls bind, main 7b3b6b7 CI/Security/Deploy success. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:34.084Z",
+      "updatedAt": "2026-12-18T02:37:34.046Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "44ef552b-cf1f-41d6-bdc4-090ec3e49119",
+      "body": "**QA PASS / Security PASS / Defect PASS** — ALP-67 console-clean now holds on UAE too; the sole Done blocker (UAE pageerror `s is not defined`, fixed under ALP-95 PR#39) is cleared.\n\nIndependent combined Quality+Security+Defect validator retest 2026-12-18 06:33 Asia/Dubai (staging test.blackbyte.net only, live parked, dry-run ON). Main 7b3b6b7 verified via GitHub CLI: CI success 50209467488, Security success 50209467566, Deploy staging success 50209467584.\n12/12 combos PASS (home/destinations/UAE x 390/1440 x light/dark, data-theme asserted, normal URLs): HTTP 200, pageerrors 0 + console errors 0 all 12 incl. UAE EUR reload, currency pill exactly 1/combo USD->EUR 3.50 $ -> 3.27 EUR (ratio 0.9343; UAE 9.36/9.40 -> 8.74/8.77), bottom nav exactly 1, legacy currency select 0, overflow 0, unsafe hrefs 0, CSP/HSTS/XFO SAMEORIGIN/nosniff/Referrer/Permissions headers present. Screenshots inspected (uae-390-light, uae-1440-dark-eur, home-390-dark-eur) clean.\nEvidence: ~/workspace/chilly-factory/qv-alp67-95-2026-12-18-0633.md + qv-alp67-95-2026-12-18-0633-evidence/ (24 PNG + results.json). State NOT moved — coordinator decides Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:37:00.001Z",
+      "updatedAt": "2026-12-18T02:36:59.925Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c0077a0e-f92e-4283-98f7-ab3efde64747",
+      "body": "**Defect-hunter 06:00 Security lane 2026-12-18 — currency PASS; UAE `s` error = DISTINCT untracked defect (dedupe verdict, new)**\n\nStaging only, live parked, dry-run ON, passive. Playwright CLI home+UAE 2x390/1440 light/dark + destinations/my-account/local-ip-esim sampled (28 combos, all 200). Evidence `~/workspace/chilly-factory/defect-hunter-2026-12-18-0600-security.md` + evidence dir.\n\n- Currency: 1 visible pill, legacy select DOM 0, unsafe hrefs 0/28, CSP/HSTS/XFO SAMEORIGIN/nosniff/Referrer-Policy present. Home/destinations/my-account console+pageerrors 0.\n- Strict SPEC-037 DOM still FAIL (known 02:00, unchanged): hidden legacy language select + hidden legacy theme button in DOM; my-account `_wpnonce` x2 4/4.\n- **UAE `ReferenceError: s is not defined` 8/8, stack destination :535:73 — NOT ALP-95.** ALP-95 = null addEventListener every page (Backlog, 0 comments, PR #31 guard). No dedicated Linear issue exists (searched). Root: guard rewrite `if(b&&s)b.addEventListener` over-applied in destination template (lines 530/535/540/541) where `s` is out of scope; throw aborts IIFE so qty/checkout/filter/tab handlers never bind (SPEC-037 dummy controls, checkout button dead from this script).\n- Coordinator: file new bug (PR #31 regression, theme-build) + developer lane when WIP frees; wired test + Playwright pageerror 0. State not moved; no Done claim.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:08:12.317Z",
+      "updatedAt": "2026-12-18T02:08:12.268Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "59a1c498-ffd3-45ef-96af-9b1e27aa9748",
+      "body": "**defect-hunter validator retest 2026-12-18 05:59-06:02 Asia/Dubai — PASS for ALP-67 currency scope / Done HOLD for coordinator on separate UAE pageerror**\n\nWatchdog wake was defect-hunter on ALP-59 (already Done, not re-picked); ALP-67 picked from In Review High queue as qa-playwright 05:47 PASS left defect-hunter retest required. Leased before work. Staging test.blackbyte.net normal URLs, live parked, dry-run ON. Playwright CLI home+destinations+UAE x 390/1440 x light/dark = 12 combos, all 200. Evidence `~/workspace/chilly-factory/watchdog-2026-12-18-0605-defect-hunter-alp67.md` + evidence dir (24 PNG, results.json), screenshots inspected.\n\n- Pill 1/combo, menu opens, USD->EUR all 12; home/destinations 3.50 $->3.27 EUR, 12.08 $->11.28 EUR; UAE plan 3.27 EUR visual. Legacy select 0, bottom nav 1, overflow false 12/12, unsafe hrefs 0, security headers present.\n- Home+destinations console/pageerrors 0 (8/8). UAE pageerror `ReferenceError: s is not defined` x2/combo (4/4), console 0 — same separate flag as QA 05:47, related ALP-95 Backlog. Conversion still works.\n- State not moved by this lane. Coordinator: decide Done vs console-clean block / expedite ALP-95.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:02:33.111Z",
+      "updatedAt": "2026-12-18T02:02:33.009Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2d3a99c5-5146-45aa-9789-2ac057dbac92",
+      "body": "**qa-playwright independent post-purge QV 2026-12-18 05:47 Asia/Dubai — QA PASS / Security PASS / separate defect flag**\n\nStaging test.blackbyte.net normal URLs only, live parked, dry-run ON. Playwright CLI home+destinations+UAE destination (`/destination/united-arab-emirates/`) × 390/1440 × light/dark = 12 combos, all 200, screenshots inspected. Evidence `~/workspace/chilly-factory/qv-alp67-2026-12-18-0547.md` + `qv-alp67-2026-12-18-0547-evidence/` (24 PNG, results.json).\n\n- Currency: 1 pill/combo, USD→EUR numeric 3.50 $→3.27 € home/destinations; UAE 3.50/9.36/9.40 $→3.27/8.74/8.77 €. Legacy select DOM 0, bottom nav exactly 1, overflow false all 12.\n- Home+destinations console/pageerrors 0 (purge confirmed). Security passive PASS: unsafe hrefs 0; CSP+HSTS+XFO SAMEORIGIN+nosniff+Referrer-Policy present.\n- **Separate flag:** UAE destination pageerror `ReferenceError: s is not defined` ×2/combo, inline :535:73 NodeList.forEach — not currency/nav, conversion still works. Needs own fix; coordinator decides if it blocks Done under console-clean or tracked separately.\n- Done not claimed/moved by this lane; defect-hunter retest still required per acceptance.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:55:44.711Z",
+      "updatedAt": "2026-12-18T01:55:44.675Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "00a2e760-204a-4af8-8998-a5cbdd2334fd",
+      "body": "Cache purge lane (cicd-devsecops) 2026-12-18 05:04 Dubai, staging only, live parked, dry-run ON. Stale LiteSpeed cache purged via da2mcp one-off cron + private CLI script firing litespeed_purge_all (WP MCP is live-only, excluded; Cloudflare was DYNAMIC so origin LiteSpeed held the stale copy; no da2mcp/REST purge tool). Normal URLs home+destinations now carry the ALP-67 guard; Playwright CLI 390/1440 light+dark 8/8 status 200, pageerrors 0, console 0. Deploy purge step added: PR #33 merged b109459 (marker file + chilly-deploy-cache-purge mu-plugin, staging host guard), Deploy staging 50203095772 success incl. purge step, post-deploy Playwright re-run 8/8 pageerrors 0. Evidence ~/workspace/chilly-factory/alp67-purge-2026-12-18-0504.md. State NOT moved to Done; validators qa-playwright + defect-hunter retest owns Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:46:07.878Z",
+      "updatedAt": "2026-12-18T01:46:07.789Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "96a646c1-8d36-4bfc-98a9-33ce063ba8c8",
+      "body": "ALP-67/ALP-95 pageerror null-guard (theme-build expedite resume 2026-12-18 04:05 Dubai): PR #31 https://github.com/sohail-adnan/chilly-red-test/pull/31 merged 1607a5d after CI green (50194142049; conflict with ALP-59 run.py resolved via merge 496fdfa, CI re-green). Root cause: theme buffer strips legacy bottom nav (with #chilly-more-btn), hosting-only legacy inline script ran unguarded -> null addEventListener pageerror home/destinations. Fix: null-guard that exact script in same buffer pass. TDD tests/defects/test_alp67_legacy_more_null_guard.py red->green wired tests/run.py; impact alp83/alp69/currency/alp73 + security_gate PASS. Main CI/Security/Deploy staging success (1607a5d). Playwright CLI 390/1440 x light/dark home+destinations: cache-busted 8/8 pageerrors 0 console 0, single bottom nav, no overflow; NORMAL URLs still serve stale LiteSpeed cache (max-age 604800, guard absent, pageerror 1/combo) - deploy has no purge step, needs LiteSpeed purge then re-QV. Validators qa-playwright+pentest-security+defect-hunter requested. NOT Done. Evidence ~/workspace/chilly-factory/alp67-fix-2026-12-18-0405.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:01:10.856Z",
+      "updatedAt": "2026-12-18T01:01:10.736Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2ea5bea9-14ca-4d6d-b7e4-3611f9aa6648",
+      "body": "Defect-hunter 2026-12-18 02:00 Dubai retest (QA+Security parallel, staging only, dry-run ON): FAIL SPEC-037 strict DOM — 1 visible currency/language/theme but hidden legacy Currency+Language selects remain every page; currency x3/language x2/theme x2 in DOM (security lane), duplicate id=_wpnonce x2 on /my-account/ 8/8, inline onchange forces CSP unsafe-inline. NEW adjacent: cart 'Change currency' button (cpui-cart-btn, no data-chilly-*) click opens no menu 3/3, unlike detail/destinations. Console addEventListener null pageerror every page still open. Evidence: chilly-factory/defect-hunter-2026-12-18-0200-qa.md + -security.md. Next: developer/theme dedupe single control set incl cart, unique nonce IDs, external handler, stronger wired test (static grep insufficient), then QA+Security Playwright retest. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:52:18.081Z",
+      "updatedAt": "2026-12-17T22:52:18.067Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "bba4d442-6a4a-4d58-8587-59f0bfd50657",
+      "body": "Coordinator 02:36 Asia/Dubai: validator retest currency+security PASS, FAIL console-clean only (2 pageerrors/combo, bottom-nav chilly-more-btn null addEventListener, qv-alp67-retest-2026-12-18-0233.md). Back to Build expedite for null-guard slice (Build 54/59/67); ALP-84 parked Todo next defect pull, ALP-88 back In Review Quality 83/85/88, CONWIP 9/9. Done after pageerrors=0 retest + wired test/CI. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:36:27.279Z",
+      "updatedAt": "2026-12-17T22:36:27.201Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "463154a4-24f7-4c82-8d79-c33f24bc7bae",
+      "body": "**QA+Security retest 2026-12-18 02:33 Asia/Dubai — FAIL (console-clean only)**\n\nIndependent Playwright CLI, staging test.blackbyte.net only, live parked, dry-run ON, 390/1440 × light/dark manual toggle, screenshots visually inspected. Evidence: `workspace/chilly-factory/qv-alp67-retest-2026-12-18-0233.md` + `-evidence/` (12 PNG + results.json).\n\n- **Currency PASS all 4 combos:** one pill USD→EUR, menu aria-expanded=true, numeric conversion 3.50 $→3.27 € and 12.08 $→11.30 €, legacy `.chilly-currency-select` DOM count 0, header clean, no overflowX.\n- **Security PASS (passive):** invalid `?chilly_cur_set=ZZQ9` stripped, ZZQ9 in DOM/hrefs 0, unsafe hrefs 0, CSP/HSTS/XFO SAMEORIGIN/nosniff present.\n- **FAIL:** console errors 0 but 2 pageerrors/combo `Cannot read properties of null (reading 'addEventListener')` — inline bottom-nav script, `chilly-more-btn` null unguarded. Pre-existing/unrelated to currency, but acceptance requires console clean.\n\n**Done gate NOT MET:** wired numeric test + CI green (builder-reported PR#28, not re-run here) + QA PASS + Security PASS required; QA overall FAIL above. No state moved by validator. Next: null-guard bottom-nav → staging → retest pageerrors=0.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:35:52.892Z",
+      "updatedAt": "2026-12-17T22:35:52.809Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "6d7b4fe0-2ce6-4258-a44e-fa5875e7976c",
+      "body": "Coordinator 02:32 Asia/Dubai: fix merged PR#28 966d84d, CI green, staging deploy success, numeric conversion 3.50$->3.27EUR verified by builder (alp67-fix-2026-12-18-0211.md). Moved In Review for independent QA+Security validator retest (Quality 83/85/67); ALP-88 parked Todo, ALP-84 defect pulled Build. Done only validator PASS + wired test/CI evidence. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:32:24.188Z",
+      "updatedAt": "2026-12-17T22:32:24.139Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "aecb5cd0-a20e-428a-9fa9-ecc94d7a00b0",
+      "body": "[theme-build] ALP-67 fix merged+staging smoke PASS 2026-12-18, awaiting validator retest (qa-playwright+pentest-security+defect-hunter named shift-left). PR #22 dirty/CI-red superseded+closed; PR #28 https://github.com/sohail-adnan/chilly-red-test/pull/28 CI green run 50171977457, merged 966d84d, Deploy staging success 50172934613, Security main success. Root cause: destination from-prices raw DB _price via wc_price() symbol-only; fix via product get_price() numeric conversion, legacy select removed (DOM 0), allowlist + invalid param redirect-strip. TDD numeric harness 12.08->11.30/3.50->3.27 red->green wired tests/run.py. Playwright 390/1440 light+dark: pill USD->EUR, cards 3.27/11.30 EUR, no overflow, console 0, pageerrors pre-existing noted. Evidence workspace/chilly-factory/alp67-fix-2026-12-18-0211.md + evidence dir. Staging only, live parked, dry-run ON. Not Done - validators/coordinator move state.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:31:23.057Z",
+      "updatedAt": "2026-12-17T22:31:23.031Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e0189dbf-9aba-43ba-8032-260e797d6eb8",
+      "body": "Coordinator 02:10 Asia/Dubai: QA verdict FAIL (qv-alp67-2026-12-18-0200.md: symbol-only conversion 3.50$->3.50EUR, hidden legacy select 18 opts, 2 pageerrors/combo; Security passive PASS*). Returned to Build as expedite defect inside cap 3 (ALP-54/59/67); stale ALP-14 parked Todo to free slot. Validators qa-playwright+pentest-security+defect-hunter named shift-left; Done needs wired numeric red-to-green test + CI + Playwright evidence. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:10:57.823Z",
+      "updatedAt": "2026-12-17T22:10:57.784Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "de87769a-8cd0-401b-9ccb-816c17bd70cf",
+      "body": "**Quality+Security verdict 2026-12-18 02:05 Dubai — FAIL** (staging test.blackbyte.net only, live parked, dry-run ON, passive security; Playwright CLI 390/1440 x light/dark manual toggle, screenshots visually inspected; evidence `workspace/chilly-factory/qv-alp67-2026-12-18-0200.md` + `qv-alp67-2026-12-18-0200-evidence/`)\n\n- PASS parts: one visible currency pill, click opens menu (aria-expanded=true), EUR updates pill + `?chilly_cur_set=EUR`, header no crop/overlap/overflow, duplicate IDs none, manual dark/light toggle correct.\n- **FAIL conversion:** prices symbol-only, numerics unchanged `3.50 $ -> 3.50 €`, `12.08 $ -> 12.08 €` (expected converted, prior server evidence 12.08$->11.30 EUR), all 4 combos — same as 01:12 verdict, not fixed on current staging.\n- **FAIL legacy select:** hidden `.chilly-currency-select` (18 options) still in DOM; console errors 0 but 2 pageerrors/combo `TypeError: Cannot read properties of null (reading 'addEventListener')`.\n- Security passive PASS*: no unsafe hrefs, CSP/HSTS/XFO/nosniff present; invalid `chilly_cur_set=ZZQ9` reflected only in add-to-cart href query, pill stays USD. Recommend allowlist-sanitising param.\n- **Done gate NOT MET:** wired `test_currency_price_conversion.py` asserts only code strings, no numeric conversion assert; no red->green wired test + CI evidence for a fix. No Done claim. Recommendation: return to Build for rate conversion + numeric test (coordinator moves state; validator did not).",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:10:05.100Z",
+      "updatedAt": "2026-12-17T22:10:05.080Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a5029378-1f0b-4a21-8fb2-429de67dec33",
+      "body": "Pulled Todo->In Review 01:47 Dubai defect-first (Quality slot freed by ALP-59 FAIL->Todo; Quality 3/3 ALP-83/85/67, CONWIP9/9). Prior FAIL: prices relabel USD->EUR no numeric conversion — verdict must check numeric conversion + wired test + Playwright + Security before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T21:47:42.933Z",
+      "updatedAt": "2026-12-17T21:47:42.675Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4658512f-9de2-4c32-a38b-4dfc813e1866",
+      "body": "**Quality verdict 2026-12-18: FAIL — return to Todo, defect-first pull. Not Done.**\n\nVisible: exactly 1 currency pill and menu opens (18 currencies) at 390+1440 light; 1 visible in dark too. But DOM still has 3 currency controls in all 4 combos (visible `.chilly-currency-pill` + hidden `.chilly-currency-select` + hidden `.chilly-cur-btn`), matching security slice FAIL (duplicate controls, PR #22 CI red/unmerged) and QA note hidden legacy select remains. Console `addEventListener` pageerror also present. No red->green wired test + QA/Security pass evidenced, so Done gate (SPEC-037) not met.\n\nNext (defect-first, Build expedite): land dedupe to single DOM control set, remove inline handler/hidden select, wired test red->green, then QA+Security retest 390/1440 light/dark.\n\nEvidence: defect-hunter-2026-12-18-0000-qa.md + -security.md, allocation-2026-12-18/package-4.md, Playwright CLI spot-check 2026-12-18 ~00:25 Asia/Dubai staging test.blackbyte.net 390+1440 light/dark (scripts ~/workspace/tools/playwright-cli/qv-0022.mjs, qv-0022b.mjs). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:29:32.490Z",
+      "updatedAt": "2026-12-17T20:29:32.468Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e1ffbb86-a93e-43eb-bd13-5684ee96d4a3",
+      "body": "Defect-hunter 2026-12-18: visible currency/language/theme exactly 1 each PASS 390/1440 light/dark x2, dupIds=[]; hidden legacy currency/language selects remain DOM (security: currency x3 incl select, language x2, theme x2, duplicate _wpnonce x2 on login). PR #22 CI red unmerged - keep open until dedupe red->green + Playwright. Registry claiming ALP-67 cleared is stale/false. Evidence qa+security reports chilly-factory/defect-hunter-2026-12-18-0000-*.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:14:13.192Z",
+      "updatedAt": "2026-12-17T20:14:13.161Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4dc5f0e0-96ca-4572-8503-32c0ac0df984",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:28.263Z",
+      "updatedAt": "2026-12-17T19:56:28.235Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "fa0ce0dc-47dc-4031-9c28-2a323d2b88fe",
+      "body": "ALP-67 legacy currency server-drop PR #22 https://github.com/sohail-adnan/chilly-red-test/pull/22 (branch agent/theme-build/ALP-67-legacy-currency-server-drop, theme 1.0.7). Reproduced staging Playwright CLI: 1 select.chilly-currency-select inline-block in header, pill USD. Fix: theme output buffer strips legacy select server-side; picker fallback navigates ?chilly_currency= (verified AED conversion) + chilly_cur_set; pill sync chilly_currency_manual/cookie/URL; qa_gate legacy-currency-select-present. TDD red->green wired. CI run 50138233595: PHP/TDD/OWASP job SUCCESS; QA gate FAILURE against current staging pre-deploy (legacy-currency-select-present:1 as new gate catches defect) + pre-existing bottom-nav failures (main CI QA also red). Not merged (green-only rule), not Done. Next: merge PR22 -> staging deploy -> Playwright CLI retest legacy=0, AED pill/prices, mobile/desktop light/dark. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:36:15.644Z",
+      "updatedAt": "2026-12-17T19:36:15.603Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4bc95422-a00c-440d-bdcb-7b45d44bee6e",
+      "body": "SPEC-033 watchdog 2026-12-17 23:13 Asia/Dubai: theme-build + backend leased 30m to reopened ALP-67 (High defect, top of both lanes; ALP-72 Done, ALP-63 held for architect gate/WIP). Root cause: served staging HTML (/, /destinations/, /my-account/ all 200) renders legacy select with inline `display:inline-block!important`, which beats theme CSS `display:none!important` — only JS hideLegacySelects() hides it, so first-load/cache variants show duplicate. Fix: render hidden server-side or drop legacy select (picker fallback exists), purge LiteSpeed on deploy, verify normal-URL fresh-context + JS-disabled, QA/defect retest 390/1440 light/dark before Done. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-17-2313/{theme-build,backend}.md. Live parked, dry-run ON, no code/deploy in this slice.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:17:21.885Z",
+      "updatedAt": "2026-12-17T19:17:21.791Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8810ae67-9d2e-4f6b-8167-9546264dd9b8",
+      "body": "**REOPENED — false Done audit 2026-12-17 ~23:00 Asia/Dubai (slice B, staging only, live parked, dry-run ON, no code fix)**\n\nPlaywright CLI pinned + matrix mobile390/desktop1440 light/dark home/destinations/my-account, screenshots visually inspected (SPEC-029/037/040). Report: `~/workspace/reassess-false-done-2026-12-17/sliceB/REPORT.md`\n\nPasses: USD default, menu 18 items aria-expanded false→true→false, AED 12.08$→44.36 AED, persists reload/navigation, no overflow/console errors.\n\n**FAIL — Sohail 22:55 duplicate-USD/header-overlap reproduced** on normal `https://test.blackbyte.net/` fresh-context first load (6s):\n- 390: USD pill [174,9,223,47] PLUS visible legacy `select.chilly-currency-select` [324,6,373,50] display:block, truncated at right edge — duplicate currency control.\n- 1440: USD pill [501,13,552,51] overlapping header Support (ox50) PLUS giant visible legacy select [709,10,1404,54].\n- Persists after AED select + reload `?chilly_cur_set=AED`; later fresh goto hides select — stale-cache/variant dependent, first-load users get broken header. SPEC-037/040 gate fails; \"normal URL first load passes/purge landed\" does not hold.\n\nEvidence: sliceB/repro-duplicate-aed-390.png, after-currency-light-1440.png, after-currency-dark-1440.png, repro.log, results.json. Moving Done → In Progress. Done only after duplicate select eliminated on normal first load (fresh context, no cache-bust) + QA/defect retest 390/1440 light/dark.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:08:30.959Z",
+      "updatedAt": "2026-12-17T19:08:30.933Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b9eb49b7-d9e0-4f93-b28e-676a71593423",
+      "body": "**Coordinator ALP-56 merge-gate validation — PASS, Done confirmed (2026-12-17, staging only; live parked, dry-run ON)**\n\nParallel QA + Security + Defect-hunter retest on normal https://test.blackbyte.net/ (no cache-bust):\n- QA 4/4 mobile390/desktop1440 light/dark: menu 18 items, aria-expanded false→true→false, USD 12.08$ → AED 44.36 AED → EUR 11.30€, persists reload, 0 console/page errors, no overflow.\n- Defect-hunter: normal URL first load passes both widths, AED persists cookie/localStorage. LiteSpeed stale HTML noted earlier no longer breaks currency; purge/deploy landed during validation (main.js ver advanced). Residual risk: anonymous cache lag + 7d JS max-age could mask future JS fixes — deploy purge step remains follow-up, not ALP-67 blocker.\n- Security PASS: PR #10 merged bb6df4d, CI 50125309896 success (lint/secret/TDD/OWASP/QA), post-merge Security 50126211629 success (Semgrep/Gitleaks/Trivy/zizmor/ZAP/SBOM), no XSS sinks/secrets in picker. Non-blocking: pre-existing SEC-04 pin warnings, cookie Secure flag, Checks API 403 fallback.\n\nMerge gate satisfied. Status remains Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:55:16.515Z",
+      "updatedAt": "2026-12-17T18:55:16.493Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "91a8b06a-5810-4d14-8a04-972072adf132",
+      "body": "**QA validated — Done (2026-12-17, staging `test.blackbyte.net`; live `chilly.red` parked, dry-run ON)**\n\n- PR #10 merged, commit `bb6df4d`, CI success\n- Staging deploy success\n- Playwright CLI retest: mobile 390px light + desktop 1440px dark\n- Cache purge still needed (follow-up; not a code blocker)\n\n**Currency selector:** picker menu opens on mobile 390 light with USD / AED / EUR; selecting AED updates displayed prices (observed `44.36 AED`). Desktop 1440 dark: menu opens, no horizontal overflow. Acceptance met for menu-open + price change; marking Done.\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:31:53.061Z",
+      "updatedAt": "2026-12-17T18:31:53.042Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d32a4ff0-401e-414e-ae18-b638e2e8500d",
+      "body": "theme-build evidence 2026-12-17 (staging only, live parked, dry-run ON): Reproduced Playwright CLI mobile: USD pill click menu=false expanded=null price 12.08 $. Root cause: deployed staging main.js only dispatched unhandled chilly:currency-open + guard removed legacy select; conversion backend itself OK (select AED -> 44.36 AED). Fix PR #10 (picker menu from legacy select, aria-expanded, persist) CI success, merged squash 9ffc5eb, Deploy staging success, Security main success. QA retest deployed code (cache-busted URL) mobile/desktop x light/dark 4/4: menu 18 items, AED pill, 44.36 AED, 0 pageerrors. BLOCKER to Done: normal homepage still LiteSpeed cache hit serving old main.js?ver=1797529332 (max-age 604800), so Sohail normal URL still broken until LiteSpeed purge; no purge CLI/MCP tool found (WP MCP is live-only/parked). Next: cicd/wordpress-platform purge LiteSpeed staging + add deploy purge step, then qa-playwright+defect-hunter retest normal URL before Done. Residual: cart cpui chilly:currency-open unhandled; fallback list without legacy select updates pill only.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:30:28.798Z",
+      "updatedAt": "2026-12-17T18:30:28.261Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1e82b2bb-8d50-4113-a868-591f49833672",
+      "body": "Backend lane 2026-12-17 22:2x Dubai — dedupe: PR #10 [theme-build] already owns currency/language/bottomnav (ALP-67/68/69), branch agent/theme-build/currency-language-bottomnav, CI rerunning at bb6df4d after 49a4e28 failure. Single-owner: backend did NOT edit shared theme main.js/header; reproduce+TDD+queue only.\n\nReproduce (Playwright CLI/lib via proxy relay, staging pre-fix main e186c12, mobile390/desktop1440 x light/dark): USD pill click = 0 menus, aria-expanded null, prices stay 12.08$/3.50$, console clean. Legacy select present hidden, value=AED while pill+prices=USD (inconsistent initial state).\n\nRoot cause: pill dispatched unhandled event / guard removed legacy selects (PR #10 fix direction correct). Conversion path verified: legacy change -> ?chilly_cur_set=EUR reload converts 12.08$->11.30€, pill EUR, persists reload.\n\nQueued patch for PR #10 owner (TDD failing test added locally tests/defects/test_currency_price_conversion.py, FAIL exit1 as expected): (1) picker init sync pill/select/stored, USD consistent default so aria-checked matches prices; (2) fallback when legacy select absent must convert via ?chilly_cur_set=<code>, not pill-relabel only. Wire test into tests/run.py in same PR.\n\nSecurity gate: pass 0 blocking 2 pre-existing WARN. No Done/InReview from backend until PR #10 CI green + merge + staging deploy + QA retest mobile/desktop light/dark (menu, AED/EUR conversion, persist). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:24:55.282Z",
+      "updatedAt": "2026-12-17T18:24:55.145Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "50378750-b354-4497-aea5-71d95918e53f",
+      "body": "defect-hunter (SPEC-033 watchdog, staging only): REPRODUCED on test.blackbyte.net via Playwright CLI 390x844 — USD pill [data-chilly-currency] visible, click only focused it, no .chilly-picker-menu, aria-expanded/haspopup null. Root cause: staging serves old theme main.js (10,890B, 0 picker-code hits) while chilly-red-test repo main.js (15,582B) already has picker fix at lines 146-206 — undeployed/stale-cache asset, not missing code. Evidence: ~/workspace/chilly-factory/watchdog-2026-12-17-2216/defect-hunter.md. Blocker: none for repro. Next owner: theme-build+backend — deploy current theme JS to staging/purge cache, then re-verify menu open + AED switch mobile/desktop. No repo edits by defect-hunter; live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:23:38.909Z",
+      "updatedAt": "2026-12-17T18:23:38.859Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "205c1491-89a7-48e9-969a-b1d27a763464",
+      "body": "Factory Director allocation 2026-12-17 22:18 Asia/Dubai: ACTIVE BUILD 1/3 backend lane spawned, heartbeat+lease ALP-67, defects first. ALP-68 growth-localization build 2/3, ALP-69 theme-build build 3/3, ALP-50/59 QA closure spot-check, ALP-57 defect spot-check (both Done in Linear). WIP cap3, others ready queue. TDD PR green merge staging QA, CLI>MCP>browser, live parked dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:19:43.305Z",
+      "updatedAt": "2026-12-17T18:19:43.272Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "61a5819b-38cb-4901-9158-a94fd4c7d6f1",
+      "body": "Scrum allocation 2026-12-17 22:18 Asia/Dubai: execution lane spawned (not assignment only), owner theme-build, heartbeat lease 30m, WIP cap 3 defects first. Validators qa-playwright+defect-hunter+pentest-security parallel at In Review. Staging only, live parked, dry-run ON. Stale governance In Progress chased separately; no Done without QA+security evidence.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:19:12.977Z",
+      "updatedAt": "2026-12-17T18:19:12.965Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e2155d5b-3ba8-43a7-892d-ad52a2d635ac",
+      "body": "SPEC-033 watchdog pickup 2026-12-17 22:16 Asia/Dubai: defect-hunter leased 30m for ALP-67 (High Bug, defects-first). Scope: reproduce/failing-test evidence on staging only, live parked, dry-run ON, no spend/destructive. Owner fix remains theme-build+backend; validator retest before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:18:43.225Z",
+      "updatedAt": "2026-12-17T18:18:43.208Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

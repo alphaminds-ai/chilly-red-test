@@ -41,5 +41,20 @@ chk('unsafe-inline' in php and '41 inline' in php, 'unsafe-inline blocker not do
 chk(re.search(r'\.chilly-bottom-nav a\.chilly-bottom-nav__item:not\(\.is-active\)\{[^}]*color:inherit', css) is not None,
     'bottom-nav non-active link ink override missing')
 
+chk('send_headers' in php and '9999' in php, 'CSP must send at late priority 9999 (legacy merger unions wildcards back at default priority, observed staging 2026-12-18)')
+chk('jquery' in php and 'deps' in php and 'array_diff' in php, 'jquery-migrate must be removed from jquery deps or WP reprints it as a dependency (63->60 observed, not 59)')
+# Issue 173: tightened CSP must reach cart/my-account/esim-install, where
+# output starts before send_headers; send early at init too, idempotently.
+chk("add_action( 'init', 'cpui_frontend_csp_tightening', 9999 )" in php, 'CSP not sent at init 9999 (cart/account miss it at send_headers)')
+chk("add_action( 'send_headers', 'cpui_frontend_csp_tightening', 9999 )" in php, 'CSP not re-checked at send_headers 9999')
+chk('headers_sent()' in php, 'CSP must guard headers_sent')
+chk('header_remove' in php, 'host CSP rewrite must header_remove + re-send all policies')
+chk('static $tightened_sent' in php, 'tightened CSP append must be idempotent across init+send_headers')
+chk('is_account_page()' in php, 'script budget not extended to my-account/esim-install')
+chk("wp_deregister_script( 'jquery-migrate' )" in php, 'jquery-migrate must be deregistered, not only dequeued')
+# No https: wildcard token in tightened connect/frame/font directives.
+for directive in ['connect-src','frame-src','font-src']:
+    m=re.search(directive+r" ([^;\"]+)", php)
+    chk(m and 'https:' not in m.group(1).split(), f'{directive} tightened policy still https: wildcard')
 print('FAIL', fails) if fails else print('ALP-90 cart/checkout budget + CSP PASS')
 sys.exit(1 if fails else 0)

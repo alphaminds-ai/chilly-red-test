@@ -233,6 +233,96 @@ function cpui_guard_checkout_nocache() {
 }
 
 /* ------------------------------------------------------------------ */
+/* #219/#223 P1 cache/session containment (staging): personalised     */
+/* responses must never enter the shared LiteSpeed page cache.        */
+/* #219: session API GETs served as cache hits despite no-store, so   */
+/* a fresh client received another session's cart. #223: cached       */
+/* added-to-cart notices on a product page served to fresh anonymous  */
+/* visitors. Marking nocache here prevents future stores; the         */
+/* version-bump repair purge (cpui_guard_repair_once) clears entries  */
+/* already poisoned. Server-side LiteSpeed "Do Not Cache URIs"        */
+/* exclusion for the API paths remains the belt-and-braces hosting    */
+/* step queued on #219, because a cache hit bypasses PHP entirely.    */
+/* ------------------------------------------------------------------ */
+
+function cpui_guard_session_api_paths() {
+	return array(
+		'/wp-json/wc/store/',
+		'/wp-json/chilly/v1/affiliate-share-context',
+	);
+}
+
+function cpui_guard_is_session_api_request() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only route match.
+	$uri   = isset( $_SERVER['REQUEST_URI'] )
+		? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+	$route = isset( $_GET['rest_route'] ) && is_scalar( $_GET['rest_route'] )
+		? sanitize_text_field( wp_unslash( $_GET['rest_route'] ) ) : '';
+	// phpcs:enable
+	$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+	foreach ( cpui_guard_session_api_paths() as $prefix ) {
+		if ( 0 === strpos( $path, $prefix )
+			|| 0 === strpos( '/wp-json' . $route, $prefix ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * True when this request can render session-personalised HTML (cart
+ * notices, counts, account state): a WooCommerce or logged-in session
+ * cookie is present, or this is an add-to-cart action. Such responses
+ * must not be stored in the shared cache (#223); anonymous requests
+ * without these cookies stay cacheable.
+ */
+function cpui_guard_has_session_context() {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only presence check.
+	if ( isset( $_REQUEST['add-to-cart'] ) ) {
+		return true;
+	}
+	// phpcs:enable
+	$prefixes = array(
+		'wp_woocommerce_session_',
+		'woocommerce_items_in_cart',
+		'woocommerce_cart_hash',
+		'wordpress_logged_in_',
+	);
+	foreach ( array_keys( isset( $_COOKIE ) && is_array( $_COOKIE ) ? $_COOKIE : array() ) as $name ) {
+		foreach ( $prefixes as $prefix ) {
+			if ( 0 === strpos( (string) $name, $prefix ) ) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+function cpui_guard_session_api_nocache() {
+	if ( ! cpui_guard_is_session_api_request()
+		&& ! cpui_guard_has_session_context() ) {
+		return;
+	}
+	if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+		define( 'DONOTCACHEPAGE', true );
+	}
+	// LiteSpeed Cache listens for this; harmless when it is inactive.
+	do_action( 'litespeed_control_set_nocache', 'chilly session containment #219 #223' );
+}
+
+// Late plugins_loaded: LiteSpeed's listener must already be registered.
+add_action( 'plugins_loaded', 'cpui_guard_session_api_nocache', 999 );
+// Re-assert at dispatch / template time in case anything reset it.
+add_filter(
+	'rest_pre_dispatch',
+	function ( $result ) {
+		cpui_guard_session_api_nocache();
+		return $result;
+	}
+);
+add_action( 'template_redirect', 'cpui_guard_session_api_nocache', 0 );
+
+/* ------------------------------------------------------------------ */
 /* 005 P1 flag 404: rewrite legacy flag URLs server-side              */
 /* ------------------------------------------------------------------ */
 
@@ -286,26 +376,21 @@ function cpui_guard_head_css() {
 	if ( ! is_user_logged_in() ) {
 		$css .= 'body.woocommerce-account .cpui-my-esims{display:none!important}';
 	}
-	// Cart keeps the full premium header cluster (checkout stays
-	// logo-only per standing rule). Legacy CSS hides header cart /
-	// account anchors; restore the premium actions on cart only.
-	$css .= 'html body.woocommerce-cart header .chilly-header__actions{display:flex!important;visibility:visible!important;opacity:1!important}'
-		. 'html body.woocommerce-cart header .chilly-header__actions>a,'
-		. 'html body.woocommerce-cart header .chilly-header__actions>button,'
-		. 'html body.woocommerce-cart header .chilly-header__actions .chilly-pill,'
-		. 'html body.woocommerce-cart header .chilly-header__actions .chilly-icon-btn,'
-		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link,'
-		. 'html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}';
-	$css .= '@media(max-width:560px){html body.woocommerce-cart header .chilly-header__actions a.chilly-login-btn,html body.woocommerce-cart header .chilly-header__actions a.chilly-cart-link{display:none!important}html body.woocommerce-cart header .chilly-logo__img{height:30px!important;width:auto!important;max-width:132px!important}html body.woocommerce-cart header .chilly-header__inner{gap:6px!important;padding-inline:10px!important}html body.woocommerce-cart header .chilly-header__actions{gap:3px!important;margin-left:auto!important}html body.woocommerce-cart header .chilly-header__actions .chilly-pill{padding:6px 8px!important}}';
+	// #244: cart and checkout keep the same universal header as product.
+	// Legacy CSS hides header cart/account anchors; restore them here.
+	$css .= 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions{display:flex!important;visibility:visible!important;opacity:1!important}'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions>a,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions>button,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions .chilly-pill,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions .chilly-icon-btn,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions a.chilly-cart-link,'
+		. 'html body:is(.woocommerce-cart,.woocommerce-checkout) header .chilly-header__actions a.chilly-login-btn{display:inline-flex!important;visibility:visible!important;opacity:1!important}';
+	$css .= '@media(max-width:560px){html body.chilly-premium header.chilly-header .chilly-header__inner{gap:4px!important;padding-inline:8px!important}html body.chilly-premium header.chilly-header .chilly-logo__img{height:28px!important;max-height:28px!important;width:auto!important;max-width:84px!important}html body.chilly-premium header.chilly-header .chilly-header__actions{gap:3px!important;margin-left:auto!important;flex:0 1 auto!important}html body.chilly-premium header.chilly-header .chilly-header__actions .chilly-pill{padding:6px 7px!important}html body.chilly-premium header.chilly-header .chilly-header__actions .chilly-lang-pill span{display:inline!important}html body.chilly-premium header select{display:none!important}html body header .chilly-header__actions a.chilly-login-btn,html body header .chilly-header__actions a.chilly-cart-link{display:inline-flex!important;visibility:visible!important;opacity:1!important}html body.chilly-premium header.chilly-header .chilly-header__actions a.chilly-login-btn{padding:6px 8px!important;font-size:.82rem!important;white-space:nowrap!important}}';
 	// ALP-99: Woo block cart swaps Estimated-total value for a textless
 	// skeleton while Store API update-item is in flight (empty grey box).
 	// Show a visible Updating label instead; never a stale price.
 	$css .= 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element{width:auto!important;min-width:92px;height:auto!important;min-height:1.2em!important;overflow:visible!important;background:transparent!important;animation:none!important;text-align:right;line-height:1.2}'
 		. 'html body.woocommerce-cart .wc-block-components-totals-footer-item .wc-block-components-skeleton__element::after{content:"Updating…";position:static!important;transform:none!important;animation:none!important;background:none!important;width:auto!important;height:auto!important;white-space:nowrap;color:var(--muted,#6b7280);font-weight:600}';
-	// ALP-102: cart fallback reuses universal controls; keep them neutral
-	// (legacy header-button CSS paints bare buttons red outside the actions cluster).
-	// ALP-102 follow-up: theme mobile CSS hides .chilly-lang-pill span (flag stays on home); cart fallback has no flag, so keep EN label visible or pill is blank at 390.
-	$css .= 'html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill,html body.woocommerce-cart header .cpui-cart-cluster .chilly-icon-btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:38px;padding:6px 10px;border-radius:999px;border:1px solid var(--border)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-weight:700;cursor:pointer}html body.woocommerce-cart header .cpui-cart-cluster .chilly-pill span{display:inline!important}';
 	echo '<style id="cpui-guards-009">' . $css . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static CSS.
 }
 
@@ -468,10 +553,14 @@ function cpui_guard_checkout_payment_gate() {
 		}
 		function reconcile(){
 			var gate=document.getElementById('cpui-checkout-gate');
-			var terms=document.querySelectorAll('.cpui-checkout-terms,#chilly-checkout-legal');
+			var legal=document.querySelectorAll('#chilly-checkout-legal');
+			// ALP-58: plan data terms are honest pre-checkout disclosure
+			// and stay visible while gated; only the "By placing this
+			// order..." legal banner is reconciled below.
+			document.querySelectorAll('.cpui-checkout-terms').forEach(function(t){t.style.removeProperty('display');});
 			if(hasPaymentControl()){
 				if(gate) gate.remove();
-				terms.forEach(function(t){t.style.removeProperty('display');});
+				legal.forEach(function(t){t.style.removeProperty('display');});
 				return true;
 			}
 			if(gate) return false;
@@ -492,7 +581,7 @@ function cpui_guard_checkout_payment_gate() {
 			wrap.appendChild(gate);
 			// Reconcile the "By placing this order..." banner: no order
 			// can be placed while gated, so it must not imply one can.
-			terms.forEach(function(t){t.style.display='none';});
+			legal.forEach(function(t){t.style.display='none';});
 			return false;
 		}
 		if(!reconcile()){
@@ -582,7 +671,11 @@ function cpui_guard_seo_uniform_shell() {
 	// legacy shell (no data-theme/universal controls); uniformise it too.
 	// Plain home (no locale prefix) is the premium theme, never buffered.
 	$is_locale_home = '' === $path || ( '' === $stripped && $stripped !== $path );
-	if ( ! $is_locale_home && ! in_array( $stripped, cpui_guard_seo_slugs(), true ) ) {
+	// Issue #198 sibling: guide articles (/guides/<slug>/, locale prefix
+	// allowed) are the same legacy standalone document and bypassed the
+	// universal shell. Article only: the /guides/ index is issue #199.
+	$is_guide_article = (bool) preg_match( '#^guides/[^/]+$#', $stripped );
+	if ( ! $is_locale_home && ! $is_guide_article && ! in_array( $stripped, cpui_guard_seo_slugs(), true ) ) {
 		return;
 	}
 	if ( '' === $path ) {
@@ -895,7 +988,17 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'html[data-theme="dark"] body{background:#0b1220!important;color:#e5e7eb}'
 		. 'html[data-theme="dark"] main section,html[data-theme="dark"] main article{background:#111c30!important;color:#e5e7eb;border-color:#24344d!important}'
 		. 'html[data-theme="dark"] main a{color:#93c5fd}html[data-theme="dark"] main p{color:#cbd5e1}'
+		// Issue #198: dark guide headings/list text were near-invisible
+		// (legacy dark ink on the dark shell background).
+		. 'html[data-theme="dark"] main h1,html[data-theme="dark"] main h2,html[data-theme="dark"] main h3,html[data-theme="dark"] main h4{color:#F2F6FC}'
+		. 'html[data-theme="dark"] main li,html[data-theme="dark"] main td,html[data-theme="dark"] main th{color:#cbd5e1}'
 		. '</style>';
+	// Issue #198: legacy documents never fire wp_head, so the ALP-89
+	// og:image never emits. Inject the theme logo only when absent;
+	// an existing og:image is left untouched (never duplicate).
+	if ( false === strpos( $html, 'property="og:image"' ) ) {
+		$head .= '<meta property="og:image" content="' . esc_url( $logo ) . '">';
+	}
 	$html = preg_replace( '#</head>#i', $head . '</head>', $html, 1 );
 
 	return $html;
@@ -916,4 +1019,166 @@ function cpui_guard_landing_rewrite_rules() {
 	foreach ( $slugs as $slug ) {
 		add_rewrite_rule( '^' . $slug . '/?$', 'index.php?pagename=' . $slug, 'top' );
 	}
+}
+
+/* ------------------------------------------------------------------ */
+/* #201 coupon entry: cart block + custom-checkout Store API form     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Affiliate coupons must be redeemable (defect-hunter #201, QA FAIL
+ * 7861722844 on PR #321). Cart: native coupon-form block inside the
+ * cart totals template. Checkout: the legacy custom checkout
+ * (#chilly-pay-wrap) replaces the WooCommerce checkout block, so the
+ * native order-summary coupon form can never render there; this guard
+ * renders an equivalent entry form in the custom checkout (and as a
+ * cart fallback only if the native block is absent) that applies the
+ * code through the native WooCommerce Store API
+ * cart/apply-coupon route. Validation stays server-side native:
+ * a valid code applies to the session cart, an invalid code returns
+ * WooCommerce's clear error, shown via textContent. The Store API
+ * nonce is read from the cart response header, as the block checkout
+ * does. Stands down when a native coupon input already exists, never
+ * places an order or takes payment; dry-run untouched.
+ * Rollback: remove this section and the cart template coupon block.
+ */
+add_filter( 'woocommerce_coupons_enabled', 'cpui_guard_coupons_enabled' );
+function cpui_guard_coupons_enabled() {
+	return true;
+}
+
+add_action( 'wp_footer', 'cpui_guard_coupon_entry_ui', 9999 );
+function cpui_guard_coupon_entry_ui() {
+	if ( is_admin() ) {
+		return;
+	}
+	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
+	$is_cart     = function_exists( 'is_cart' ) && is_cart();
+	if ( ! $is_checkout && ! $is_cart ) {
+		$path        = isset( $_SERVER['REQUEST_URI'] )
+			? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+			: '';
+		$is_checkout = ( 'checkout' === $path );
+		$is_cart     = ( 'cart' === $path );
+	}
+	if ( ! $is_checkout && ! $is_cart ) {
+		return;
+	}
+	if ( ( function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() )
+		|| ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
+		return;
+	}
+	$cart_api  = rest_url( 'wc/store/v1/cart' );
+	$apply_api = rest_url( 'wc/store/v1/cart/apply-coupon' );
+	?>
+	<style id="cpui-201-coupon-css">
+	#cpui-coupon-form{box-sizing:border-box;max-width:640px;margin:16px auto;padding:16px;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:left}
+	#cpui-coupon-form label{display:block;margin:0 0 8px;font-weight:700}
+	#cpui-coupon-form .cpui-coupon-row{display:flex;flex-wrap:wrap;gap:10px}
+	#cpui-coupon-code{flex:1 1 200px;min-height:44px;padding:10px 14px;border:1px solid var(--border,#e5e7eb);border-radius:999px;background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);box-sizing:border-box}
+	#cpui-coupon-form button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;cursor:pointer}
+	#cpui-coupon-form button[disabled]{opacity:.6;cursor:wait}
+	#cpui-coupon-status{margin:10px 0 0;line-height:1.5}
+	#cpui-coupon-status:empty{display:none}
+	</style>
+	<script id="cpui-201-coupon-js">
+	(function(){
+		if (/order-pay|order-received/.test(window.location.pathname)) return;
+		var cartApi=<?php echo wp_json_encode( $cart_api ); ?>;
+		var applyApi=<?php echo wp_json_encode( $apply_api ); ?>;
+		function nativeCoupon(){
+			var els=document.querySelectorAll(
+				'input[name="coupon_code"],#coupon_code,'+
+				'.wc-block-components-totals-coupon input,'+
+				'.wc-block-cart__coupon-code input');
+			for(var i=0;i<els.length;i++){
+				if(els[i].id!=='cpui-coupon-code'&&els[i].offsetParent!==null) return els[i];
+			}
+			return null;
+		}
+		function build(){
+			if(document.getElementById('cpui-coupon-form')||nativeCoupon()) return true;
+			var wrap=document.getElementById('chilly-pay-wrap')||
+				document.querySelector('.wp-block-woocommerce-cart-totals-block')||
+				document.querySelector('main');
+			if(!wrap) return false;
+			var form=document.createElement('form');
+			form.id='cpui-coupon-form';
+			var label=document.createElement('label');
+			label.htmlFor='cpui-coupon-code';
+			label.textContent='Have a coupon code?';
+			var row=document.createElement('div'); row.className='cpui-coupon-row';
+			var input=document.createElement('input');
+			input.id='cpui-coupon-code'; input.name='cpui_coupon_code';
+			input.type='text'; input.maxLength=64; input.required=true;
+			input.autocomplete='off'; input.placeholder='Coupon code';
+			var btn=document.createElement('button');
+			btn.type='submit'; btn.textContent='Apply coupon';
+			var status=document.createElement('p');
+			status.id='cpui-coupon-status';
+			status.setAttribute('role','status');
+			status.setAttribute('aria-live','polite');
+			row.appendChild(input); row.appendChild(btn);
+			form.appendChild(label); form.appendChild(row); form.appendChild(status);
+			wrap.appendChild(form);
+			try{
+				var saved=window.sessionStorage.getItem('cpuiCouponApplied');
+				if(saved){ status.textContent='Coupon applied: '+saved;
+					window.sessionStorage.removeItem('cpuiCouponApplied'); }
+			}catch(e){}
+			form.addEventListener('submit',function(ev){
+				ev.preventDefault();
+				var code=input.value.trim();
+				if(!code){ status.textContent='Enter a coupon code first.'; return; }
+				btn.disabled=true;
+				status.textContent='Applying coupon...';
+				fetch(cartApi,{credentials:'same-origin'})
+				.then(function(r){
+					var nonce=r.headers.get('Nonce')||r.headers.get('nonce')||'';
+					return fetch(applyApi,{
+						method:'POST', credentials:'same-origin',
+						headers:{'Content-Type':'application/json',
+							'X-WC-Store-API-Nonce':nonce,'Nonce':nonce},
+						body:JSON.stringify({code:code})
+					});
+				})
+				.then(function(r){
+					return r.json().catch(function(){return {};})
+						.then(function(data){ return {ok:r.ok,data:data}; });
+				})
+				.then(function(res){
+					btn.disabled=false;
+					if(res.ok&&res.data&&Array.isArray(res.data.coupons)&&
+						res.data.coupons.length){
+						var applied=res.data.coupons.map(function(c){return c.code;})
+							.join(', ');
+						status.textContent='Coupon applied: '+applied;
+						try{window.sessionStorage.setItem(
+							'cpuiCouponApplied',applied);}catch(e){}
+						window.setTimeout(function(){window.location.reload();},900);
+					}else{
+						var msg=(res.data&&res.data.message)||
+							'That coupon code could not be applied.';
+						status.textContent=String(msg).replace(/<[^>]*>/g,'')
+							.replace(/&quot;/g,'"').replace(/&#0?39;/g,"'")
+							.replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+							.replace(/&amp;/g,'&');
+					}
+				})
+				.catch(function(){
+					btn.disabled=false;
+					status.textContent='Coupon could not be applied right now. Please try again.';
+				});
+			});
+			return true;
+		}
+		if(document.getElementById('chilly-pay-wrap')){ build(); return; }
+		var tries=0;
+		var timer=setInterval(function(){
+			if(nativeCoupon()){ clearInterval(timer); return; }
+			if(++tries>=10){ clearInterval(timer); build(); }
+		},250);
+	})();
+	</script>
+	<?php
 }

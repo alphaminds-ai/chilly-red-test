@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-99",
+  "github_issue_number": 182,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/182",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-99/defect-hunter-cart-estimated-total-blanks-after-quantity-change",
+  "title": "[defect-hunter] Cart Estimated total blanks after quantity change (staging)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "a5a27594-8c7a-4078-bb2b-d8c81754ea81",
+      "body": "Coordinator 06:11 Dubai: Done. CI run 50205744412 verified success via github-actions CLI (validator gh was unauthenticated), Security+Deploy success main bb86c60, independent QA/Security/Defect PASS qv-alp99-2026-12-18-0605.md (390/1440 light/dark, 0 blank-without-label, totals 3.50->7.00->3.50). Sibling s-not-defined pageerror tracked ALP-95, not waived.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:11:52.941Z",
+      "updatedAt": "2026-12-18T02:11:52.894Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "22cfa1be-7426-4167-ab2e-651bf31bd49b",
+      "body": "QV validator 06:05-06:12 Dubai (qa-playwright lease, staging only, live parked, dry-run ON). Evidence: workspace/chilly-factory/qv-alp99-2026-12-18-0605.md + qv-alp99-2026-12-18-0605-evidence/ (results.json, 20 screenshots).\n\nQA: PASS. 390/1440 x light/dark (data-theme asserted), UAE cart qty 1->2->1: 3.50 $ -> 7.00 $ -> 3.50 $ all 4 combos; mid-transition sampled ~120ms: 0 blank-without-label samples in 8 transitions, Updating label present 12-15 samples/transition, screenshots inspected, no overflow, 0 dummy controls in cart journey, cart cleaned.\n\nSecurity (passive): PASS. /cart/ HSTS, CSP default-src self (unsafe-inline pre-existing), X-Frame-Options SAMEORIGIN, nosniff, Referrer-Policy, Permissions-Policy, staging noindex; 0 unsafe javascript:/data: hrefs.\n\nDefect: PASS for ALP-99 scope (blank total not reproduced). Sibling note: pageerror ReferenceError s is not defined on destination page inline script line 535 (not cart/home, also in builder smoke) — recommend separate defect; console errors 0.\n\nCI: HOLD unverified — gh unauthenticated in validator worker, run 50205744412 conclusion not verified (not observed red). Coordinator: confirm CI green before Done. State not moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:11:15.337Z",
+      "updatedAt": "2026-12-18T02:11:15.262Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ece6d364-a337-4039-92b7-ea2d80677d30",
+      "body": "Coordinator 06:00 Dubai: In Progress->In Review Quality (67/88/99). PR#35+#37 merged main bb86c60, Security+Deploy staging success, CI run 50205744412 in progress at pull, staging home/destinations 200. Validators qa-playwright+pentest-security+defect-hunter; Done only on PASS evidence.",
+      "attachments": [],
+      "createdAt": "2026-12-18T02:05:00.943Z",
+      "updatedAt": "2026-12-18T02:05:00.906Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "linear_id": "ALP-84",
+  "github_issue_number": 167,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/167",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-84/defect-hunteralp-74-p1-linked-404-pages-beyond-footer-use-case",
+  "title": "[defect-hunter][ALP-74 P1] Linked 404 pages beyond footer: use-case + destination/india + 28-days (staging)",
+  "expected_comments_count_from_2026_12_18_export": 12,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 12,
+  "comments": [
+    {
+      "id": "d92aed77-6bc1-426a-87b1-3a0e80186ed4",
+      "body": "**Independent QV 2026-12-18 07:30 Dubai — PASS (residuals non-blocking)**. State not moved by validator; coordinator decides Done.\n\nPlaywright CLI retest (not builder evidence): 12 named URLs × 390/1440 × light/dark = **48/48** final 200, `data-theme` asserted, real h1, no soft-404, header+footer, no overflow, 0 pageerrors. 8 direct 200 (5g/whatsapp/business/hajj-umrah/remote-work/europe/asia/africa) with honest copy + live 4-destination grid; 4 single-hop 302→200 honest (india→destinations filter, japan/28-days→japan, uk/28-days→united-kingdom, hotspot→local-ip). Security headers all 48: CSP, nosniff, SAMEORIGIN, HSTS, Referrer-Policy, Permissions-Policy; unsafe hrefs 0, http links 0. Screenshots inspected clean.\n\nResiduals, non-blocking: (1) India has no category/plans — honest empty filter, catalogue decision queued; (2) duplicate `-2`: probed 9, only /africa-esim-2/ publicly 200, other 8 404 — WP-admin cleanup queued; (3) region pages show unfiltered grid (P3); (4) 302s fine on staging. Evidence: `~/workspace/chilly-factory/qv-alp84-2026-12-18-0730.md` + `-evidence/` (results.json, 12 PNG). Staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T03:36:32.608Z",
+      "updatedAt": "2026-12-18T03:36:32.532Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "c1cab580-d7c5-4ba1-b729-f73a9ac9a41a",
+      "body": "ALP-84 builder slice done (theme-build, staging only, live parked, dry-run ON). 12/12 named URLs now resolve: 8 landing pages 200 (esim-for-5g/whatsapp/business/hajj-umrah/remote-work, europe/asia/africa-esim), esim-for-hotspot 302->/local-ip/ (legacy root rule shadows slug), destination/india 302->/destinations/?cpui_q=india (no India category yet), japan/28-days->/destination/japan/, uk/28-days->/destination/united-kingdom/. PRs #42/#44/#46/#47 CI green merged (48dc51e/c1d725a/ef7ae8d/800cd7d), deploy staging success, plugin 1.1.15. TDD test_alp84_named_404_pages red->green wired. Playwright CLI 390/1440 light+dark 48/48 final 200 themed h1 no soft-404/overflow/pageerrors, screenshots inspected. Evidence ~/workspace/chilly-factory/alp84-fix-2026-12-18-0642.md + evidence dir. Residual: duplicate -2 landing pages from repair race (unlinked, admin cleanup), India plans/category absent. State not moved by builder; independent QV next.",
+      "attachments": [],
+      "createdAt": "2026-12-18T03:30:46.265Z",
+      "updatedAt": "2026-12-18T03:30:46.225Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "54999e50-8318-42dd-b4c2-3374705f6f8d",
+      "body": "QV retest 2026-12-18 05:42-06:00 Dubai — FAIL (partial, unchanged). Playwright CLI fresh contexts 390+1440 x light+dark, data-theme asserted, staging test.blackbyte.net only, live parked, dry-run ON, passive.\n\n- Sources themed 5/5 all 4 combos: /, /destinations/, /all-destinations/, /support/, /guides/ (200, header/footer, 0 pageerrors).\n- Linked internal pages: 39 unique from home/footer/destinations/support/guides, browser-nav 39/39 final 200, 0x404, 0 soft-404.\n- Named ALP-84 URLs 12/12 STILL 404 in all 4 combos (0/12 per combo), none linked from sources: /destination/india/, /destination/japan/28-days/, /destination/uk/28-days/, /esim-for-5g/, /esim-for-whatsapp/, /esim-for-business/, /esim-for-hajj-umrah/, /esim-for-hotspot/, /esim-for-remote-work/, /europe-esim/, /asia-esim/, /africa-esim/. PRs #31/#32 did not create them. Destinations still 4 only (UAE/UK/Japan/US, no India).\n- Visual inspected: home-390-light, destinations-1440-light clean; india-390-dark themed 'wrong turn' 404; esim-for-business-1440-dark bare 'Nothing found yet' 404.\n\nVerdict FAIL: PASS criterion (all pages 200/themed 4/4) not met. No state moved; FAIL queues behind Build 54/98/99. Next build: create India or formally drop, decide create-vs-strip other 11, wired ALP-84 crawl test red->green+CI, re-QV.\nEvidence: workspace/chilly-factory/qv-alp84-2026-12-18-0542.md + qv-alp84-2026-12-18-0542-evidence/ (results.json, 20 screenshots).",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:55:39.938Z",
+      "updatedAt": "2026-12-18T01:55:39.878Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "13473ac1-55e6-4518-af9c-3c9f04715d12",
+      "body": "Tracker 2026-12-18 03:54 Dubai: quality verdict FAIL partial (Playwright CLI staging). Linked crawl 39 paths 0x404, but named 12 URLs still 12/12 404 direct incl. /destination/india/, no wired test. Moved In Review -> Todo. Next: Build lane create/drop India + 11 named URLs + wired crawl test red-to-green. Evidence workspace/chilly-factory/qv-2026-12-18-0342.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:55:30.717Z",
+      "updatedAt": "2026-12-17T23:55:30.675Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8ce41309-0e04-4b52-932d-cab6360e239b",
+      "body": "Tracker 03:22 Asia/Dubai: pulled Todo -> In Review defect-first (Quality 3/3 ALP-83/85/84, CONWIP 9/9) after ALP-87 FAIL parked. Prior verdict FAIL partial: direct India/28-days/use-case 404s, no wired test. Validator pickup within 30m, verdict within 2h. Done only red->green + Playwright + QA/Security. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:22:34.933Z",
+      "updatedAt": "2026-12-17T23:22:34.902Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e5bc2380-aa47-49bc-af33-6c6b804da82f",
+      "body": "Defect-hunter watchdog validator 02:50 Asia/Dubai: PARTIAL, FAIL acceptance, stays Todo defect-first. Home crawl 118 internal links 0x404 (301/302/oembed400/xmlrpc403 only); named 12 URLs still direct 404 incl /destination/india/ but none linked from home/destinations/all-destinations/support/guides (200, grep0). No wired ALP-84 test (grep tests 0). Next build lane when WIP frees: India destination or drop formally + create-vs-strip remaining 11 + wired crawl test red->green + QA retest. Evidence workspace/chilly-factory/watchdog-2026-12-18-0250-defect-hunter-alp84.md. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:53:05.333Z",
+      "updatedAt": "2026-12-17T22:53:05.314Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a0073eea-dd30-4fe3-9743-7c5ffab917fa",
+      "body": "Coordinator 02:32 Asia/Dubai: QA FAIL partial 02:25 (qv-2026-12-18-0212.md direct 404s india/28-days/europe/asia/africa/hotspot). Pulled In Progress Build defect slot (54/59/84), CONWIP 9/9. Fix lane next spawn slot; validators qa+security+defect-hunter named. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:32:25.865Z",
+      "updatedAt": "2026-12-17T22:32:25.851Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "48d90d38-90fb-47ac-b258-e158ac14fba7",
+      "body": "Tracker 02:20 Dubai: QA FAIL partial (direct /destination/india/ + 28-days/use-case URLs still 404, no wired test/CI), Security passive PASS. Returned In Review->Todo defect-first Ready; Build full 3/3. Evidence workspace/chilly-factory/qv-2026-12-18-0212.md. Not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:20:34.721Z",
+      "updatedAt": "2026-12-17T22:20:34.693Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "eb26c8bb-0212-4ce4-87b7-95505e05a3cd",
+      "body": "Coordinator 02:10 Asia/Dubai: pulled to In Review defect-first into freed Quality slot (3/3: ALP-83/85/84), CONWIP 9/9. Known partial: /destination/india/ 404 at last verdict; validators qa-playwright+pentest-security to verdict current staging, no Done without wired test+CI+QA/Security evidence. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T22:11:01.716Z",
+      "updatedAt": "2026-12-17T22:11:01.702Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "09348d21-bb62-4c23-b278-56845f339ebc",
+      "body": "**Quality verdict 2026-12-18: FAIL (partial) — return to Todo, defect-first pull. Not Done.**\n\nProgress: footer region/use-case links gone (QA 2x); spot-check crawled 36 unique home internal links (excl. add-to-cart) = 0 >=400. But `/destination/india/` still direct 404 (QA 2/2 + spot-check), breaking India search leg, and acceptance 'crawl internal links 0x404' across full scope (use-case/28-days pages) + red->green wired dead-link test are not evidenced.\n\nNext (defect-first): create India destination or strip/redirect honestly + verify remaining use-case/28-days URLs, wired crawl test red->green, QA+Security retest.\n\nEvidence: defect-hunter-2026-12-18-0000-qa.md + -security.md, allocation-2026-12-18/package-4.md, Playwright CLI spot-check 2026-12-18 ~00:25 Asia/Dubai staging test.blackbyte.net 390+1440 light/dark (scripts ~/workspace/tools/playwright-cli/qv-0022.mjs, qv-0022b.mjs). Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:29:37.891Z",
+      "updatedAt": "2026-12-17T20:29:37.843Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "1f74a5f2-2db6-4645-a046-e20004ee8963",
+      "body": "Defect-hunter 2026-12-18 PARTIAL: footer region/use-case 404 links gone PASS, /destination/india/ still 404 2/2 FAIL (breaks India search). Keep In Review/open. Evidence chilly-factory/defect-hunter-2026-12-18-0000-qa.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T20:14:11.352Z",
+      "updatedAt": "2026-12-17T20:14:11.330Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2f104140-b695-49e6-83ba-dc587af0580a",
+      "body": "Lane2 fix merged+staging deployed: PRs #23(1e8d0b7) #24(a8f0da9) #25(957a4d6) #26(b1ecb94) #27(e747f07), Deploy staging success, main redeployed after search-routing branch deploy overwrote staging. TDD tests/defects/test_lane2_reopened.py red->green wired tests/run.py; CI PHP lint/secret/TDD/OWASP/asset SUCCESS each PR; QA gate red pre-deploy on staging defects being fixed (currency navigation sweep, bottom-nav-empty) — documented in PR23. Playwright staging QA 390/1440 light/dark: legacyNav0 themeNav1, currency select display none rect0, dead links0, overflow false, console0; More drawer rect[12,528,366,286] links Destinations/Guides/Support/Login/Cart in-viewport; US plan preselected + centre tap checked, no navigation. Screenshots ~/workspace/lane2-qa/. TEST terms page /cpui-test-plan-terms/ 200: unlimited stated 1GB/day+512kbps, unlimited unknown not-stated, fixed hard-stop, unknown not-stated. Moving In Review — Done only independent qa-playwright+pentest-security+defect-hunter retest. Live parked, dry-run ON, no order/spend. Caveat: server HTML still contains legacy select inline-block (LiteSpeed/header fragment; rendered display none via JS/CSS, PR22 overlap) — validator check fresh first-load.",
+      "attachments": [],
+      "createdAt": "2026-12-17T19:56:43.600Z",
+      "updatedAt": "2026-12-17T19:56:43.541Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

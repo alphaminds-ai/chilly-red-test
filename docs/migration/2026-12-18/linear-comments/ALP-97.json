@@ -1,0 +1,89 @@
+{
+  "linear_id": "ALP-97",
+  "github_issue_number": 180,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/180",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-97/defect-hunter-plan-details-link-shows-no-details-stays-on-destination",
+  "title": "[defect-hunter] Plan details link shows no details — stays on destination page (staging)",
+  "expected_comments_count_from_2026_12_18_export": 5,
+  "exported_at_utc": "2026-12-18T15:04:37Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 5,
+  "comments": [
+    {
+      "id": "f98c8470-6ac2-4bfe-8120-2aada8b54bcc",
+      "body": "QV validator 2026-12-18 05:15 Dubai (qa-playwright, independent, staging test.blackbyte.net only, live parked, dry-run ON, no order): QA PASS / Security PASS / Defect PASS. Playwright CLI 390/1440 x light/dark (theme verified): Plan details real click navigated to /product/ae_3_15/ 4/4, H1 United Arab Emirates 3GB 15Days, price 9.36 $, details + Add to cart rendered; ALP-50/59 centre-tap selection regression 4/4 (radio 15->16, no navigation); checkout regression 4/4 (add to cart -> /checkout/ 200 form, total 9.36 $, no order submitted); overflow none dest/product/checkout; console errors 0; unsafe hrefs 0; headers HSTS/CSP/X-Frame-Options/nosniff/Referrer/Permissions present. Pre-existing separate: pageerror ReferenceError s is not defined once per run; builder-noted null addEventListener did not reproduce. Screenshots inspected. Evidence ~/workspace/chilly-factory/qv-alp97-2026-12-18-0515.md + qv-alp97-2026-12-18-0515-evidence/. Done-gate PASS, eligible for Done; coordinator owns state move (not moved by validator).",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:22:22.682Z",
+      "updatedAt": "2026-12-18T01:22:22.628Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "0d4cf293-5d8b-477e-8555-d4ed123ec938",
+      "body": "ALP-97 build fix (backend, 2026-12-18 04:42 Dubai): root cause was the ALP-59 capture-phase plan-card handler in theme main.js preventDefault()+stopPropagation() on every anchor inside .chilly-plan-card, so Plan details only flipped selection. Fix exempts the plan-details anchor (/product/ href or link text); selection still syncs, other card anchors stay intercepted, checkout fallback untouched. TDD tests/defects/test_alp97_plan_details_link.py red->green wired tests/run.py. PR #32 merged 2ff4b81 after CI green (run 50197114027, TDD+OWASP+QA gate) + mergeable clean; main CI 50198108897 + Security 50198108855 + Deploy staging 50198108840 all success. Staging Playwright CLI real click: Plan details navigated to /product/ae_3_15/ 4/4 (390/1440 light/dark), product H1/details/price/Add to cart rendered, no overflow. Note pre-existing pageerrors (s not defined; null addEventListener) still present, not ALP-97. Evidence ~/workspace/chilly-factory/alp97-fix-2026-12-18-0442.md. Validators qa-playwright+pentest-security+defect-hunter retest next; not Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T01:12:09.799Z",
+      "updatedAt": "2026-12-18T01:12:09.765Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4de7c636-844e-49ce-9ee2-09b716af170d",
+      "body": "QV qa-playwright 2026-12-18 04:05 Dubai: FAIL — defect confirmed, no fix to validate. Playwright CLI staging test.blackbyte.net only, fresh contexts 390+1440 x light+dark (manual toggle verified): clicked Plan details href /product/ae_3_15/ on /destination/united-arab-emirates/ (200) -> 0/4 navigated, 0/4 modal/details, only side-effect plan selection checked [true,false,false]->[false,true,false]; screenshots visually inspected. Overflow none, unsafe hrefs 0, CSP/HSTS/XFO SAMEORIGIN/nosniff present; 1 pageerror/run (null addEventListener), 0 console errors. Done-gate: wired red->green test NO, fix PR/CI NO, QA FAIL, passive Security headers OK, defect-hunter retest pending. Return to Build: wired test first, fix inner-link preventDefault or expand details, staging PR+green CI, then QA+Security+defect-hunter retest. Evidence: ~/workspace/chilly-factory/qv-alp97-2026-12-18-0405.md + qv-alp97-2026-12-18-0405-evidence/ (results.json, 8 screenshots). Live parked, dry-run ON, no state moved by validator.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:15:39.681Z",
+      "updatedAt": "2026-12-18T00:15:39.670Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "5d30270a-6e1e-4c9d-b1db-1f307cfe1090",
+      "body": "Defect-hunter 04:00 Dubai FAIL (QA+Security parallel, staging Playwright CLI 390/1440 light/dark): Plan details click reproduced 5/5 QA + 2/2 Security, no URL change/modal/details, only radio selects; direct /product/ae_3_15/ is 200 so click is swallowed (SPEC-037 dummy control). No wired test yet. Next: developer lane via coordinator, red wired test first, fix, CI green, retest. Evidence chilly-factory/defect-hunter-2026-12-18-0400-qa.md + -security.md. Not Done, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-18T00:09:55.036Z",
+      "updatedAt": "2026-12-18T00:09:55.007Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "54ef5de9-be97-47e7-86c4-5f2f4818777d",
+      "body": "Tracker 2026-12-18 03:54 Dubai: pulled Todo -> In Review defect-first (Quality 3/3 ALP-83/85/97, CONWIP 9/9). Validator: reproduce plan-details no-op on staging Playwright CLI 390/1440 light/dark; Done only red-to-green wired test + QA/Security. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T23:55:34.390Z",
+      "updatedAt": "2026-12-17T23:55:34.364Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

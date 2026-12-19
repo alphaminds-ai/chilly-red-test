@@ -241,124 +241,134 @@
   setTimeout(function () { obs.disconnect(); restore(); }, 20000);
 })();
 
-/* SPEC-009 (Gemini 006) + ALP-102: cart header cluster must stay visible
-   and functional; legacy removal continues past 20s, so the guard
-   observer/interval stay alive for the life of the cart page. */
+/* #244: one universal header component on product/cart/checkout.
+   Legacy cart/checkout scripts remove server-rendered controls; restore
+   the SAME controls, in the SAME order, inside .chilly-header__actions.
+   Never build a duplicate cluster. */
 (function () {
   'use strict';
-  if (!/\/cart(\/|$)/.test(window.location.pathname)) return;
-  function show() {
-    document.querySelectorAll('header .chilly-header__actions, header .chilly-header__actions > button, header .chilly-header__actions > a.chilly-cart-link')
-      .forEach(function (el) {
-        el.style.setProperty('display', el.classList.contains('chilly-header__actions') ? 'flex' : 'inline-flex', 'important');
-        el.style.setProperty('visibility', 'visible', 'important');
-        el.removeAttribute('hidden');
-      });
+  if (!/\/(cart|checkout)(\/|$)/.test(window.location.pathname)) return;
+  function show(actions) {
+    actions.style.setProperty('display', 'flex', 'important');
+    actions.style.setProperty('visibility', 'visible', 'important');
+    Array.prototype.forEach.call(actions.children, function (el) {
+      el.style.setProperty('display', 'inline-flex', 'important');
+      el.style.setProperty('visibility', 'visible', 'important');
+      el.removeAttribute('hidden');
+    });
+  }
+  function svgIcon(cls, shapes, size) {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    if (cls) svg.setAttribute('class', cls);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(size || 20)); svg.setAttribute('height', String(size || 20));
+    svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2'); svg.setAttribute('aria-hidden', 'true');
+    shapes.forEach(function (sh) {
+      var el = document.createElementNS(ns, sh[0]);
+      Object.keys(sh[1]).forEach(function (k) { el.setAttribute(k, sh[1][k]); });
+      svg.appendChild(el);
+    });
+    return svg;
   }
   function rebuild() {
-    show();
-    var actions = document.querySelector('header .cpui-cart-cluster');
+    // SPEC-012: keep legacy data-chilly-theme in sync with the single
+    // source of truth html[data-theme] (legacy plugins key dark CSS off it).
+    var _theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    if (document.documentElement.getAttribute('data-chilly-theme') !== _theme) document.documentElement.setAttribute('data-chilly-theme', _theme);
+    var header = document.querySelector('header.chilly-header') || document.querySelector('header');
+    if (!header) return;
+    var inner = header.querySelector('.chilly-header__inner') || header;
+    var actions = header.querySelector('.chilly-header__actions');
     if (!actions) {
-      var inner = document.querySelector('header .chilly-header__inner') || document.querySelector('header');
-      if (!inner) return;
       actions = document.createElement('div');
-      actions.className = 'cpui-cart-cluster'; actions.style.cssText='display:flex;gap:3px;margin-left:auto;align-items:center';
+      actions.className = 'chilly-header__actions';
       inner.appendChild(actions);
     }
-    /* ALP-102: legacy cart scripts remove the server-rendered universal
-       controls. Rebuild the SAME universal controls (classes + data
-       attributes the theme binds by delegation), never dead lookalikes.
-       Stability (smoke 2026-12-18): server controls briefly reappear,
-       clearing the fallback then left the header empty when legacy
-       removed them again (flicker, aria-expanded lost). So: a complete
-       fallback is never cleared; duplicate server controls outside the
-       fallback are removed instead (cpui-cart-cluster dedupe). With no
-       fallback and a complete server cluster, build nothing. */
-    var visible = Array.prototype.filter.call(actions.children, function (el) {
-      return el.offsetParent !== null && getComputedStyle(el).display !== 'none';
+    var need = [
+      ['[data-chilly-currency]', function () {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chilly-pill chilly-currency-pill';
+        b.setAttribute('data-chilly-currency', ''); b.setAttribute('aria-label', 'Change currency');
+        var cur = 'USD';
+        try { var v = window.localStorage.getItem('chilly_currency'); if (/^[A-Z]{3}$/.test(v || '')) cur = v; } catch (e) {}
+        var cs = document.createElement('span'); cs.className = 'chilly-currency-code'; cs.textContent = cur; b.appendChild(cs);
+        return b;
+      }],
+      ['[data-theme-toggle]', function () {
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chilly-icon-btn chilly-theme-toggle';
+        b.setAttribute('data-theme-toggle', ''); b.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        b.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+        b.appendChild(svgIcon('chilly-icon-moon', [['path', {d: 'M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z'}]]));
+        b.appendChild(svgIcon('chilly-icon-sun', [['circle', {cx: '12', cy: '12', r: '4'}]]));
+        return b;
+      }],
+      ['[data-chilly-language]', function () {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'chilly-pill chilly-lang-pill';
+        b.setAttribute('data-chilly-language', ''); b.setAttribute('aria-label', 'Change language (English, US)');
+        var logo = header.querySelector('.chilly-logo__img');
+        var base = logo ? logo.src.replace(/assets\/img\/[^/]+$/, 'assets/flags/us.svg') : '';
+        if (base) { var im = document.createElement('img'); im.src = base; im.alt = ''; im.width = 20; im.height = 15; im.loading = 'lazy'; b.appendChild(im); }
+        var en = document.createElement('span'); en.textContent = 'EN'; b.appendChild(en);
+        return b;
+      }],
+      ['a.chilly-cart-link', function () {
+        var a = document.createElement('a');
+        a.className = 'chilly-icon-btn chilly-cart-link'; a.href = '/cart/';
+        a.setAttribute('aria-label', 'Cart');
+        a.appendChild(svgIcon('', [['circle', {cx: '9', cy: '20', r: '1.6'}], ['circle', {cx: '17', cy: '20', r: '1.6'}], ['path', {d: 'M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6'}]], 21));
+        return a;
+      }],
+      ['a.chilly-login-btn', function () {
+        var a = document.createElement('a');
+        a.className = 'chilly-btn chilly-btn--primary chilly-login-btn'; a.href = '/my-account/';
+        a.textContent = document.body.classList.contains('logged-in') ? 'My account' : 'Log in';
+        return a;
+      }]
+    ];
+    var selects = header.querySelectorAll('select');
+    var ordered = need.map(function (item) {
+      return actions.querySelector(item[0]) || item[1]();
     });
-    var outside = [];
-    ['[data-chilly-currency]', '[data-theme-toggle]', '[data-chilly-language]'].forEach(function (sel) {
-      document.querySelectorAll('header ' + sel).forEach(function (el) {
-        if (!el.closest('.cpui-cart-cluster')) outside.push(el);
-      });
-    });
-    if (visible.length >= 3) {
-      outside.forEach(function (el) { el.remove(); });
-      return;
-    }
-    var universal = ['[data-chilly-currency]', '[data-theme-toggle]', '[data-chilly-language]'].every(function (sel) {
-      return outside.some(function (el) { return el.matches(sel) && el.offsetParent !== null; });
-    });
-    if (universal) return;
-    actions.textContent = '';
-    function btn(cls, label, attrs, build) {
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = cls; b.setAttribute('aria-label', label);
-      Object.keys(attrs).forEach(function (k) { b.setAttribute(k, attrs[k]); });
-      build(b);
-      actions.appendChild(b);
-    }
-    function span(cls, text) {
-      var el = document.createElement('span');
-      if (cls) el.className = cls;
-      el.textContent = text;
-      return el;
-    }
-    function svgIcon(cls, paths) {
-      var NS = 'http://www.w3.org/2000/svg';
-      var svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('class', cls); svg.setAttribute('viewBox', '0 0 24 24');
-      svg.setAttribute('width', '20'); svg.setAttribute('height', '20');
-      svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor');
-      svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round');
-      svg.setAttribute('aria-hidden', 'true');
-      paths.forEach(function (d) {
-        var path = document.createElementNS(NS, 'path');
-        path.setAttribute('d', d);
-        svg.appendChild(path);
-      });
-      return svg;
-    }
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var cur = 'USD';
-    try { var stored = window.localStorage.getItem('chilly_currency'); if (/^[A-Z]{3}$/.test(stored || '')) cur = stored; } catch (e) {}
-    var lang = (document.documentElement.lang || 'en').split('-')[0].toUpperCase();
-    btn('chilly-pill chilly-currency-pill', 'Change currency',
-      { 'data-chilly-currency': '', 'aria-haspopup': 'menu', 'aria-expanded': document.querySelector('.chilly-picker-menu[aria-label="Choose currency"]') ? 'true' : 'false' },
-      function (b) { b.appendChild(span('chilly-currency-code', cur)); });
-    btn('chilly-icon-btn chilly-theme-toggle', dark ? 'Switch to light mode' : 'Switch to dark mode',
-      { 'data-theme-toggle': '', 'aria-pressed': dark ? 'true' : 'false' },
-      function (b) {
-        b.appendChild(svgIcon('chilly-icon-moon', ['M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z']));
-        b.appendChild(svgIcon('chilly-icon-sun', ['M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4']));
-      });
-    btn('chilly-pill chilly-lang-pill', 'Change language (English, US)',
-      { 'data-chilly-language': '', 'aria-haspopup': 'menu', 'aria-expanded': document.querySelector('.chilly-picker-menu[aria-label="Choose language"]') ? 'true' : 'false' },
-      function (b) { b.appendChild(span('', lang)); });
-    show();
+    // Idempotent (#244 cart hang, CWE-400): appendChild of existing nodes
+    // queues childList mutations, so unconditional rebuild + a body-wide
+    // MutationObserver loops forever and freezes cart/checkout. Only
+    // touch the DOM when something is actually missing/out of order.
+    var current = Array.prototype.slice.call(actions.children);
+    var inOrder = current.length === ordered.length &&
+      ordered.every(function (el, i) { return current[i] === el; });
+    var alreadyOrdered = inOrder;
+    if (alreadyOrdered && !selects.length) return;
+    Array.prototype.forEach.call(selects, function (sel) { sel.remove(); });
+    ordered.forEach(function (el) { actions.appendChild(el); });
+    show(actions);
   }
   rebuild();
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
-  /* ALP-102 round 2: legacy removes fallback children (and can replace
-     the header node, detaching a header-scoped observer); the 150ms
-     debounce + 1s interval left the header empty in smoke samples.
-     Observe body and rebuild synchronously in the mutation microtask
-     (cpui-cart-cluster sync-rebuild), reentrancy-guarded; a complete
-     fallback rebuild is a no-op, so this cannot loop. */
-  var rebuilding = false;
+  // Debounced, self-disconnecting observer scoped to the header only
+  // (never the whole body subtree: cart/checkout blocks mutate body
+  // constantly and rebuild() itself mutates the header): rebuild
+  // mutations must never retrigger rebuild. No polling interval.
+  var scheduled = false;
   var obs = new MutationObserver(function () {
-    if (rebuilding) return;
-    rebuilding = true;
-    try { rebuild(); } finally { rebuilding = false; }
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      obs.disconnect();
+      try { rebuild(); } finally {
+        if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
+      }
+    }, 100);
   });
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  else document.addEventListener('DOMContentLoaded', function () {
-    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  });
-  setInterval(rebuild, 1000);
+  var headerEl = document.querySelector('header.chilly-header') || document.querySelector('header');
+  if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
 })();
 
 /* ALP-105 / US-007: local QR encoder (byte mode, ECC M, versions 1-10)

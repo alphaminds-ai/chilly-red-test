@@ -1,0 +1,74 @@
+{
+  "linear_id": "ALP-5",
+  "github_issue_number": 88,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/88",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-5/plugin-build-fix-intermittent-empty-checkout-session",
+  "title": "[plugin-build] Fix intermittent empty checkout session",
+  "expected_comments_count_from_2026_12_18_export": 4,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 4,
+  "comments": [
+    {
+      "id": "6e155796-2b33-41c1-ba02-50aff62a3160",
+      "body": "Closure validation 2026-12-17: SPEC-009 guard commit 4b3170de; checkout 10/10 item persisted (UAE 3GB), QA 98/98 guest, Actions CI/Security/QA/Deploy green + v0.1.0, local tests/run.py pass 24 specs re-run today, staging checkout 302->cart empty-cart expected. Canonical lower ID per Gemini way-out; ALP-11 duplicate. Closing Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:07:22.504Z",
+      "updatedAt": "2026-12-17T15:07:22.482Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ac2d0ddb-47a8-4d32-a630-349a6e8a92f0",
+      "body": "SPEC-009 guard shipped to staging. Commit 4b3170de (chilly-red-test main, Agent: plugin-build): cpui.js empty-AJAX never wipes server summary + wiped-box snapshot regression test, guards.php checkout nocache, chilly-premium-ui 1.1.4. Tests: python3 tests/run.py PASS, security_gate PASS (2 pre-existing workflow pin warnings). Staging QA: checkout server summary non-empty 3/3 curl session; Playwright cart/checkout-redirect 390 console Errors 0. No order/spend, dry-run ON, live parked. Pending: GitHub Actions CI/Deploy green verification (browser-github) before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:09:55.783Z",
+      "updatedAt": "2026-12-17T14:09:55.764Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "2ded1a25-1b6c-4453-a224-d26619528e52",
+      "body": "Assignment sync 2026-12-17 (notion-linear, SPEC-008 G1): Owner agent:plugin-build. Validator agent:qa-playwright. Acceptance T-E2E-C04 add-to-cart refresh 10x checkout item+total persist 100%, never empty 0.00; mobile/desktop light/dark. Status: Todo here; canonical tracked issue is ALP-11 (In Progress) - treat ALP-5 as duplicate/related, do not work both. Parallel SPEC-009 checkout-guard fix in progress, test currently failing TDD, so NOT Done. Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:29.446Z",
+      "updatedAt": "2026-12-17T14:07:29.330Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "4c4bf85e-69c3-4cb0-8c40-7cfd0b701c28",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:plugin-build (single owner, stay in lane). Validator: qa-playwright. Status: Todo. Earlier duplicate of ALP-11 (SPEC-008 G1). Coordinator: treat ALP-11 as canonical; do not run parallel fix. Owner lane plugin-build, validator qa-playwright. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:03.760Z",
+      "updatedAt": "2026-12-17T14:05:03.682Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}
