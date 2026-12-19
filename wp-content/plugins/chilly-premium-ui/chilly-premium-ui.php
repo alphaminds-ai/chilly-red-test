@@ -54,6 +54,7 @@ require_once CPUI_DIR . 'includes/cart-checkout-budget.php'; // ALP-90 cart/chec
 require_once CPUI_DIR . 'includes/sitemap.php'; // ALP-87 XML sitemap chain.
 require_once CPUI_DIR . 'includes/support-route.php'; // ALP-88 support/contact route.
 require_once CPUI_DIR . 'includes/install-wizard.php'; // ALP-105 US-007 QR + SM-DP+ install wizard.
+require_once CPUI_DIR . 'includes/affiliate-landing.php'; // Issue #215 guest affiliate landing.
 
 /**
  * Enqueue scoped front-end assets. All selectors are prefixed .cpui-

@@ -619,4 +619,51 @@
       });
     });
   });
+
+  /* ---- Issue #215: social "Soon" buttons + affiliate entry ----
+     Legacy login renders 12 social buttons disabled, so their click
+     handler (coming-soon message) is unreachable: dummy/no-effect.
+     Re-enable as aria-disabled explainers: click shows the message
+     in the login panel's live region (created if absent), text only.
+     Also link Affiliate from footer/drawer where the theme omits it. */
+  document.querySelectorAll('[data-csl-soon]').forEach(function (btn) {
+    btn.disabled = false;
+    btn.setAttribute('aria-disabled', 'true');
+    btn.addEventListener('click', function () {
+      var msg = document.getElementById('csl-msg');
+      if (!msg) {
+        msg = document.createElement('p');
+        msg.id = 'csl-msg';
+        msg.className = 'csl-msg';
+        msg.setAttribute('role', 'status');
+        msg.setAttribute('aria-live', 'polite');
+        var wrap = btn.closest ? btn.closest('.csl-wrap') : null;
+        (wrap || document.body).appendChild(msg);
+      }
+      msg.textContent = btn.getAttribute('data-csl-soon') +
+        ' login is coming soon. Use the email code above.';
+      msg.style.display = 'block';
+    });
+  });
+  document.querySelectorAll('footer nav, .chilly-more-drawer__list').forEach(function (nav) {
+    /* Dedupe per drawer/footer container, not per list/nav: the SEO
+       shell drawer already carries Affiliate in its primary list, so
+       a per-list check appended a second link into the secondary
+       (login/cart) list; multiple footer navs duplicated the same
+       way. The secondary list never receives the link. */
+    if (nav.classList && nav.classList.contains('chilly-more-drawer__list--secondary')) return;
+    var container = nav.closest ? nav.closest('#chilly-more-drawer, footer') : null;
+    if ((container || nav).querySelector('a[href$="/affiliate/"]')) return;
+    var a = document.createElement('a');
+    a.href = '/affiliate/';
+    a.textContent = 'Affiliate';
+    a.className = 'cpui-affiliate-link';
+    if (nav.tagName === 'UL') {
+      var li = document.createElement('li');
+      li.appendChild(a);
+      nav.appendChild(li);
+    } else {
+      nav.appendChild(a);
+    }
+  });
 })();

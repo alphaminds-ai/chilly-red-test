@@ -292,3 +292,7 @@ html[data-theme="light"] .cpui a{color:var(--cpui-red);}
 /* ALP-90 remainder: latent desktop bottom-nav non-active links were red
    (3.94:1 on dark if nav ever shown >390px); pin ink like buttons. */
 .chilly-bottom-nav a.chilly-bottom-nav__item:not(.is-active){color:inherit!important;}
+
+/* Issue #215: social label (Instagram) must not wrap mid-word at 390px. */
+.csl-social-label{white-space:nowrap;}
+.cpui-affiliate-landing .cpui-btn{min-height:44px;}
