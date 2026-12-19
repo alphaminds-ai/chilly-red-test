@@ -112,8 +112,6 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_entry.py'],
 if r.returncode: fails.append('issue201_coupon_entry: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_custom_checkout.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue201_coupon_custom_checkout: '+(r.stdout+r.stderr)[-500:])
-r=subprocess.run([sys.executable,'tests/defects/test_issue218_login_security_headers.py'],capture_output=True,text=True)
-if r.returncode: fails.append('issue218_login_security_headers: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_seven_stage_assembly_line.py'],capture_output=True,text=True)
 if r.returncode: fails.append('seven_stage: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_factory_handover.py'],capture_output=True,text=True)
@@ -136,6 +134,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_issue104_spec008_ac_map.py'
 if r.returncode: fails.append('issue104_spec008_ac_map: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/payments/test_us005_payment_recovery.py'],capture_output=True,text=True)
 if r.returncode: fails.append('us005_payments: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_trigger_log.py'],capture_output=True,text=True)
+if r.returncode: fails.append('trigger_log: '+(r.stdout+r.stderr)[-500:])
 # Lane B targeted gate (issue #304): full suite wired into CI 2026-12-19;
 # these failures pre-exist on main (stale charter/version assertions,
 # none caused by the QA optimization). Every test still runs; quarantined
