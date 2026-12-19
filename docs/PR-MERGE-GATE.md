@@ -55,6 +55,16 @@ the write token) and enables auto-merge only on gate PASS. The gate
 applies to every same-repository `agent/*` pull request, not only cycle
 branches — the PR #309 class was a non-cycle branch.
 
+Enabling is not the whole gate: a BLOCKED re-evaluation revokes. If an
+earlier PASS enabled auto-merge and the gate later blocks — a later
+`VERDICT FAIL`, a new push making HANDOFF/ACK/verdicts stale-head, an
+added `next-owner:` label, conversion to draft, or a conflict — the
+workflow disables the already-enabled auto-merge (`--disable-auto`,
+verified by re-reading the pull request) for the resolved
+same-repository `agent/*` pull request. Echoing BLOCKED alone would
+leave GitHub free to merge on required checks alone. Fork and
+non-`agent/*` pull requests are never touched by revocation.
+
 ## One ruleset step still owed (needs repository administration)
 
 The gate controls auto-merge, but a manual merge by an administrator can

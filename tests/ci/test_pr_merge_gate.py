@@ -120,6 +120,36 @@ assert "agent/coordinator/cycle-" not in auto.split("if:")[1].split("\n")[0] \
     or "agent/" in auto, "gate must not be cycle-branch-only (PR #309 class)"
 # No PR-head code with write token: checkout of main/default ref only.
 assert "pull_request.head.sha" not in auto and "head.ref" not in auto.split("checkout")[1].split("pr_merge_gate")[0]
+# Revocation (defect-hunter FAIL on PR #316): enabling is not enough. If the
+# gate later BLOCKs a resolved same-repo agent/* PR (later VERDICT FAIL, new
+# push/stale head, added next-owner label, draft, conflict), any auto-merge
+# enabled by an earlier PASS must be disabled, or GitHub can still merge on
+# required checks alone (the PR #309 class). The resolved_agent output may be
+# set only after the agent/* and same-repo checks, so fork/non-agent PRs are
+# never touched, and the disable step must run on every BLOCKED outcome.
+assert "converted_to_draft" in auto, \
+    "converting to draft must re-evaluate the gate and revoke auto-merge"
+assert 'echo "resolved_agent=false" >> "$GITHUB_OUTPUT"' in auto
+agent_case = auto.index("case \"$HEAD_REF\" in agent/*)")
+same_repo = auto.index('if [ "$HEAD_REPO" != "$GH_REPO" ]')
+resolved = auto.index('echo "resolved_agent=true" >> "$GITHUB_OUTPUT"')
+assert agent_case < same_repo < resolved, \
+    "resolved_agent=true only after agent/* + same-repo resolution"
+disable = auto.split("- name: Disable auto-merge (gate BLOCKED, revoke)")[1] \
+    if "- name: Disable auto-merge (gate BLOCKED, revoke)" in auto else ""
+assert disable, "blocked branch must have a disable-auto-merge revocation step"
+disable = disable.split("- name:")[0]
+assert "steps.gate.outputs.resolved_agent == 'true'" in disable
+assert "steps.gate.outputs.pass != 'true'" in disable
+assert "--disable-auto" in disable, \
+    "BLOCKED must disable already-enabled auto-merge, not only echo BLOCKED"
+assert ".auto_merge" in disable, \
+    "revocation checks whether auto-merge is enabled before disabling (idempotent)"
+assert 'gh pr merge "$PR_NUMBER" --disable-auto --repo "$GH_REPO"' in disable
+# Enable step stays PASS-only; revocation never enables anything.
+enable = auto.split("- name: Enable auto-merge (gate passed)")[1]
+assert "steps.gate.outputs.pass == 'true'" in enable.split("run:")[0]
+assert "--disable-auto" not in enable
 ci = (ROOT / ".github/workflows/ci.yml").read_text()
 assert "name: Stage 05 merge gate" in ci
 for need in ("qa", "full-suite", "stage6-defect", "stage6-security"):

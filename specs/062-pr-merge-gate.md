@@ -40,6 +40,14 @@ permission — see docs/PR-MERGE-GATE.md for the one ruleset step still owed).
   HANDOFF/ACK/VERDICT PASS chain for the exact head, Then the gate passes
   and auto-merge may be enabled. Draft/conflicted/closed PRs never pass.
   (Test: T-062-5)
+- AC7 Given auto-merge was enabled by an earlier gate PASS, When a later
+  re-evaluation BLOCKs for the resolved same-repository `agent/*` PR
+  (later `VERDICT FAIL`, new push/stale head, added `next-owner:` label,
+  converted to draft, conflict, or gate script absent on main), Then the
+  workflow disables the already-enabled auto-merge (`--disable-auto`,
+  idempotent when not enabled, verified by re-read) instead of only
+  echoing BLOCKED. Fork/non-`agent/*` PRs are never touched.
+  (Test: T-062-7, revocation regression in `test_pr_merge_gate.py`)
 - AC6 The gate applies to every same-repository `agent/*` PR, not only
   `agent/coordinator/cycle-*`, and re-evaluates when verdicts land
   (issue_comment) and when CI/Security finish (workflow_run), running only
