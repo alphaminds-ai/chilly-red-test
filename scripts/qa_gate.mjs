@@ -21,8 +21,13 @@ function normalizeQaBase(raw){
   return v;
 }
 const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
-const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
-if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
+// ALP-8 (#91) full matrix: 7 widths x light/dark x these 7 pages = 98
+// cells (docs/QA-ALP7-ALP8-2026-12-17.md). Per-PR default stays the lean
+// 34-cell set below; QA_FULL_MATRIX=1 reruns all 98 (nightly/manual).
+const FULL_MATRIX_PAGES=['/','/destinations/','/cart/','/checkout/','/my-account/','/support/','/my-esims/'];
+const fullMatrix=process.env.QA_FULL_MATRIX==='1';
+const pages=fullMatrix?FULL_MATRIX_PAGES:['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
+if(fullMatrix)console.log('QA full matrix: '+FULL_MATRIX_PAGES.length+' pages x widths x schemes (98 at 7 widths, light+dark)');
 // Lane B four-way shards: QA_FORM_FACTOR=mobile|desktop splits the seven
 // widths across parallel CI jobs (768 tablet groups with desktop for load
 // balance: 390/1440 carry the full page set). Unset = all widths (local).
@@ -58,7 +63,7 @@ const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>[
 // state cannot leak between cells); pool of 2 bounds staging load
 // (4 shards x 2 = 8 concurrent pages max).
 const cells=[];
-for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])) cells.push([scheme,w,p]);
+for(const scheme of schemes) for(const w of widths) for(const p of (fullMatrix?pages:(w===390||w===1440?pages:['/']))) cells.push([scheme,w,p]);
 // Heavy cells (390/1440 full page set, interactive sweep) first so the pool
 // packs evenly; light width-only cells fill the tail. Same cell set.
 cells.sort((a,b)=>((b[1]===390||b[1]===1440)?1:0)-((a[1]===390||a[1]===1440)?1:0));
@@ -282,7 +287,47 @@ for(const [q,expect] of ((schemes.includes('light')&&formFactor!=='mobile')?[['I
   }catch(e){fails.push('search-journey:'+q+':'+e.message)}
   await ctx.close();
 }}
-await Promise.all([runCells(),runSearchJourney()]);
+// ALP-8 (#91) logged-in checkout: session from QA_STORAGE_STATE (exported
+// after email-code login, secret-mounted file) or QA_TEST_USER/QA_TEST_PASS
+// via the WooCommerce login form. Env/secret only, never logged, no order
+// placed (dry-run ON). QA_REQUIRE_LOGGED_IN=1 fails closed when neither is
+// set, so a scheduled full-matrix run cannot silently skip this cell.
+async function runLoggedInCheckout(){
+  const user=process.env.QA_TEST_USER, pass=process.env.QA_TEST_PASS, state=process.env.QA_STORAGE_STATE;
+  if(!state&&!(user&&pass)){
+    if(process.env.QA_REQUIRE_LOGGED_IN==='1')fails.push('logged-in-checkout: QA_STORAGE_STATE or QA_TEST_USER/QA_TEST_PASS not set (fail-closed)');
+    else console.log('SKIP-LOGGED-IN: QA_STORAGE_STATE/QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
+    return;
+  }
+  checkDeadline('logged-in-checkout');
+  console.log('QA-COMBO start logged-in-checkout 390 light');
+  const ctx=await pwBrowser.newContext({viewport:{width:390,height:844},...(state?{storageState:state}:{})});
+  const page=await ctx.newPage(); guardEvaluate(page,'logged-in-checkout');
+  try{
+    if(!state){
+      await page.goto(base+'/my-account/',{waitUntil:'domcontentloaded',timeout:30000});
+      const form=page.locator('form.woocommerce-form-login').first();
+      if(!(await form.count()))throw new Error('password-login-form-missing (email-code only: provide QA_STORAGE_STATE)');
+      await form.locator('input[name="username"]').fill(user);
+      await form.locator('input[name="password"]').fill(pass);
+      await Promise.all([page.waitForLoadState('domcontentloaded',{timeout:30000}).catch(()=>{}),form.locator('button[name="login"],button[type="submit"]').first().click()]);
+      await page.waitForTimeout(800);
+    }
+    await page.goto(base+'/checkout/',{waitUntil:'domcontentloaded',timeout:30000});
+    await page.waitForTimeout(800);
+    const info=await page.evaluate(()=>({loggedIn:document.body.classList.contains('logged-in')||!!document.querySelector('a[href*="logout"]'),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1}));
+    const path=new URL(page.url()).pathname;
+    if(!info.loggedIn)fails.push('logged-in-checkout: session not logged in at '+path);
+    // Empty cart redirects /checkout/ -> /cart/ (expected); a login
+    // redirect or any other landing is a failure. No order is placed.
+    if(path!=='/checkout/'&&path!=='/cart/')fails.push('logged-in-checkout: unexpected landing '+path);
+    if(info.overflow)fails.push('logged-in-checkout: horizontal overflow at 390');
+    await page.screenshot({path:'qa-screenshots/logged-in-checkout-390.png',timeout:10000}).catch(()=>{});
+  }catch(e){fails.push('logged-in-checkout:'+e.message)}
+  await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
+  console.log('QA-COMBO done logged-in-checkout fails='+fails.length);
+}
+await Promise.all([runCells(),runSearchJourney(),runLoggedInCheckout()]);
 await Promise.race([pwBrowser.close(),new Promise(r=>setTimeout(r,10000))]);
 console.log(`QA gate finished in ${elapsed()}s, cells=${cellNo}, fails=${fails.length}`);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
