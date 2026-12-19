@@ -46,6 +46,23 @@ else:
         ["es", "chilly_language=fr", None],
         ["x;evil", "chilly_language=x;evil", None],
         ["ES", "chilly_language=ES", None],
+        # Malformed percent-encoding must not throw URIError (defect
+        # hunt PR325): raw value never matches, other cookies still read.
+        ["es", "chilly_language=%", None],
+        ["es", "chilly_language=%zz; googtrans=/en/es", "es"],
+        ["es", "chilly_language=%E0%A4%A; chilly_language=es", "es"],
+        ["es", "chilly_language=%65%73", "es"],
+        ["es", "chilly_language=%65n; googtrans=/en/es", None],
+        # googtrans exact boundary: prefix/name/value lookalikes no intent.
+        ["es", "googtrans=/en/est", None],
+        ["es", "googtrans=/en/es-ES", None],
+        ["zh", "googtrans=/en/zh-CN", None],
+        ["es", "xgoogtrans=/en/es", None],
+        ["es", "foo=googtrans=/en/es", None],
+        ["es", "a=1; googtrans=/en/es; b=2", "es"],
+        ["es", "googtrans=/en/es;", "es"],
+        ["zh-CN", "googtrans=/en/zh-CN", "zh-CN"],
+        ["es", "a=1;googtrans=/en/es", "es"],
     ]
     harness = m.group(0) + f"""
 const cases={json.dumps(cases)};
