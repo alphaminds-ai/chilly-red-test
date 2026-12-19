@@ -959,3 +959,21 @@ function cpui_guard_landing_rewrite_rules() {
 		add_rewrite_rule( '^' . $slug . '/?$', 'index.php?pagename=' . $slug, 'top' );
 	}
 }
+
+/* ------------------------------------------------------------------ */
+/* #201 coupon entry: affiliate coupons must be redeemable            */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Native WooCommerce coupons stay enabled so the cart coupon-form
+ * block (page-cart template) and the checkout order-summary coupon
+ * form render, and apply-coupon validation stays server-side native
+ * WooCommerce (valid code applies, invalid code returns a clear
+ * error) via the Store API / classic handlers. No custom coupon
+ * logic, no discount invented here, no order placed; dry-run ON.
+ * Rollback: remove this filter and the template coupon block.
+ */
+add_filter( 'woocommerce_coupons_enabled', 'cpui_guard_coupons_enabled' );
+function cpui_guard_coupons_enabled() {
+	return true;
+}
