@@ -1,4 +1,4 @@
-import json, os, pathlib, subprocess, sys, tempfile
+import json, os, pathlib, subprocess, sys, tempfile, time
 root = pathlib.Path(__file__).resolve().parents[2]; fails = []; checks = 0
 def has(p, s):
     global checks; checks += 1; f = root / p
@@ -114,5 +114,86 @@ with tempfile.TemporaryDirectory() as td:
        or trig.get("github:workflow-run", {}).get("count") != 2 \
        or "generatedAt" not in hdr:
         fails.append(f"header triggers wrong {trig}")
+    # --- QA+Security regression probes (head 50218690 FAIL) ---
+    # Synthetic secret shapes only, built dynamically so no literal
+    # credential-shaped string lands in the public repo.
+    bearer = "Bear" + "er synthetic-value-123456"
+    ghshape = "gh" + "p_" + "synthetic1234567890"
+    jwtshape = "ey" + "Jsynthetic.eyJsynthetic.signaturepart"
+    # 1. bearer/token-shaped detail (no '=' needed) refused, never logged
+    for bad in (bearer, "Authorization: " + bearer, ghshape, jwtshape,
+                "api_key synthetic-value-123456"):
+        run(["record", "--source", "hook:chilly-idle-watchdog", "--result", "wake",
+             "--at", "2500", "--detail", bad], log, expect=2)
+    checks += 1
+    if "synthetic-value" in log.read_text() or "synthetic1234567890" in log.read_text():
+        fails.append("secret-shaped detail reached log")
+    # 2. import paths apply the same central validation/sanitisation:
+    # workflow name, hook payload fields, cron counts cannot smuggle
+    # unvalidated/secret-shaped values into detail.
+    ghbad = pathlib.Path(td) / "runs-bad.json"
+    ghbad.write_text(json.dumps({"runs": [
+        {"name": bearer, "status": "completed", "conclusion": "success",
+         "createdAt": "1970-01-01T00:41:40Z", "durationMs": 1000},
+        {"name": "CI", "status": "completed", "conclusion": "success",
+         "createdAt": "1970-01-01T00:43:20Z", "durationMs": -5}]}))
+    out = run(["import-github-runs", "--file", str(ghbad)], log)
+    checks += 1
+    if out.get("imported") != 0: fails.append(f"bad github import accepted {out}")
+    hookbad = pathlib.Path(td) / "hook-bad.jsonl"
+    hookbad.write_text("\n".join(json.dumps(x) for x in [
+        {"started_at_ms": 2600000, "duration_ms": 500, "outcome": "silent",
+         "payload": {"idle_count": bearer, "wake": []}},
+        {"started_at_ms": 2660000, "duration_ms": -1, "outcome": "wake",
+         "payload": {"idle_count": 1, "wake": []}}]) + "\n")
+    out = run(["import-hook-log", "--file", str(hookbad)], log)
+    checks += 1
+    if out.get("imported") != 0: fails.append(f"bad hook import accepted {out}")
+    cronbad = pathlib.Path(td) / "cron-bad.json"
+    cronbad.write_text(json.dumps({"job_id": "chilly-pull-dispatcher-5m",
+        "last_run_at_utc": 2700, "last_status": "succeeded",
+        "running_runs": bearer, "queued_runs": 0}))
+    out = run(["import-cron-status", "--file", str(cronbad)], log, expect=2)
+    checks += 1
+    if out.get("imported") not in (0, None): fails.append(f"bad cron import accepted {out}")
+    checks += 1
+    if "synthetic-value" in log.read_text():
+        fails.append("import smuggled secret-shaped value into log")
+    # 4. future timestamps and negative detection durations refused
+    future = str(int(time.time()) + 86400)
+    run(["record", "--source", "hook:chilly-idle-watchdog", "--result", "wake",
+         "--at", future], log, expect=2)
+    run(["record", "--source", "hook:chilly-idle-watchdog", "--result", "wake",
+         "--at", "2500", "--detection-ms", "-5"], log, expect=2)
+    run(["record", "--source", "hook:chilly-idle-watchdog", "--result", "wake",
+         "--at", "nan"], log, expect=2)
+    ghfuture = pathlib.Path(td) / "runs-future.json"
+    ghfuture.write_text(json.dumps({"runs": [
+        {"name": "CI", "status": "completed", "conclusion": "success",
+         "createdAt": int(time.time()) + 86400, "durationMs": 1000}]}))
+    out = run(["import-github-runs", "--file", str(ghfuture)], log)
+    checks += 1
+    if out.get("imported") != 0: fails.append(f"future github import accepted {out}")
+    # 3. malformed pre-existing rows (valid source, missing/bad timestamp,
+    # bad result/detection/detail) are skipped, summary never crashes
+    with open(log, "a") as fh:
+        for row in ({"source": "hook:chilly-idle-watchdog"},
+                    {"source": "hook:chilly-idle-watchdog", "at": "soon",
+                     "result": "wake"},
+                    {"source": "hook:chilly-idle-watchdog", "at": None,
+                     "result": "wake"},
+                    {"source": "hook:chilly-idle-watchdog", "at": 2800,
+                     "result": "wake", "detection_ms": -9},
+                    {"source": "hook:chilly-idle-watchdog", "at": 2860,
+                     "result": "bogus"},
+                    {"source": "hook:chilly-idle-watchdog", "at": 2920,
+                     "result": "wake", "detail": bearer}):
+            fh.write(json.dumps(row) + "\n")
+    s3 = run(["summary", "--now", "3000"], log)
+    checks += 1
+    h3 = {x["source"]: x for x in s3.get("sources", [])}.get(
+        "hook:chilly-idle-watchdog", {})
+    if h3.get("count") != 4 or h3.get("last_trigger_at") != 2060:
+        fails.append(f"malformed rows not skipped cleanly {h3}")
 print("FAIL", fails) if fails else print(f"trigger_log checks pass: {checks}")
 sys.exit(1 if fails else 0)
