@@ -238,6 +238,36 @@ def comment_once(repo, number, key, body):
 def add_labels(repo, number, labels):
     api("POST", f"/repos/{repo}/issues/{number}/labels", {"labels": labels})
 
+
+def dispatch_workflow(repo, workflow):
+    """workflow_dispatch via API (token dispatch triggers workflows, unlike
+    token push). Returns True only on a confirmed dispatch response."""
+    out = api("POST", f"/repos/{repo}/actions/workflows/{workflow}/dispatches",
+              {"ref": "main"})
+    print(f"dispatch {workflow} -> {out}")
+    return out is not None
+
+def chain_cycle_stage06(repo):
+    """Schedule catch-up: auto-merge by GITHUB_TOKEN does not fire push
+    workflows, so a merged cycle PR would stall before Stage 06. On the
+    15m schedule, if main head is a cycle merge without its v0.1.NN tag,
+    dispatch cycle-tag + deploy + CI + Security. Idempotent: tag exists
+    means the chain already ran. Fail closed on unknown API state."""
+    head = api("GET", f"/repos/{repo}/commits/main")
+    if not isinstance(head, dict):
+        print("stage06 chain: main head unknown, fail closed"); return
+    msg = ((head.get("commit") or {}).get("message") or "").splitlines()[0]
+    m = re.search(r"cycle-(\d\d)", msg)
+    if not m:
+        print("stage06 chain: main head is not a cycle merge"); return
+    tag = f"v0.1.{int(m.group(1))}"
+    existing = api("GET", f"/repos/{repo}/git/ref/tags/{tag}")
+    if isinstance(existing, dict) and existing.get("ref"):
+        print(f"stage06 chain: {tag} exists, already chained"); return
+    print(f"stage06 chain: {tag} missing for {msg!r}, dispatching")
+    for wf in ("cycle-tag.yml", "deploy.yml", "ci.yml", "security.yml"):
+        dispatch_workflow(repo, wf)
+
 def handle_event(event_name, event, repo):
     sender = (event.get("sender") or {}).get("type", "")
     if sender == "Bot" and event_name == "issue_comment":
@@ -335,6 +365,7 @@ def handle_event(event_name, event, repo):
                              f"{', '.join(st['owners']) or 'unassigned'}. "
                              f"ACK +15m / ceiling 30m / verdict +60m. "
                              f"Escalate coordinator if unresolved.")
+        chain_cycle_stage06(repo)
         return
     # issues / issue_comment / pull_request: record trigger, state machine runs in dispatcher
     obj = event.get("issue") or event.get("pull_request") or {}
