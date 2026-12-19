@@ -21,6 +21,16 @@ function normalizeQaBase(raw){
   return v;
 }
 const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
+// Pentest (#323): QA credentials / storage-state session cookies must only
+// ever be sent to the staging host, even if QA_BASE_URL is poisoned to an
+// attacker host (normalizeQaBase passes unknown guest hosts through for
+// local dev). Exact https host, no userinfo. Fail closed, never log values.
+const CREDENTIAL_HOST_ALLOWLIST=['test.blackbyte.net'];
+function credentialHostAllowed(url){try{const u=new URL(url);return u.protocol==='https:'&&CREDENTIAL_HOST_ALLOWLIST.includes(u.hostname.toLowerCase())&&!u.username&&!u.password}catch{return false}}
+// Pentest (#323): authenticated / PII-bearing pages are never screenshotted
+// into CI artifacts (public repo); other fail screenshots mask form fields.
+const PII_SCREENSHOT_DROP_PAGES=['/checkout/','/my-account/','/my-esims/','/cart/'];
+async function screenshotPiiSafe(page,path,p){if(PII_SCREENSHOT_DROP_PAGES.includes(p)){console.log('SCREENSHOT-DROPPED-PII: '+p+' (no screenshot of PII-bearing page)');return}await page.screenshot({path,timeout:10000,mask:[page.locator('input,textarea,select')]}).catch(()=>{})}
 // ALP-8 (#91) full matrix: 7 widths x light/dark x these 7 pages = 98
 // cells (docs/QA-ALP7-ALP8-2026-12-17.md). Per-PR default stays the lean
 // 34-cell set below; QA_FULL_MATRIX=1 reruns all 98 (nightly/manual).
@@ -261,7 +271,7 @@ async function runCell(scheme,w,p){
       toggles.forEach(s=>bad.push(s));
     }
   }catch(e){bad.push('goto:'+e.message)}
-  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await page.screenshot({path:`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,timeout:10000}).catch(()=>{})}
+  const uniq=[...new Set(bad)]; if(uniq.length){bad.length=0;bad.push(...uniq);fails.push(`${scheme} ${w} ${p}: ${bad.join(' | ')}`); await screenshotPiiSafe(page,`qa-screenshots/fail-${scheme}-${w}${p.replaceAll('/','_')}.png`,p)}
   await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
   console.log('QA-COMBO done',scheme,w,p,((Date.now()-gateT0)/1000).toFixed(1)+'s','fails='+fails.length);
 }
@@ -299,6 +309,7 @@ async function runLoggedInCheckout(){
     else console.log('SKIP-LOGGED-IN: QA_STORAGE_STATE/QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
     return;
   }
+  if(!credentialHostAllowed(base)){fails.push('logged-in-checkout: credential host not allowlisted (test.blackbyte.net only); refusing to send QA credentials/storage state');return}
   checkDeadline('logged-in-checkout');
   console.log('QA-COMBO start logged-in-checkout 390 light');
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844},...(state?{storageState:state}:{})});
@@ -306,6 +317,7 @@ async function runLoggedInCheckout(){
   try{
     if(!state){
       await page.goto(base+'/my-account/',{waitUntil:'domcontentloaded',timeout:30000});
+      if(!credentialHostAllowed(page.url()))throw new Error('credential host not allowlisted after redirect; refusing to fill QA credentials');
       const form=page.locator('form.woocommerce-form-login').first();
       if(!(await form.count()))throw new Error('password-login-form-missing (email-code only: provide QA_STORAGE_STATE)');
       await form.locator('input[name="username"]').fill(user);
@@ -314,6 +326,7 @@ async function runLoggedInCheckout(){
       await page.waitForTimeout(800);
     }
     await page.goto(base+'/checkout/',{waitUntil:'domcontentloaded',timeout:30000});
+    if(!credentialHostAllowed(page.url()))throw new Error('credential host not allowlisted at checkout; session not used off-allowlist');
     await page.waitForTimeout(800);
     const info=await page.evaluate(()=>({loggedIn:document.body.classList.contains('logged-in')||!!document.querySelector('a[href*="logout"]'),overflow:document.documentElement.scrollWidth>document.documentElement.clientWidth+1}));
     const path=new URL(page.url()).pathname;
@@ -322,7 +335,7 @@ async function runLoggedInCheckout(){
     // redirect or any other landing is a failure. No order is placed.
     if(path!=='/checkout/'&&path!=='/cart/')fails.push('logged-in-checkout: unexpected landing '+path);
     if(info.overflow)fails.push('logged-in-checkout: horizontal overflow at 390');
-    await page.screenshot({path:'qa-screenshots/logged-in-checkout-390.png',timeout:10000}).catch(()=>{});
+    console.log('SCREENSHOT-DROPPED-PII: logged-in-checkout (no screenshot of authenticated page)');
   }catch(e){fails.push('logged-in-checkout:'+e.message)}
   await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
   console.log('QA-COMBO done logged-in-checkout fails='+fails.length);
