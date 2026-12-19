@@ -294,6 +294,17 @@
 		if (first) first.focus({ preventScroll: true });
 	}
 	function restorePicker(kind) { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } }
+	/* Issue #181: intentional stored language vs stale switch-back
+	   cookies. Intent needs stored non-en code + matching cookie and
+	   no chilly_language=en (English switch-back sets en, round 2). */
+	function chillyStoredLanguageIntent(stored, cookie) {
+		if (!stored || stored === 'en' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(stored)) return null;
+		var vals = [], re = /(?:^|; )chilly_language=([^;]+)/g, m;
+		while ((m = re.exec(cookie || ''))) vals.push(decodeURIComponent(m[1]));
+		if (vals.indexOf('en') > -1) return null;
+		if (vals.indexOf(stored) > -1) return stored;
+		return (cookie || '').indexOf('googtrans=/en/' + stored) > -1 ? stored : null;
+	}
 	function syncPickerInitial() {
 		['currency', 'language'].forEach(function (kind) {
 			var data = pickerOptions(kind), stored = restorePicker(kind);
@@ -314,7 +325,16 @@
 			} else {
 				current = stored || 'USD';
 			}
-			if (kind === 'language' && actual === 'en') {
+			var intent = kind === 'language' && actual === 'en' ? chillyStoredLanguageIntent(stored, document.cookie) : null;
+			if (intent) {
+				/* Issue #181: cart/checkout are server-English; restore the
+				   language the user already chose instead of clearing it.
+				   Pill syncs to intent below; Translate loads only because
+				   a prior explicit choice exists (fresh page stays lazy). */
+				current = intent;
+				data.opts.forEach(function (o) { if (o.value.toLowerCase() === intent.toLowerCase()) current = o.value; });
+				applyLanguage(intent);
+			} else if (kind === 'language' && actual === 'en') {
 				/* ALP-98 round 2: English page + stale translation cookies
 				   (switch-back from /es/ or /fr/) self-heals before legacy
 				   Translate can re-translate: clear every variant, sync
