@@ -14,7 +14,7 @@ A comment counts only when all hold; otherwise it is reported in
 - Trusted author only (`untrusted_author`); agents post as the repo owner
   account, a fork/random author can never ACK or verdict a slice.
 - First line is the exact template with the exact full 40-hex head:
-  - `HANDOFF head=<40hex> next owners qa-playwright, pentest-security, defect-hunter in parallel. ACK due +15m verdict due +60m`
+  - `HANDOFF head=<40hex> next owners qa-playwright,pentest-security,defect-hunter in parallel. ACK due +15m verdict due +60m`
   - `ACK <agent> <YYYY-MM-DD HH:MM Asia/Dubai> lease-30m head=<40hex>`
   - `VERDICT PASS|FAIL <agent> head=<40hex>`
   Abbreviated head, `head <sha>` without `=`, or head on a later line is
@@ -84,3 +84,5 @@ are fixed in code instead of adding a receiver.
   rejected by `idle_watchdog.py`, same-issue lease is the respawn path,
   respawn dedupe key is pr+agent+head+level (guardrails) /
   lane+issue+level+drop-epoch (watchdog, PR 336 caps slice).
+
+Fix loop 2026-12-19: negative active_validation clamps to 0 (cap 3 absolute in evaluate and order_validation_queue); string/bytes next_owners rejected; gemini-prefixed retired variants rejected; HANDOFF csv is unspaced (generator and classifier agree, spaced or duplicate owners uncountable); ACK timestamps must be real calendar times.
