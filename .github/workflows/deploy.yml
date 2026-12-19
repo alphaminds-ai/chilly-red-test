@@ -1,11 +1,19 @@
 name: Deploy staging
 
-# Staging only (test.blackbyte.net). Live is parked: no live deploy job.
+# SPEC-059 Stage 06 Deployment & Release. Staging only (test.blackbyte.net). Live is parked: no live deploy job.
 on:
   push:
     branches: [main]
     paths:
       - 'wp-content/**'
+      - 'docs/cycles/**'
+      - 'specs/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+      - 'config/supplier-secrets.manifest.json'
+      - 'scripts/supplier_secrets_deploy.py'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -18,6 +26,9 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to staging via FTPS
+    # SPEC-061: secrets deploy only from main of the canonical repository
+    # (push or manual dispatch). Never pull requests, never forks.
+    if: github.repository == 'alphaminds-ai/chilly-red-test' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -33,14 +44,14 @@ jobs:
         with:
           php-version: '8.2'
           coverage: none
-      - name: Pre-deploy gates
+      - name: Stage 06 pre-deploy gates
         run: |
           find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
           python3 scripts/security_gate.py
           python3 scripts/check_assets.py
       - name: Write deploy marker (ALP-67 cache purge trigger)
         run: echo "$GITHUB_SHA" > wp-content/.chilly-deploy-marker
-      - name: Deploy wp-content to staging via FTPS
+      - name: Stage 06 deploy wp-content to staging via FTPS
         uses: SamKirkland/FTP-Deploy-Action@8e83cea8672e3fbcbb9fdafff34debf6ae4c5f65 # v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
@@ -55,6 +66,30 @@ jobs:
             **/.git*/**
             **/node_modules/**
             **/*.map
+      - name: SPEC-061 supplier secrets presence check (names only, redacted)
+        env:
+          ESIMACCESS_API_KEY: ${{ secrets.ESIMACCESS_API_KEY }}
+          ESIMACCESS_API_SECRET: ${{ secrets.ESIMACCESS_API_SECRET }}
+          MULTIBYTE_API_TOKEN: ${{ secrets.MULTIBYTE_API_TOKEN }}
+          QUADCELL_API_KEY: ${{ secrets.QUADCELL_API_KEY }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+        run: python3 scripts/supplier_secrets_deploy.py
+      - name: SPEC-061 copy present supplier secrets to private staging config (fail-closed)
+        if: vars.STAGING_SUPPLIER_SECRETS_ENABLED == 'true'
+        env:
+          ESIMACCESS_API_KEY: ${{ secrets.ESIMACCESS_API_KEY }}
+          ESIMACCESS_API_SECRET: ${{ secrets.ESIMACCESS_API_SECRET }}
+          MULTIBYTE_API_TOKEN: ${{ secrets.MULTIBYTE_API_TOKEN }}
+          QUADCELL_API_KEY: ${{ secrets.QUADCELL_API_KEY }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          STAGING_PRIVATE_CONFIG_DIR: ${{ vars.STAGING_PRIVATE_CONFIG_DIR }}
+          STAGING_SUPPLIER_SECRETS_ENABLED: ${{ vars.STAGING_SUPPLIER_SECRETS_ENABLED }}
+        run: python3 scripts/supplier_secrets_deploy.py --apply
       - name: Purge staging LiteSpeed cache (ALP-67)
         run: |
           # Cache-busted request bypasses LiteSpeed, loads WP, and the
@@ -62,8 +97,16 @@ jobs:
           curl -fsSL --retry 5 --retry-delay 5 --max-time 60 "https://test.blackbyte.net/?deploycb=$GITHUB_SHA" -o /dev/null
           sleep 2
           curl -fsSI --max-time 60 https://test.blackbyte.net/ | grep -i 'x-litespeed-cache' || true
-      - name: Smoke check staging (follow redirects)
+      - name: Stage 06 smoke check staging (follow redirects)
         run: |
           curl -fsSL --retry 5 --retry-delay 5 --max-time 60 https://test.blackbyte.net/ -o /tmp/home.html
           grep -qi 'chilly' /tmp/home.html
           echo 'Staging smoke check passed.'
+      - name: Stage 06 upload changelog artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage06-release-changelog
+          path: CHANGELOG.md
+          if-no-files-found: ignore
+          retention-days: 14

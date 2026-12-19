@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Cycle 04 verdict-gate (SPEC-061, issue #250) T-061-1/2."""
+import pathlib, sys
+root=pathlib.Path(__file__).resolve().parents[2]
+fails=[]
+def check(path, needles):
+    p=root/path
+    if not p.exists(): fails.append(f'missing {path}'); return
+    t=p.read_text(errors='ignore')
+    for n in needles:
+        if n not in t: fails.append(f'{path} missing {n!r}')
+check('scripts/factory_handover.py', ['VERDICT\\s+(PASS|FAIL)', 'Anchored (#255)'])
+check('docs/cycles/cycle-04/requirements.md', ['Stage 01','T-061-1'])
+check('docs/cycles/cycle-04/tasks.mmd', ['flowchart'])
+print('FAIL',fails) if fails else print('cycle 04 verdict-gate pass')
+sys.exit(1 if fails else 0)

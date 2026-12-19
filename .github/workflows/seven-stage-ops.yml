@@ -1,0 +1,82 @@
+name: Seven-stage operations
+
+# SPEC-059 Stage 07 Operations & Maintenance. Staging only while live is
+# parked; no live monitoring claim. Dry-run ON. Gemini retired/removed.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+  workflow_run: # zizmor: ignore[dangerous-triggers] staging synthetic only, default-branch code, no PR-head checkout
+    workflows: [Deploy staging]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seven-stage-ops
+  cancel-in-progress: false
+
+jobs:
+  stage07-operations:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    name: Stage 07 operations synthetic and monitoring (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Stage 07 checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stage 07 synthetic home/search/cart/checkout/account (staging)
+        run: |
+          set -u
+          fail=0
+          for path in "/" "/?s=india" "/cart/" "/checkout/" "/my-account/"; do
+            code=$(curl -sSL -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 5 --max-time 60 "https://test.blackbyte.net${path}" || echo 000)
+            echo "synthetic ${path} -> ${code}" | tee -a stage07-incident-report.txt
+            case "$code" in 2*|3*) ;; *) fail=1 ;; esac
+          done
+          echo "supplier dry-run: no live supplier call, dry-run ON" >> stage07-incident-report.txt
+          echo "payment webhook dry-run: no live charge, dry-run ON" >> stage07-incident-report.txt
+          exit $fail
+      - name: Stage 07 TLS expiry check (staging)
+        run: |
+          echo | openssl s_client -connect test.blackbyte.net:443 -servername test.blackbyte.net 2>/dev/null \
+            | openssl x509 -noout -enddate | tee -a stage07-incident-report.txt
+      - name: Stage 07 upload incident report artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage07-incident-report
+          path: stage07-incident-report.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stage 07 HANDOFF on success (next owner cicd-devsecops)
+        if: success()
+        run: echo "HANDOFF stage07 healthy staging; next owners cicd-devsecops + defect-hunter; feedback 07 -> 01 on incident only." >> "$GITHUB_STEP_SUMMARY"
+
+  stage07-alert:
+    name: Stage 07 deduplicated incident alert
+    needs: stage07-operations
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Stage 07 create deduplicated incident ticket (fingerprint)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          fingerprint="stage07-synthetic-staging"
+          existing=$(gh issue list --state open --search "$fingerprint in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Stage 07 synthetic failure repeated. Fingerprint: $fingerprint. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Owner: cicd-devsecops. ACK due 30m."
+          else
+            gh issue create --title "[stage07] synthetic failure staging fingerprint:$fingerprint" \
+              --body "Auto-generated Stage 07 incident ticket (SPEC-059). Severity: p2. Owner: cicd-devsecops. ACK due 30m, verdict per docs/FACTORY-SLA.md. Root cause required; feedback 07 -> 01 before fix. Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Staging only, live parked, dry-run ON."
+          fi
+

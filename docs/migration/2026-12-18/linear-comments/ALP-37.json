@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-37",
+  "github_issue_number": 120,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/120",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-37/spec-019-scrum-master-sdlc-management-agents-27-active",
+  "title": "[SPEC-019] Scrum Master + SDLC Management agents (27 active)",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "454bd1b1-a3d7-4728-9ad1-93d9e0c3e5d6",
+      "body": "Proactive closure 2026-12-17 (Sohail directive). Done: Scrum+SDLC SPEC-019 implemented, commit 5449fb7, tests pass. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:14:39.549Z",
+      "updatedAt": "2026-12-17T15:14:39.522Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

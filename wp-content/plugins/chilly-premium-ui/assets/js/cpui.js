@@ -273,6 +273,10 @@
     return svg;
   }
   function rebuild() {
+    // SPEC-012: keep legacy data-chilly-theme in sync with the single
+    // source of truth html[data-theme] (legacy plugins key dark CSS off it).
+    var _theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    if (document.documentElement.getAttribute('data-chilly-theme') !== _theme) document.documentElement.setAttribute('data-chilly-theme', _theme);
     var header = document.querySelector('header.chilly-header') || document.querySelector('header');
     if (!header) return;
     var inner = header.querySelector('.chilly-header__inner') || header;
@@ -326,9 +330,20 @@
         return a;
       }]
     ];
+    var selects = header.querySelectorAll('select');
     var ordered = need.map(function (item) {
       return actions.querySelector(item[0]) || item[1]();
     });
+    // Idempotent (#244 cart hang, CWE-400): appendChild of existing nodes
+    // queues childList mutations, so unconditional rebuild + a body-wide
+    // MutationObserver loops forever and freezes cart/checkout. Only
+    // touch the DOM when something is actually missing/out of order.
+    var current = Array.prototype.slice.call(actions.children);
+    var inOrder = current.length === ordered.length &&
+      ordered.every(function (el, i) { return current[i] === el; });
+    var alreadyOrdered = inOrder;
+    if (alreadyOrdered && !selects.length) return;
+    Array.prototype.forEach.call(selects, function (sel) { sel.remove(); });
     ordered.forEach(function (el) { actions.appendChild(el); });
     show(actions);
   }
@@ -336,14 +351,24 @@
   document.addEventListener('DOMContentLoaded', rebuild);
   setTimeout(rebuild, 800);
   setTimeout(rebuild, 2000);
-  var rebuilding = false;
+  // Debounced, self-disconnecting observer scoped to the header only
+  // (never the whole body subtree: cart/checkout blocks mutate body
+  // constantly and rebuild() itself mutates the header): rebuild
+  // mutations must never retrigger rebuild. No polling interval.
+  var scheduled = false;
   var obs = new MutationObserver(function () {
-    if (rebuilding) return;
-    rebuilding = true;
-    try { rebuild(); } finally { rebuilding = false; }
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(function () {
+      scheduled = false;
+      obs.disconnect();
+      try { rebuild(); } finally {
+        if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
+      }
+    }, 100);
   });
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  setInterval(rebuild, 1000);
+  var headerEl = document.querySelector('header.chilly-header') || document.querySelector('header');
+  if (headerEl) obs.observe(headerEl, { childList: true, subtree: true });
 })();
 
 /* ALP-105 / US-007: local QR encoder (byte mode, ECC M, versions 1-10)

@@ -506,15 +506,61 @@ function cpui_guest_hidden_page_slugs() {
 	return array( 'admin-analytics', 'supplier-ops' );
 }
 
+
+/**
+ * Issue #199: live guide articles are legacy standalone documents
+ * under /guides/<slug>/, not WordPress pages or posts (verified
+ * staging REST: no page/post exists for them), so no WP_Query can
+ * discover them. This filterable registry is their route catalogue,
+ * same pattern as cpui_guard_seo_slugs(); titles are the articles'
+ * live titles. Add/remove guides via the cpui_guide_articles filter
+ * or by migrating an article to a child page (deduped by slug).
+ *
+ * @return array<string,string> slug => title
+ */
+function cpui_guide_articles() {
+	return apply_filters(
+		'cpui_guide_articles',
+		array(
+			'install-esim-iphone'  => __( 'How to install an eSIM on iPhone', 'chilly-premium-ui' ),
+			'install-esim-samsung' => __( 'How to install an eSIM on Samsung Galaxy', 'chilly-premium-ui' ),
+			'esim-not-working'     => __( 'eSIM not working? Fix checklist', 'chilly-premium-ui' ),
+			'apn-settings'         => __( 'eSIM APN settings', 'chilly-premium-ui' ),
+			'esim-compatibility'   => __( 'Is my phone eSIM compatible?', 'chilly-premium-ui' ),
+			'keep-your-number'     => __( 'Keep your main number with a travel eSIM', 'chilly-premium-ui' ),
+			'top-up-esim'          => __( 'How to top up your eSIM', 'chilly-premium-ui' ),
+		)
+	);
+}
+
 /**
  * [chilly_premium_guides limit="12"]
- * Latest published posts, plus published pages as a secondary list.
- * Native WP_Query only.
+ * Every published guide article (child page of the Guides page, issue
+ * #199), plus latest published posts, plus other published pages as a
+ * secondary help list. Native WP_Query only, nothing hardcoded: guide
+ * articles are pages under /guides/, not posts, so a posts-only query
+ * wrongly reported "No guides published yet." while they were live.
  */
 function cpui_sc_guides( $atts ) {
 	$atts  = shortcode_atts( array( 'limit' => 12 ), $atts, 'chilly_premium_guides' );
 	$limit = max( 1, (int) $atts['limit'] );
 
+	$guides_page = get_page_by_path( 'guides' );
+	$guide_pages = new WP_Query(
+		array(
+			'post_type'           => 'page',
+			'post_status'         => 'publish',
+			'post_parent'         => $guides_page ? (int) $guides_page->ID : -1, // No Guides page: match nothing, never top-level pages.
+			'posts_per_page'      => 100,
+			'orderby'             => array(
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			),
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		)
+	);
+	$guide_ids = array_map( 'intval', wp_list_pluck( $guide_pages->posts, 'ID' ) );
 	$posts = new WP_Query(
 		array(
 			'post_type'           => 'post',
@@ -524,6 +570,25 @@ function cpui_sc_guides( $atts ) {
 			'no_found_rows'       => true,
 		)
 	);
+	$seen_guide_slugs = array_map(
+		function ( $guide_post ) {
+			return $guide_post->post_name;
+		},
+		$guide_pages->posts
+	);
+	$legacy_guides = array();
+	foreach ( cpui_guide_articles() as $guide_slug => $guide_title ) {
+		$guide_slug = sanitize_title( $guide_slug );
+		if ( '' === $guide_slug || in_array( $guide_slug, $seen_guide_slugs, true ) ) {
+			continue;
+		}
+		$seen_guide_slugs[] = $guide_slug;
+		$legacy_guides[] = array(
+			'slug'  => $guide_slug,
+			'title' => (string) $guide_title,
+		);
+	}
+	$has_guides = $guide_pages->have_posts() || $posts->have_posts() || ! empty( $legacy_guides );
 	$pages = get_pages(
 		array(
 			'sort_column' => 'post_title',
@@ -536,8 +601,14 @@ function cpui_sc_guides( $atts ) {
 	$pages = array_values(
 		array_filter(
 			(array) $pages,
-			function ( $page ) {
+			function ( $page ) use ( $guide_ids, $guides_page ) {
 				if ( '' === trim( (string) get_the_title( $page ) ) ) {
+					return false;
+				}
+				// Issue #199: guides are listed above; never duplicate
+				// them (or the index itself) in the truncated help list.
+				if ( in_array( (int) $page->ID, $guide_ids, true )
+					|| ( $guides_page && (int) $page->ID === (int) $guides_page->ID ) ) {
 					return false;
 				}
 				if ( in_array( $page->post_name, cpui_guest_hidden_page_slugs(), true )
@@ -553,6 +624,33 @@ function cpui_sc_guides( $atts ) {
 	ob_start();
 	?>
 	<div class="cpui cpui-guides">
+		<?php if ( $guide_pages->have_posts() ) : ?>
+			<div class="cpui-grid cpui-grid-guides">
+				<?php while ( $guide_pages->have_posts() ) : $guide_pages->the_post(); ?>
+					<article class="cpui-card cpui-guide-card">
+						<?php if ( has_post_thumbnail() ) : ?>
+							<a href="<?php the_permalink(); ?>"><?php the_post_thumbnail( 'medium', array( 'class' => 'cpui-guide-img', 'loading' => 'lazy' ) ); ?></a>
+						<?php endif; ?>
+						<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+						<p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?></p>
+						<a class="cpui-btn cpui-btn-ghost" href="<?php the_permalink(); ?>"><?php esc_html_e( 'Read guide', 'chilly-premium-ui' ); ?></a>
+					</article>
+				<?php endwhile; ?>
+			</div>
+			<?php wp_reset_postdata(); ?>
+		<?php endif; ?>
+
+		<?php if ( $legacy_guides ) : ?>
+			<div class="cpui-grid cpui-grid-guides">
+				<?php foreach ( $legacy_guides as $legacy_guide ) : ?>
+					<article class="cpui-card cpui-guide-card">
+						<h3><a href="<?php echo esc_url( home_url( '/guides/' . $legacy_guide['slug'] . '/' ) ); ?>"><?php echo esc_html( $legacy_guide['title'] ); ?></a></h3>
+						<a class="cpui-btn cpui-btn-ghost" href="<?php echo esc_url( home_url( '/guides/' . $legacy_guide['slug'] . '/' ) ); ?>"><?php esc_html_e( 'Read guide', 'chilly-premium-ui' ); ?></a>
+					</article>
+				<?php endforeach; ?>
+			</div>
+		<?php endif; ?>
+
 		<?php if ( $posts->have_posts() ) : ?>
 			<div class="cpui-grid cpui-grid-guides">
 				<?php while ( $posts->have_posts() ) : $posts->the_post(); ?>
@@ -568,7 +666,9 @@ function cpui_sc_guides( $atts ) {
 				<?php endwhile; ?>
 			</div>
 			<?php wp_reset_postdata(); ?>
-		<?php else : ?>
+		<?php endif; ?>
+
+		<?php if ( ! $has_guides ) : ?>
 			<?php echo cpui_notice( __( 'No guides published yet.', 'chilly-premium-ui' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		<?php endif; ?>
 

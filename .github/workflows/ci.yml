@@ -1,5 +1,15 @@
 name: CI
 
+# SPEC-059 seven stages: 01-03 gate job, 04 implementation (quality job
+# steps), 05 tests/security/Playwright (qa shards + stage6 slices = Stage 05),
+# 06 deploy.yml, 07 seven-stage-ops.yml. Required job names unchanged.
+# Lane B QA optimization: four-way QA shards (light/dark x mobile/desktop,
+# union of widths/pages unchanged), Playwright browser cache keyed by the
+# pinned Playwright version, full tests/run.py as a parallel job, and all
+# four Stage 6 slices as named parallel jobs. Aggregator/required check
+# names (QA gate (Playwright), quality, Stage 6 security/defect, Stage
+# 01-03) are preserved verbatim.
+
 on:
   push:
     branches: [main]
@@ -9,9 +19,13 @@ on:
 permissions:
   contents: read
 
+# Per-PR / per-branch group (#244): one PR's run must never cancel another
+# PR's required QA gate (cancelled 3x on PR #260). Within the same PR a
+# superseded run is cancelled so a slow/stale QA gate cannot block the
+# queue; push-to-main runs are never cancelled.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality:
@@ -32,16 +46,16 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
-      - name: Lint PHP
+      - name: Stage 04 implementation PHP lint
         run: find wp-content -name '*.php' -print0 | xargs -0 -r -n1 php -l
-      - name: Secret scan
+      - name: Stage 05 security secret scan
         run: |
           if grep -RInE --exclude-dir=.git '(BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})' .; then
             echo '::error::Possible committed secret found'
             exit 1
           fi
           echo 'No committed secret patterns found.'
-      - name: TDD gate
+      - name: Stage 04/05 TDD gate
         run: |
           test -d specs
           test -d tests
@@ -51,18 +65,33 @@ jobs:
           else
             echo 'No PHPUnit suite in repo; spec and test directories verified.'
           fi
-      - name: OWASP DevSecOps gate
+          python3 tests/agents/test_factory_handover.py
+      - name: Stage 05 OWASP DevSecOps gate
         run: python3 scripts/security_gate.py
-      - name: Asset build check
+      - name: SPEC-061 supplier secrets wiring test (names only)
+        run: python3 tests/security/test_supplier_secrets_wiring.py
+      - name: Stage 04 asset build check
         run: |
           python3 scripts/check_assets.py
           find wp-content -name '*.js' -not -path '*/node_modules/*' -print0 | xargs -0 -r -n1 node --check
           node --check scripts/qa_gate.mjs
 
-  qa:
-    name: QA gate (Playwright)
+  qa-shard:
+    name: QA shard (${{ matrix.scheme }}-${{ matrix.form }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scheme: light
+            form: mobile
+          - scheme: light
+            form: desktop
+          - scheme: dark
+            form: mobile
+          - scheme: dark
+            form: desktop
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -74,40 +103,132 @@ jobs:
           node-version: '20'
       - name: Check assets
         run: python3 scripts/check_assets.py
-      - name: Install Playwright Chromium
+      - name: Restore Playwright browser cache
+        id: playwright-cache
         if: vars.QA_BASE_URL != ''
+        uses: actions/cache@0400d5f644dc74513175e3cd8d07132dd4860809 # v4.2.4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-1.66.1-chromium
+      - name: Install Playwright (pinned)
+        if: vars.QA_BASE_URL != ''
+        run: npm install --no-save playwright@1.66.1
+      - name: Install Playwright Chromium and system deps (cache miss)
+        if: vars.QA_BASE_URL != '' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - name: Verify cached Chromium launches (cache hit)
+        if: vars.QA_BASE_URL != '' && steps.playwright-cache.outputs.cache-hit == 'true'
         run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
-      - name: Run QA gate
+          node -e "import('playwright').then(async m=>{const b=await m.chromium.launch();await b.close();console.log('cached chromium launch ok')})" || npx playwright install --with-deps chromium
+      - name: Stage 05 Playwright QA gate shard
+        timeout-minutes: 15
         if: vars.QA_BASE_URL != ''
         env:
           QA_BASE_URL: ${{ vars.QA_BASE_URL }}
+          QA_SCHEME: ${{ matrix.scheme }}
+          QA_FORM_FACTOR: ${{ matrix.form }}
+          QA_DEADLINE_MS: '720000'
         run: node scripts/qa_gate.mjs
-      - name: Upload QA artifacts
+      - name: Stage 05 upload QA test reports artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: qa-artifacts
-          path: qa-artifacts/
+          name: qa-artifacts-${{ matrix.scheme }}-${{ matrix.form }}
+          path: qa-screenshots/
           if-no-files-found: ignore
           retention-days: 7
 
+  qa:
+    name: QA gate (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: qa-shard
+    steps:
+      - run: echo 'QA gate shards (light/dark x mobile/desktop) passed.'
+  full-suite:
+    name: Stage 05 full TDD suite (tests/run.py)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stage 05 full TDD suite
+        run: |
+          set -o pipefail
+          python3 tests/run.py 2>&1 | tee full-suite-report.txt
+      - name: Stage 05 upload full suite report artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: full-suite-report
+          path: full-suite-report.txt
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Lane B QA shard optimization regression
+        run: python3 tests/ci/test_qa_shard_optimization.py
+  stage6-functional:
+    name: Stage 6 functional slice
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Stage 6 functional checkout (qa-playwright journeys/controls)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stage 6 functional gate and QA gate timeout regression
+        run: python3 scripts/stage6_gate.py --slice functional && python3 tests/agents/test_qa_gate_timeout.py && python3 tests/ci/test_qa_shard_optimization.py
   stage6-security:
     name: Stage 6 security slice
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Stage 6 security checkout (pentest-security OWASP/headers)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: python3 scripts/security_gate.py && python3 scripts/stage6_gate.py --slice security
+      - name: Stage 6 security gate, OWASP gate and supplier secrets wiring
+        run: python3 scripts/security_gate.py && python3 scripts/stage6_gate.py --slice security && python3 tests/security/test_supplier_secrets_wiring.py
   stage6-defect:
     name: Stage 6 defect slice
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Stage 6 defect checkout (defect-hunter reproduction/fingerprint)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - run: python3 scripts/stage6_gate.py --slice defect && python3 tests/agents/test_stage6_parallel_quality.py
+      - name: Stage 6 defect gate and parallel quality regression
+        run: python3 scripts/stage6_gate.py --slice defect && python3 tests/agents/test_stage6_parallel_quality.py
+  stage6-frontend:
+    name: Stage 6 frontend slice
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Stage 6 frontend checkout (ui-ux-design visual/responsive/light-dark)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stage 6 frontend gate and dark/light theme regression
+        run: python3 scripts/stage6_gate.py --slice frontend && python3 tests/theme/test_dark_light.py
+
+  stage01-03:
+    name: Stage 01-03 requirements design planning gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Stage 01 checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Stage 01 requirements/spec, 02 design contract, 03 tasks.mmd check
+        run: python3 scripts/seven_stage_gate.py
+      - name: Stage 01-03 upload requirements/specs/tasks report artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: stage01-03-requirements-specs-tasks
+          path: seven-stage-report.json
+          if-no-files-found: ignore
+          retention-days: 14

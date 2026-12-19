@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-9",
+  "github_issue_number": 92,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/92",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-9/supplier-api-multibyte-rate-sheet-and-quadcell-mapping",
+  "title": "[supplier-api] Multibyte rate sheet and Quadcell mapping",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "27c1db8f-2157-47f5-93bf-a33b6f1ee208",
+      "body": "Review pickup 2026-12-17: cannot close honestly. SPEC-010 intake/validator ready and tests pass, but Multibyte rate sheet/token/rate-plan and Quadcell codes/prices + margin/publish approval still pending external. Moving In Review -> Backlog (blocked) so review queue is truthful; Gemini way-out: draft replicas blank-price, chase existing supplier threads, no invented prices. Reopen to In Progress when inputs arrive.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:07:25.663Z",
+      "updatedAt": "2026-12-17T15:07:25.648Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a16b604e-bac7-4130-b211-925ad479dcc3",
+      "body": "Assignment sync 2026-12-17 (SPEC-008 W2 supplier contract): Owner agent:supplier-api. Contributors agent:product. Validators agent:plugin-build (consumer ALP-18 usage) + agent:qa-playwright. Acceptance: rate-mapping/usage contract + mocks, T-API-C08b staleness/cache, dry-run only, no live orders, keys never in Linear/Git. Status: In Review, blocked pending supplier inputs per description - not Done. Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:43.419Z",
+      "updatedAt": "2026-12-17T14:07:43.395Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "a321b82c-22c6-4875-848e-cc15fcb8c41b",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:supplier-api (single owner, stay in lane). Validator: finance-billing. Status: Todo. Awaiting Multibyte rate sheet/token (external) + Quadcell mapping. Dry-run ON, no live orders/spend, no keys in Linear/Git. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:20.356Z",
+      "updatedAt": "2026-12-17T14:05:20.343Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

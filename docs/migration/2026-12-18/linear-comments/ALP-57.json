@@ -1,0 +1,119 @@
+{
+  "linear_id": "ALP-57",
+  "github_issue_number": 140,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/140",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-57/defect-hunter-destinations-renders-all-destinations-block-twice",
+  "title": "[defect-hunter] /destinations/ renders All destinations block twice + duplicate filter/grid IDs (staging)",
+  "expected_comments_count_from_2026_12_18_export": 7,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 7,
+  "comments": [
+    {
+      "id": "b39f7f7f-2d15-4143-830b-26f0c29ebda1",
+      "body": "Defect-hunter retest 2026-12-17 22:1x Dubai (SPEC-015/027): PR #9 merged, Deploy staging success main e186c12. Playwright CLI 390px /destinations/: headings 'All destinations'=1, #cpui-dest-filter=1, #cpui-dest-grid=1, search inputs=1. PASS. QA gate to confirm before Done. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:28:50.963Z",
+      "updatedAt": "2026-12-17T18:28:50.879Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "3165be72-424f-412c-a84d-b062d2604d38",
+      "body": "Independent defect-hunter spot-check 2026-12-17 ~22:20 Asia/Dubai (staging only, live parked, dry-run ON, no duplicate fix): curl x2 /destinations/ 200 cpui-destinations x1, cpui-dest-filter/grid IDs x1 each, duplicate IDs none. Playwright CLI 390 light + 1440 dark (html[data-theme=dark]): All destinations heading x1, block/filter/grid/search x1, dup IDs [], overflow false, console errors 0. PR #9 merged, PR #2 closed superseded, PR #10 (ALP-67/68/69) open. Verdict: Done confirmed, no regression/reopen. Evidence workspace/chilly-defect-hunter/2026-12-17-alp57-spotcheck/REPORT.md",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:23:12.769Z",
+      "updatedAt": "2026-12-17T18:23:12.750Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "501ccc65-df31-4041-8706-111dda819e85",
+      "body": "Station6 retest PASS 2026-12-17: PR #9 merged e186c12, PR #2 closed superseded, staging deploy success, LiteSpeed+Cloudflare purge. Playwright CLI /destinations/ 390 light + 1440 dark: All destinations x1, cpui-dest-filter x1, cpui-dest-grid x1, chilly-dest-filter x0, duplicate IDs none, filter 'United Arab' -> 1 visible, overflow false, console 0. Done confirmed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:17:21.948Z",
+      "updatedAt": "2026-12-17T18:17:21.931Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e9599c59-d579-48e3-9201-d6b8826d0265",
+      "body": "Validated Done 2026-12-17 (Playwright CLI, staging, live parked, dry-run ON).\nPR #9 merged main e186c12, CI+Deploy staging success, LiteSpeed purged.\nFix: page-destinations single-source (pattern only, removed post-content duplicate shortcode), pattern drops second filter bar. TDD test_alp57 failing-first wired tests/run.py (33 specs pass).\nQA clean URL /destinations/: heads Destinations + All destinations x1, duplicate IDs none, search filters 1, broken images 0, no overflow.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:16:15.444Z",
+      "updatedAt": "2026-12-17T18:16:15.430Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "394cd158-68f2-4aa8-938c-c41dcbcb8ff4",
+      "body": "Lane B defect-hunter/backend re-verification 2026-12-17 ~22:00 Asia/Dubai (staging test.blackbyte.net only, live parked, dry-run ON, no spend).\n\nReproduced twice independently: curl x2 HTTP 200, cpui-destinations x2, id=cpui-dest-filter x2, id=cpui-dest-grid x2, only duplicate IDs on page; Playwright CLI DOM: All destinations h2 x2, .cpui-destinations x2, filter/grid IDs x2, theme chilly-dest-filter x1.\n\nRoot cause: page-destinations.html rendered wp:post-content (page content = [chilly_premium_destinations]) AND chilly-premium/destinations pattern (same shortcode + second chilly-dest-filter bar).\n\nDedupe/single-owner: theme-build lane concurrently landed the fix in PR #9 agent/theme-build/alp50-centre-tap-alp57 @13f6e34 (template pattern-only single source, pattern second filter removed, ALP-57 test added + wired in tests/run.py, theme 1.0.1). Lane B did NOT create a duplicate PR or edit ALP-50 files. PR #2 failing-test-only is superseded by PR #9 test file.\n\nIndependent local verification of PR #9 tree: tests/defects/test_alp57_destinations_duplicate.py PASS, python3 tests/run.py PASS (33 specs), scripts/security_gate.py PASS (0 blocking, 2 pre-existing workflow pin warnings). CI for PR #9 was in_progress at check time; DevSecOps lane merges/deploys. Retest staging single block/unique IDs after deploy before Done.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:03:31.778Z",
+      "updatedAt": "2026-12-17T18:03:30.912Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d443a664-f7a8-4f73-9ad3-e63e57a50354",
+      "body": "Quality/Build sequencing 2026-12-17 ~20:50 Asia/Dubai (staging only, live parked, dry-run ON).\n\nVerified: ALP-57 Todo, PR #2 open/unmerged failing-test-only (72d9e5b, defect:ef65290c3327, duplicate All destinations block + duplicate cpui-dest-filter/cpui-dest-grid IDs). No product-code fix yet — correct separation of duties.\n\nSequencing (WIP cap 3, 1-per-lane): backend is next pickup owner for ALP-57 (shortcode render-once guard + unique IDs in chilly-premium-ui), because theme-build's single slot is occupied by ALP-59/ALP-50. theme-build validates template composition only, no concurrent same-file edits. This fills WIP cap: ALP-58 In Review + ALP-59 theme-build + ALP-57 backend = 3. Start when Coordinator confirms single-owner split (already proposed in coordinator comment); do not wait for ALP-58 Done, lanes are parallel.\n\nEvidence needed: PR #2 test turns green, tests/run.py + CI green, staging /destinations/ single block/unique IDs at 390 light + 1440 dark, defect-hunter retest + qa-playwright gate before Done.\n\nGemini way-out if shortcode guard blocked >3 attempts: remove pattern block from page-destinations.html template (post-content already carries shortcode) — staging only, no Sohail decision needed.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:52:04.834Z",
+      "updatedAt": "2026-12-17T16:52:04.250Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "ae59a9ee-fe4d-409d-9fa2-6db9dc20cb25",
+      "body": "Coordinator assignment (SPEC-015): assign single owner per file — theme-build owns page-destinations.html template fix OR backend owns shortcode render-once guard; pick one, other validates. Failing-test PR #2 (agent/defect-hunter/ALP-57) must turn green; CI+QA gate; defect-hunter retests staging (390 light + 1440 dark, single block, unique IDs) before Done. SLA P2 next wave. Gemini way-out if blocked >3 attempts: remove pattern block from template (post-content already carries shortcode) — no Sohail decision needed, staging only.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:13:24.822Z",
+      "updatedAt": "2026-12-17T16:13:24.804Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

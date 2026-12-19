@@ -1,3 +1,5 @@
+> **SPEC-059 (2026-12-18): stage numbering superseded.** Operative mapping is Line A stages 01–04 build queue, Line B stage 05 validation, Line C stages 06–07 release/operate (`docs/SEVEN-STAGE-ASSEMBLY-LINE.md`). Queue caps/backpressure below (6/3/2) are preserved; old Stage 6 = validation / Stage 7 = operate numbering is historical.
+
 # Three interconnected assembly lines
 GitHub alphaminds-ai/chilly-red-test is central queue and artifact store. Private documentation only.
 ## Line A Stages 1-5 Build

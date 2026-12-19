@@ -1,0 +1,209 @@
+{
+  "linear_id": "ALP-8",
+  "github_issue_number": 91,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/91",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-8/qa-playwright-rerun-full-98-matrix-logged-in-checkout",
+  "title": "[qa-playwright] Rerun full 98 matrix logged-in checkout",
+  "expected_comments_count_from_2026_12_18_export": 7,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 13,
+  "comments": [
+    {
+      "id": "b0c25a93-4030-4040-8b64-b88bbf18201c",
+      "body": "Watchdog 2026-12-18 15:23 Dubai (SPEC-033): qa-playwright woken idle 679s, pointer ALP-58 (payload idle 22, active leases 2, WIP build 3/3). Queue via Linear CLI, defects first: ALP-85 High Bug defect-leased, ALP-98 High Bug already QA/defect-confirmed awaiting build, ALP-105 only In Review item already QA PASS conditional, ALP-58 already smoke GREEN 14:15. Picked ALP-8 High Todo as queued at 15:10; leased qa-playwright/ALP-8 to ~15:54 Dubai, idle 22->21, leases 3/3. No duplicate spawn; this worker ran the slice (no subagent spawn tool in this hook worker).\n\nSlice: re-probed the 18 failed-subrequest cells from the 12:40 98 matrix (80/98, 800ms settle) with 6s settle, fresh contexts, staging test.blackbyte.net only. Result 18/18 pass: all 200, zero failed subrequests, zero overflow, one header, theme==scheme 18/18; 68 cart/affiliate API responses all 200, slowest API 2,724ms. The 12:40 failures were settle/navigation-abort artifacts under intermittent slowness (ALP-85), not proven defects; guest matrix effectively 98/98 across both runs.\n\nLogged-in checkout still SKIP: email-code only, no throwaway staging account, no credentials. Not Done. Evidence watchdog-2026-12-18-1523-qa-playwright-alp8.md + evidence dir. Live parked, dry-run ON, no order/spend.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:28:07.038Z",
+      "updatedAt": "2026-12-18T11:28:06.968Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f169af83-504f-44a4-8202-ed759c279fad",
+      "body": "Watchdog 2026-12-18 15:10 Dubai (SPEC-033): qa-playwright woken idle 1,173s, pointer ALP-58 (payload idle 22, active leases 2, WIP build 3/3). Recheck 15:11: lease cap full 3/3 — defect-hunter ALP-85 to ~15:39, notion-linear ALP-92 to ~15:26, pentest-security ALP-41 to ~15:23 — wake list empty, so spawn/lease withheld; no duplicate or over-cap lane and no subagent spawn tool in this hook worker.\n\nQueue checked via Linear CLI (label agent:qa-playwright), defects first: ALP-85 High Bug In Progress defect-leased; ALP-98 High Bug Todo already QA-confirmed 13:44 and defect-confirmed 14:37, awaiting build fix when a build slot frees (re-probe would duplicate); ALP-90 Medium Bug In Progress. Only In Review validator item ALP-105 High already QA PASS conditional, signed-in closure needs a throwaway account. ALP-58 pointer is High In Progress data-engineering-owned, not re-picked. Highest unleased qa-owned ready slice remains ALP-8 High Todo, queued for the next free lease (first expiry ~15:23 Dubai): re-probe the 18 failed-subrequest cells from the 12:40 98 matrix with 6s settle and request timing. Logged-in checkout still SKIP, email-code only, no credentials. Evidence: watchdog-2026-12-18-1510-qa-playwright-alp8.md. Live chilly.red parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T11:12:12.038Z",
+      "updatedAt": "2026-12-18T11:12:11.980Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "eaf82b30-cb3d-405c-8c43-f1839c6b14a1",
+      "body": "Watchdog 2026-12-18 14:45 Dubai (SPEC-033): qa-playwright woken idle 1,674s on ALP-58 (payload idle 22, leases 2, WIP build 3/3). ALP-58 already post-merge smoke GREEN 14:15, Done closure owed coordinator/scrum, not re-picked. Recheck 14:47: lease cap 3/3 — cicd-devsecops took the free slot for ALP-85 to ~15:16 (as queued 14:40), defect-hunter ALP-98 to ~15:07, pentest-security ALP-41 to ~14:51 — so spawn/lease withheld, no duplicate/over-cap lane. Queue via CLI: ALP-85 defect cicd-leased, ALP-98 defect-hunter-leased/QA-confirmed, ALP-105 In Review QA PASS conditional (signed-in closure needs throwaway account); ALP-8 High Todo is the highest unleased qa-owned ready slice, queued for the next free lease.\n\nZero-staging-load slice (avoids contaminating the cicd ALP-85 timing probe): re-analysed 12:40 matrix results, 80/98 pass; all 18 failures are failed subrequests only (47x wc/store/v1/cart, 5x admin-ajax) clustered on /destination/united-arab-emirates/ (8), /destinations/ (7), /support/ (3), mostly 768/1024/1440, both themes; no status/overflow/header/theme failures. Next qa lease: re-probe exactly those 18 cells post-ALP-58-merge with 6s settle + request timing to settle navigation-abort vs real cart-endpoint failure. Logged-in checkout still SKIP: email-code only, no throwaway staging account, no credentials used. Evidence: watchdog-2026-12-18-1445-qa-playwright-alp8.md. Live chilly.red parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T10:48:54.376Z",
+      "updatedAt": "2026-12-18T10:48:54.317Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "aed2cab0-a52f-4131-9dd5-dee4dfd6f63b",
+      "body": "Watchdog 2026-12-18 12:40 Dubai (SPEC-033): qa-playwright woken idle 1,877s on ALP-8 (payload idle 22, leases 2, WIP build 3/3). Recheck: lease cap briefly 3/3, then a slot freed; leased qa-playwright/ALP-8 12:40 to about 13:10 Dubai, idle 22 to 21, leases 3/3. No duplicate spawn; this worker ran the lane slice (no subagent spawn tool in this hook worker). Queue: ALP-85 High defect In Progress leased to cicd-devsecops, ALP-105 High In Review leased to pentest-security, ALP-62 High Todo leased to payments, so ALP-8 High Todo was the highest unleased qa slice.\n\nGuest 98 matrix rerun on staging test.blackbyte.net (7 paths x 7 widths 320-1440 x light/dark), after the 12:01 run failed 98/98 on tunnel errors: 80/98 clean pass, 18/98 fail only on failed subrequests (47 wc/store cart, 5 affiliate share-context) under an 800ms settle. All 98 pages returned 200, zero horizontal overflow, exactly one header, theme matched scheme 98/98. Slowest cell: /checkout/ 1024 dark 25.9s (ALP-85-consistent intermittent slowness); /cart/ up to 8.9s. Verification probe on /destinations/ with 6s settle: cart and affiliate endpoints returned 200 with no failed requests, so the 18 subrequest failures are not proven defects (navigation abort or intermittent slowness). Logged-in matrix still SKIP: email-code login only, no throwaway staging mailbox/account provided, no credentials used. Evidence: watchdog-2026-12-18-1240-qa-playwright-alp8-evidence/results.json plus home/checkout screenshots at 390/1440 light/dark. Live chilly.red parked, dry-run ON, no spend/destructive/credentials/outward action. Not Done; next slice needs a throwaway staging account for logged-in checkout, or re-probe slow checkout under ALP-85.",
+      "attachments": [],
+      "createdAt": "2026-12-18T08:46:32.859Z",
+      "updatedAt": "2026-12-18T08:46:32.748Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "8b2bbdd7-cfb9-49d7-971d-a3162314eb30",
+      "body": "Watchdog 2026-12-18 11:44 Dubai (SPEC-033): qa-playwright wake (idle 501s, payload ALP-87 Done/stale). Ready-queue pick is ALP-8 High Todo. Spawn/lease withheld: lease cap 3/3 on recheck (pentest ALP-105 to 11:56, cicd ALP-85 to 11:59, defect ALP-85 to 12:12 Dubai), WIP build 3/3, idle 22. Queued for next free lease slot; staging only, live parked, dry-run ON. Evidence: watchdog-2026-12-18-1144-qa-playwright-alp8.md. Not Done, no state move.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:45:32.857Z",
+      "updatedAt": "2026-12-18T07:45:32.830Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "eac5fbf6-6773-4062-b8b4-923743211976",
+      "body": "Watchdog 2026-12-18 11:31 Asia/Dubai (SPEC-033): qa-playwright woken idle 7253s on stale ALP-87 (Done 10:23 Dubai). Lease cap 3/3 on recheck (defect-hunter/ALP-85 to 11:40, pentest-security/ALP-105 to 11:56, cicd-devsecops/ALP-85 to 11:59 Dubai), WIP build 3/3 — spawn withheld, no duplicate. ALP-105 QA already PASS conditional 10:12, ALP-85 defect leased, ALP-90 QV done. ALP-8 (High Todo, qa-playwright) queued as next free lease for qa-playwright, earliest ~11:41 Dubai after cooldown. Evidence: watchdog-2026-12-18-1131-qa-playwright-alp8.md. Staging only, live parked, dry-run ON, not Done.",
+      "attachments": [],
+      "createdAt": "2026-12-18T07:34:04.620Z",
+      "updatedAt": "2026-12-18T07:34:04.272Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f21e32ea-18d5-477c-bd71-d3b1b15b7086",
+      "body": "SPEC-033 watchdog pickup 2026-12-17 22:16 Asia/Dubai: qa-playwright leased 30m, resuming ALP-8 (High, In Progress, no In Review validator queue). Scope: next Playwright CLI matrix slice on staging only, live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T18:18:46.982Z",
+      "updatedAt": "2026-12-17T18:18:46.949Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "f3008440-dafd-4992-a05a-1aeb222b3991",
+      "body": "## SPEC-029 — Playwright CLI is now the QA default (Sohail approved 2026-12-17)\n\n**Decision / way of working (supersedes Playwright MCP default):**\n- **Default QA browser = Playwright CLI** `@playwright/cli@0.1.26`, pinned at `~/workspace/tools/playwright-cli` (package.json verified: `\"@playwright/cli\": \"0.1.26\"`). Use first for visual QA / functional / security page checks — saves model tokens vs MCP snapshots.\n- **Playwright MCP** = interactive debugging only.\n- **Chrome DevTools MCP `--slim`** = on demand only, for Lighthouse / perf / network / console.\n- **CI** = Playwright library/scripts (zero model tokens), not MCP.\n- Cloud/phone browser only when Playwright cannot, login/session is needed, or Sohail asks to show the browser.\n\n**Evidence (verified on staging):**\n- Target: staging `test.blackbyte.net` — open / eval / screenshot verified, file-backed snapshot.\n- Artifacts in `~/workspace/tools/playwright-cli/.playwright-cli/`: `page-2026-12-17T17-14-13-911Z.yml` (snapshot), `page-2026-12-17T17-14-17-746Z.png` (screenshot), `console-2026-12-17T17-14-10-724Z.log`.\n\n**Guardrails unchanged:** live `chilly.red` parked/deprecated, provisioning dry-run ON, no live/paid/destructive action. No secrets in this comment.\n\n**Tracker mirrors:** Notion progress page `439f20eb74b08101b6b3ee5941688fc3`; Software Factories dashboard `chilly-devsecops-dashboard` QA/UIUX agent activity. Related: ALP-8 (QA), ALP-30 (tracker), ALP-56 (loop closure — QA In Review pickup now via Playwright CLI by default).\n\n**Blocker / way-out:** None for the tooling switch. Logged-in checkout matrix (this issue) still needs its own run/evidence under the new default; if CLI cannot cover a step, escalate to Playwright MCP (interactive) or cloud browser (login/session) and note why in the evidence comment.",
+      "attachments": [],
+      "createdAt": "2026-12-17T17:15:44.471Z",
+      "updatedAt": "2026-12-17T17:15:44.432Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "efacfba5-d065-42f2-a428-3772a9ea944a",
+      "body": "QA logged-in matrix done 2026-12-17 (Sohail approved throwaway staging account): light/dark x 390/1440 x 6 pages = 24 checks, login PASS 4/4 contexts, 20/24 pages PASS zero defects (home, my-account, my-esims, checkout empty-cart, UAE destination). FAIL 4/24 all /support/ ae.svg 404 (ALP-50, now reproduced logged-in). Throwaway user deleted, verified remain 0; helper inert. Caveats: filled-cart checkout + email-code flow itself uncovered (auth-cookie session used). Evidence: workspace/your_files/chilly-qa-loggedin-20261217/report.md + screenshots. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T16:28:18.136Z",
+      "updatedAt": "2026-12-17T16:28:18.117Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "e462d353-e4dc-4e11-9e6b-1434a06b91cf",
+      "body": "Quality Engineer status explanation 2026-12-17 19:46 Asia/Dubai: NOT idle — 98/98 guest matrix pass, dark/light manual toggle validated. Blocked item is only the logged-in slice: isolated Playwright profile has no staging test account, so logged-in checkout/My eSIMs/reseller evidence is uncovered. Way-out: self-register throwaway staging account (no Sohail credentials), rerun logged-in matrix, delete account after. Defects found outside matrix now filed as ALP-50 (plan-card click no-op + ae.svg 404, re-reproduced 19:46). Gate gap: qa_gate.mjs must add destination detail page.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:46:39.665Z",
+      "updatedAt": "2026-12-17T15:46:39.639Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "d909f96f-688f-4042-91db-fc4041cef5f2",
+      "body": "Evidence 2026-12-17 (qa-playwright), staging test.blackbyte.net only, live parked, dry-run ON, no order placed.\n\n- 98 matrix rerun: 7 widths (320/360/390/412/768/1024/1440) x light/dark x 7 pages (/, /destinations/, /cart/, /checkout/, /my-account/, /support/, /my-esims/) = 98/98 PASS, 0 fails. Per cell: console 0, failed requests 0, HTTP>=400 0 (favicon excl.), overflow 0, broken images 0, gravatar 0.\n- Logged-in checkout NOT covered: isolated QA profile, no credentials used. Needs test account / live-browser lane.\n- DEFECTS outside the 98 (guest, 390px, /destination/united-arab-emirates/): (1) plan-card click does not check radio, Go to Checkout no-op, cart empty, /checkout/ -> empty /cart/ 3/3 (SPEC-001 AC2/US-C04 fail); (2) 404 chilly-ui/flags/ae.svg (SPEC-009 AC5, JS-emitted). Legacy chilly-ui code not in chilly-red-test — handoff plugin-build/theme-build. No fix in QA lane.\n- Evidence: docs/QA-ALP7-ALP8-2026-12-17.md @ ae066a0\n",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:13:50.325Z",
+      "updatedAt": "2026-12-17T14:13:50.294Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "b623d47c-661e-4a7e-b462-28b89fef53ab",
+      "body": "Assignment sync 2026-12-17 (SPEC-008 QA gate): Owner agent:qa-playwright (read-only validation, fixes via owning agent). Validators: agent:coordinator sign-off on defect list. Acceptance: full 98 matrix rerun incl logged-in checkout, 320-1440 mobile/tablet/desktop light/dark hard-refresh, defect list with evidence; entry-gate G1/G2 cases T-E2E-C04/C08 included. Status: Todo, not Done - rerun pending after checkout guards green. Guardrails: test.blackbyte.net + chilly-red-test only, live chilly.red parked, dry-run ON, no paid/spend, no secrets/PII. Not Done without green evidence linked.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:07:41.138Z",
+      "updatedAt": "2026-12-17T14:07:41.111Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "099f2d7b-046e-46d3-941c-6445f2f2be35",
+      "body": "Assignment 2026-12-17 (notion-linear+coordinator): Owner agent:qa-playwright (single owner, stay in lane). Validator: coordinator. Status: Todo. Queued after ALP-11/12 fixes land on staging. Full 98 matrix + logged-in checkout, mobile/desktop light/dark, defect list evidence. Guardrails: staging test.blackbyte.net only, live chilly.red parked, provisioning dry-run ON, no paid order/spend, no secrets/PII. Matrix: chilly-red-test docs/ALP-ASSIGNMENTS-2026-12-17.md. Agent: notion-linear",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:05:16.365Z",
+      "updatedAt": "2026-12-17T14:05:16.249Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

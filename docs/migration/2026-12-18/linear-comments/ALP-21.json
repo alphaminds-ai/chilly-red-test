@@ -1,0 +1,29 @@
+{
+  "linear_id": "ALP-21",
+  "github_issue_number": 104,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/104",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-21/spec-008-w1-tddsdd-user-stories-ac-to-test-map-for-wave-1-2",
+  "title": "[SPEC-008 W1] TDD/SDD + user-stories: AC-to-test map for Wave 1-2",
+  "expected_comments_count_from_2026_12_18_export": 1,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": "014fde35-24ca-4d54-a745-2dea66668e7a",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: sdlc-management + product. Next: AC-to-test map Wave1-2, validator in tests/run.py. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:04.979Z",
+      "updatedAt": "2026-12-17T15:15:04.698Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}

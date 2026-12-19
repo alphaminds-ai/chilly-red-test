@@ -1,0 +1,59 @@
+{
+  "linear_id": "ALP-32",
+  "github_issue_number": 115,
+  "github_issue_url": "https://github.com/alphaminds-ai/chilly-red-test/issues/115",
+  "linear_url": "https://linear.app/alphaminds/issue/ALP-32/spec-017-productgemini-continuous-story-loop-batch-2026-12-18-awaiting",
+  "title": "[SPEC-017] Product+Gemini continuous story loop — batch 2026-12-18 awaiting Sohail (do not re-ask)",
+  "expected_comments_count_from_2026_12_18_export": 3,
+  "exported_at_utc": "2026-12-18T15:02:45Z",
+  "source": "Linear list_comments read-only (orderBy createdAt, limit 50, cursor pagination)",
+  "pages_fetched": 1,
+  "comments_count": 3,
+  "comments": [
+    {
+      "id": "7556103b-5db1-4a39-bd83-3bda2f8cf33f",
+      "body": "Product loop 2026-12-18 (SPEC-017/028/032, live parked, dry-run ON):\n- Approved High slicing: ready queue 5/6 -> sliced US-007 as ALP-105 (Todo/High, parent ALP-47, owner backend, validators qa-playwright + pentest-security, architect sign-off, GWT/test IDs in issue). Todo until Build WIP slot frees. Next slices one-for-one: US-009, US-010, US-019.\n- Gemini advisory (gemini-3.5-flash-lite, 5 ideas, coordinator deduped): IDEA-20261218-01 pre-landing checklist + IDEA-20261218-02 support ticket auto-tag recommended approve research/spec only; 03 recap / 04 handover (gift dedupe) / 05 border alert deferred, not re-pitched 30d.\n- Want/Wishlist shortlist prepared W1-W8 (US-096, US-099, US-018, US-028, US-042, US-048, US-016, US-032); US-008/US-013 excluded as already approved/research. Rest remain deferred, no build issues.\n- ONE batched approval queued for Sohail (morning queue): IDEA-01/02 + W1-W8, approve numbers/research-only/defer/reject. Recorded silently, do not re-ask. No build/spend/outward/legal/pricing before approval.\n- Git source of truth: chilly-red-test docs/PRODUCT-STORY-BACKLOG.md commit 7b5c447.",
+      "attachments": [],
+      "createdAt": "2026-12-18T06:23:56.522Z",
+      "updatedAt": "2026-12-18T06:23:56.445Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "44120b04-0a52-4b19-a3a2-60862c29c4e8",
+      "body": "Proactively picked up 2026-12-17 by severity (Sohail directive, no waiting). Owner: product+gemini loop running daily; batch1 decided (ALP-33/34). Next batch per schedule. Update Linear/Notion/dashboard at stage change. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T15:15:15.622Z",
+      "updatedAt": "2026-12-17T15:15:15.563Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    },
+    {
+      "id": "45782840-5c89-4198-8f30-c998f103ddcc",
+      "body": "Sohail decision 2026-12-17 18:42 Asia/Dubai: Approve 1 + 2-research, defer 3-5, reject 6. Created ALP-33 US-C12 offline install (plugin-build+pentest) and ALP-34 expected US-C13 scheduled activation research (supplier-api+product) — verify ID in issue list. Backlog/SPEC-004 updated, deferred/rejected not re-pitched 30d. Live parked, dry-run ON.",
+      "attachments": [],
+      "createdAt": "2026-12-17T14:44:08.874Z",
+      "updatedAt": "2026-12-17T14:44:08.833Z",
+      "parentId": null,
+      "resolvedAt": null,
+      "quotedText": null,
+      "author": {
+        "id": "adeca388-876c-476e-866a-fd36a353c67b",
+        "name": "sohail adnan"
+      },
+      "onBehalfOf": null
+    }
+  ]
+}
