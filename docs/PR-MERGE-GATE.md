@@ -14,7 +14,8 @@ untrusted evidence blocks, and every blocker is named in the job log.
 Auto-merge is enabled only when all of these hold for the exact current
 head commit:
 
-1. Required checks green (latest run per name for that head sha):
+1. Required checks green (newest check-run id per name for that head sha;
+   a queued rerun blocks the older green run):
    `QA gate (Playwright)`, `Stage 05 full TDD suite (tests/run.py)`,
    `Stage 6 defect slice`, `Stage 6 security slice`, and the Security
    workflow checks `Gitleaks secret scan`, `Semgrep SAST`,
@@ -37,7 +38,16 @@ head commit:
 Markers count only from trusted authors (factory account,
 github-actions[bot], OWNER/MEMBER/COLLABORATOR association); missing
 author data fails closed, because this repository is public. Quoting a
-marker, or naming an agent later in the line, never counts.
+marker, or naming an agent later in the line, never counts. `head=<sha>`
+(and `lease-30m` on an ACK) must be on the marker first line itself: a
+stale-head marker line plus a quoted current head in the body is
+uncountable, for HANDOFF, ACK and VERDICT alike. Editing a verdict away
+or deleting the PASS/HANDOFF comment re-evaluates the gate
+(issue_comment created/edited/deleted) and revokes auto-merge. One
+per-PR concurrency group serialises enable against revoke across all
+events; enabling re-runs the gate and pins
+`gh pr merge --auto --match-head-commit <evaluated-head>`, failing
+closed if the head moved or pinning is rejected.
 
 ## Dispatcher schedule wording (binding)
 

@@ -455,3 +455,8 @@ body.chilly-premium .chilly-header__actions{flex:0 1 auto!important;min-width:0!
 @media(max-width:480px){body.chilly-premium .chilly-header .chilly-logo__img{max-width:128px!important}}
 @media(max-width:360px){body.chilly-premium .chilly-header .chilly-logo__img{max-width:112px!important}body.chilly-premium .chilly-currency-pill{padding-inline:7px!important;font-size:.78rem!important}}
 @media(max-width:320px){body.chilly-premium .chilly-header .chilly-logo__img{max-width:96px!important;height:28px!important;max-height:28px!important}body.chilly-premium .chilly-currency-pill{display:inline-flex!important;padding-inline:6px!important;font-size:.72rem!important}body.chilly-premium .chilly-header__actions{gap:3px!important}body.chilly-premium .chilly-header__actions .chilly-icon-btn{width:34px!important;height:34px!important}}
+/* #244 retry1: one universal mobile header frame on every page.
+   Staging premium.php chilly-premium-1859 set single-product header
+   padding 8px at <=480px vs universal 16px, shifting logo/cluster 8px
+   on product vs cart/checkout. Pin 16px with higher specificity. */
+@media(max-width:480px){html body.chilly-premium header.chilly-header{padding-inline:16px!important}}

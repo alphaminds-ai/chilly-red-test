@@ -22,7 +22,7 @@ def good():
         comments.append(comment(f"VERDICT PASS {v} head={HEAD} evidence run 1",
                                 f"2026-12-19T05:1{i}:00Z"))
     checks = [{"name": n, "status": "completed", "conclusion": "success",
-               "head_sha": HEAD, "completed_at": "2026-12-19T05:20:00Z", "id": i}
+               "head_sha": HEAD, "completed_at": "2026-12-19T05:20:00Z", "id": 100 + i}
               for i, n in enumerate(g.REQUIRED_CHECKS)]
     pr = {"number": 999, "state": "open", "draft": False, "mergeable": True,
           "head": {"sha": HEAD, "ref": "agent/coordinator/cycle-x",
@@ -49,7 +49,7 @@ for concl, status in [("failure", "completed"), (None, "in_progress"),
 # Latest check-run wins: old failure superseded by newer success passes,
 # and a newer failure after a success blocks (no stale green).
 pr, c, k = good()
-old = dict(k[0], conclusion="failure", completed_at="2026-12-19T04:00:00Z", id=900)
+old = dict(k[0], conclusion="failure", completed_at="2026-12-19T04:00:00Z", id=90)
 ok, why = reasons(pr, c, k + [old]); assert ok, why
 new = dict(k[0], conclusion="failure", completed_at="2026-12-19T06:00:00Z", id=901)
 ok, why = reasons(pr, c, k + [new]); assert not ok, why
@@ -111,6 +111,47 @@ for mutate in [lambda p: p.update(draft=True),
     pr, c, k = good(); mutate(pr)
     ok, why = reasons(pr, c, k); assert not ok, why
 
+# Marker head/lease binding is first-line only (defect-hunter FAIL PR #316):
+# a stale-head marker line plus a quoted current head in the body must NOT
+# count, for VERDICT, ACK (incl. lease-30m) and HANDOFF alike.
+STALE = "b" * 40
+pr, c, k = good()
+for x in c:
+    if x["body"].startswith("VERDICT PASS defect-hunter"):
+        x["body"] = (f"VERDICT PASS defect-hunter head={STALE}\n"
+                     f"quoting HANDOFF head={HEAD}")
+ok, why = reasons(pr, c, k)
+assert not ok and "defect-hunter" in why, f"stale verdict + quoted head counted: {why}"
+pr, c, k = good()
+for x in c:
+    if x["body"].startswith("ACK pentest-security"):
+        x["body"] = (f"ACK pentest-security 2026-12-19 head={STALE}\n"
+                     f"lease-30m head={HEAD}")
+ok, why = reasons(pr, c, k)
+assert not ok and "pentest-security" in why, f"stale ACK + body lease/head counted: {why}"
+pr, c, k = good()
+for x in c:
+    if x["body"].startswith("HANDOFF"):
+        x["body"] = f"HANDOFF head={STALE} next owners\nquoted head={HEAD}"
+ok, why = reasons(pr, c, k)
+assert not ok and "HANDOFF" in why, f"stale HANDOFF + quoted head counted: {why}"
+# Queued rerun (newest id, null timestamps) blocks the older green run;
+# newest check-run id wins over completed_at ordering.
+pr, c, k = good()
+queued = dict(k[0], status="queued", conclusion=None, started_at=None,
+              completed_at=None, id=902)
+ok, why = reasons(pr, c, k + [queued])
+assert not ok and "QA gate" in why, f"queued rerun masked by old green: {why}"
+pr, c, k = good()
+rerun_green = dict(k[0], completed_at="2026-12-19T04:30:00Z", id=903)
+old_fail = dict(k[0], conclusion="failure",
+                completed_at="2026-12-19T06:30:00Z", id=95)
+ok, why = reasons(pr, c, k + [old_fail, rerun_green])
+assert ok, f"newest check-run id must win over timestamps: {why}"
+# Evaluated head is exposed for pinning auto-merge to the exact sha.
+pr, c, k = good()
+assert g.evaluate(pr, c, k).get("head_sha") == HEAD, "evaluate must return head_sha"
+
 # Wiring: gate script, spec, doc, auto-merge workflow, CI aggregator, run.py.
 auto = (ROOT / ".github/workflows/auto-merge.yml").read_text()
 assert "pr_merge_gate.py" in auto and "Stage 05 merge gate" in auto
@@ -160,4 +201,30 @@ doc = (ROOT / "docs/PR-MERGE-GATE.md").read_text()
 for token in ("HANDOFF", "ACK", "lease-30m", "VERDICT PASS", "head=",
               "Stage 05 merge gate", "ruleset"):
     assert token in doc, token
+# Edited/deleted verdicts revoke (AC7): issue_comment must fire on
+# edited/deleted too, and the job condition must not depend on the comment
+# body for those actions (a PASS edited to prose, or deleted, has no
+# countable marker left to match).
+assert "types: [created, edited, deleted]" in auto, \
+    "issue_comment edited/deleted must re-evaluate and revoke auto-merge"
+job_if = auto.split("jobs:")[1].split("runs-on:")[0]
+assert "github.event.action != 'created'" in job_if, \
+    "edited/deleted issue_comment must run regardless of comment body"
+# Single per-PR concurrency across events (no head_branch key splitting
+# workflow_run enable from issue_comment revoke), evaluated-head output,
+# recheck immediately before enabling, and --match-head-commit pinning
+# fail-closed (pentest-security + defect-hunter FAILs on PR #316).
+conc = auto.split("concurrency:")[1].split("jobs:")[0]
+assert "github.event.workflow_run.pull_requests[0].number" in conc, conc
+assert "head_branch" not in conc, f"concurrency must be per-PR only: {conc}"
+assert "cancel-in-progress: false" in conc
+assert "evaluated_head" in auto, "gate step must output the evaluated head sha"
+enable = auto.split("- name: Enable auto-merge (gate passed)")[1]
+assert "--match-head-commit" in enable, \
+    "enable must pin auto-merge to the evaluated head sha"
+assert "pr_merge_gate.py" in enable, \
+    "enable step must re-run the gate immediately before enabling"
+assert "EVALUATED_HEAD" in enable and "exit 1" in enable, \
+    "head mismatch / pin rejection must fail closed, never enable unpinned"
+assert 'gh pr merge "$PR_NUMBER" --auto --merge --repo "$GH_REPO" \\' not in enable
 print("pr_merge_gate tests pass")

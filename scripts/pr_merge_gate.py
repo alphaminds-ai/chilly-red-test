@@ -71,9 +71,12 @@ def _first_line(body):
     return ""
 
 
-def _head_matches(body, head_sha):
-    """head=<7-40 hex> marker whose value is a prefix of the current head."""
-    for m in re.finditer(r"head=([0-9a-fA-F]{7,40})\b", body or ""):
+def _head_matches(first_line, head_sha):
+    """head=<7-40 hex> on the marker FIRST LINE whose value is a prefix of
+    the current head. Body-wide matching let a stale-head marker plus a
+    quoted current head in the body count (defect-hunter FAIL, PR #316);
+    callers pass _first_line(body) only, never the whole body."""
+    for m in re.finditer(r"head=([0-9a-fA-F]{7,40})\b", first_line or ""):
         if head_sha.lower().startswith(m.group(1).lower()):
             return True
     return False
@@ -107,7 +110,7 @@ def evaluate(pr, comments, checks):
         blocked.append("PR is not mergeable (conflicts)")
     if not head_sha:
         blocked.append("PR head sha missing")
-        return {"ok": False, "blocked": blocked}
+        return {"ok": False, "blocked": blocked, "head_sha": head_sha}
 
     # Required checks: latest run per name for this exact head sha only.
     latest = {}
@@ -116,8 +119,10 @@ def evaluate(pr, comments, checks):
             continue
         if check.get("head_sha") and check["head_sha"] != head_sha:
             continue  # stale-head check never counts
-        key = (check.get("completed_at") or check.get("started_at") or "",
-               check.get("id") or 0)
+        # Newest check-run id wins: a queued rerun has null timestamps and
+        # must block the older green run, not lose to it on completed_at.
+        key = (check.get("id") or 0,
+               check.get("completed_at") or check.get("started_at") or "")
         name = check["name"]
         if name not in latest or key > latest[name][0]:
             latest[name] = (key, check)
@@ -136,19 +141,19 @@ def evaluate(pr, comments, checks):
     trusted.sort(key=lambda c: c.get("created_at") or "")
     handoffs = [c for c in trusted
                 if re.match(r"HANDOFF\b", _first_line(c.get("body")))
-                and _head_matches(c.get("body"), head_sha)]
+                and _head_matches(_first_line(c.get("body")), head_sha)]
     if not handoffs:
         blocked.append(
             f"missing trusted HANDOFF with head={head_sha[:12]} "
             "(dispatcher must spawn validators; stale-head handoff does not count)")
-        return {"ok": False, "blocked": blocked}
+        return {"ok": False, "blocked": blocked, "head_sha": head_sha}
     handoff_at = handoffs[-1].get("created_at") or ""
 
     for agent in required_validators(pr):
         acks = [c for c in trusted
                 if re.match(rf"ACK\s+{re.escape(agent)}\b", _first_line(c.get("body")))
-                and "lease-30m" in (c.get("body") or "")
-                and _head_matches(c.get("body"), head_sha)
+                and "lease-30m" in _first_line(c.get("body"))
+                and _head_matches(_first_line(c.get("body")), head_sha)
                 and (c.get("created_at") or "") >= handoff_at]
         if not acks:
             blocked.append(
@@ -160,7 +165,7 @@ def evaluate(pr, comments, checks):
         for c in trusted:
             m = re.match(rf"VERDICT\s+(PASS|FAIL)\s+{re.escape(agent)}\b",
                          _first_line(c.get("body")))
-            if (m and _head_matches(c.get("body"), head_sha)
+            if (m and _head_matches(_first_line(c.get("body")), head_sha)
                     and (c.get("created_at") or "") >= ack_at):
                 verdicts.append((c.get("created_at") or "", m.group(1)))
         if not verdicts:
@@ -168,7 +173,7 @@ def evaluate(pr, comments, checks):
                 f"missing trusted VERDICT PASS {agent} with head={head_sha[:12]} after ACK")
         elif verdicts[-1][1] != "PASS":
             blocked.append(f"latest VERDICT for {agent} is FAIL for head {head_sha[:12]}")
-    return {"ok": not blocked, "blocked": blocked}
+    return {"ok": not blocked, "blocked": blocked, "head_sha": head_sha}
 
 
 def _api(path, token):
@@ -234,6 +239,9 @@ def main(argv=None):
               file=sys.stderr)
         return 2
     result = evaluate(pr, comments, checks)
+    # Machine-readable evaluated head: the workflow pins auto-merge to
+    # exactly this sha (--match-head-commit) and fails closed on mismatch.
+    print(f"evaluated_head={result.get('head_sha') or ''}")
     head_sha = ((pr.get("head") or {}).get("sha") or "")[:12]
     if result["ok"]:
         print(f"Stage 05 merge gate PASS for PR #{pr.get('number')} head={head_sha}: "

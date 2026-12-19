@@ -48,6 +48,14 @@ permission — see docs/PR-MERGE-GATE.md for the one ruleset step still owed).
   idempotent when not enabled, verified by re-read) instead of only
   echoing BLOCKED. Fork/non-`agent/*` PRs are never touched.
   (Test: T-062-7, revocation regression in `test_pr_merge_gate.py`)
+- AC8 Given a stale-head marker first line with the current head quoted
+  in the body (HANDOFF/ACK/VERDICT; ACK `lease-30m` likewise first-line),
+  or a queued rerun (newest check-run id, null timestamps) after a green
+  run, Then the gate blocks; newest check-run id wins. Editing/deleting
+  a verdict or handoff comment re-evaluates and revokes (AC7). Enabling
+  uses one per-PR concurrency group, re-runs the gate, and pins
+  `--match-head-commit` to the evaluated head, failing closed on
+  mismatch. (Test: T-062-8, PR #316 validator FAILs)
 - AC6 The gate applies to every same-repository `agent/*` PR, not only
   `agent/coordinator/cycle-*`, and re-evaluates when verdicts land
   (issue_comment) and when CI/Security finish (workflow_run), running only

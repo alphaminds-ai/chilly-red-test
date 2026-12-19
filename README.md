@@ -71,3 +71,5 @@ Legacy SEO pages (/esim-deals/ /regional-esim/ /cheap-unlimited-esim/ /local-ip-
 
 ## ALP-88 support route + guest admin link
 /support/ and /contact/ always render FAQ + mailto form via chilly-premium-ui includes/support-route.php (unbacked chat claim stripped); guest help lists hide admin-analytics/supplier-ops. Test: `python3 tests/defects/test_alp88_support_guest_admin.py` (in tests/run.py). Staging only, live parked, dry-run ON.
+
+- Stall fix (SPEC-069, 2026-12-19): watchdog minute checks, caps active9/build3/validation3/ready6/design2/staging2, ack/heartbeat/verdict HANDOFF, dashboard under 10 minutes, quota budgets, runner queue, spawn/escalate dedupe + alert recovery, Stage 05 gate (PR #316 pending verdicts, not merged), Daily Bugs, focus lifted, 10/10 merged/tagged caveat — see `docs/STALL-FIX.md` + `specs/069-stall-fix-operating-rules.md`. Live parked, dry-run ON.
