@@ -1112,7 +1112,7 @@ function cpui_guard_coupon_entry_ui() {
 			var row=document.createElement('div'); row.className='cpui-coupon-row';
 			var input=document.createElement('input');
 			input.id='cpui-coupon-code'; input.name='cpui_coupon_code';
-			input.type='text'; input.maxLength=64; input.required=true;
+			input.type='text'; input.maxLength=64; input.required=false; // #201: coupon is optional (7868629544)
 			input.autocomplete='off'; input.placeholder='Coupon code';
 			var btn=document.createElement('button');
 			btn.type='submit'; btn.textContent='Apply coupon';
