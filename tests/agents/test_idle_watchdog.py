@@ -218,5 +218,65 @@ if close!={2:"duplicate",3:"false_alert_success",4:"stale_recovered"}:
 for p in ("docs/IDLE-AGENT-WATCHDOG.md",):
  for s in ("active9","ack 15m","verdict 1h","dashboard freshness","quota","ubuntu-latest","fingerprint","stale alert"):
   has(p,s)
+
+# Pentest FAIL PR322: malformed heartbeat must never crash (non-finite
+# numbers via _num isfinite; alerts honoured only when a list).
+for name,state in [
+ ("nonfinite-lane",{"lanes":{"backend":{"last_activity":float("inf"),"lease_until":float("nan"),"status":"idle","priority":float("inf")},"coordinator":{"last_activity":1000,"status":"idle"}}}),
+ ("nonfinite-strings",{"lanes":{"backend":{"last_activity":"-inf","lease_until":"1e999","status":"idle"}}}),
+ ("nonfinite-top",{"dashboard_updated_at":float("inf"),"queues":{"active":float("inf"),"ready":"nan"},
+   "github_quota":{"remaining":float("inf"),"limit":float("nan"),"hard_stop_until":float("inf"),
+                   "budgets":{"writes":{"used":float("inf"),"limit":400}}},
+   "runner_queue":{"queued":float("nan"),"oldest_queued_at":float("inf"),"runs_on":"ubuntu-latest"},
+   "lanes":{"backend":{"last_activity":NOW-1000,"status":"idle"}}}),
+ ("alerts-int",{"alerts":123,"lanes":{}}),
+ ("alerts-dict",{"alerts":{"kind":"ack_breach"},"lanes":{}}),
+ ("alerts-string",{"alerts":"ack_breach","lanes":{}}),
+ ("alerts-unhashable-fp",{"alerts":[{"id":9,"kind":"ack_breach","lane":"backend","issue":"10","fingerprint":["x"]}],"lanes":{}}),
+]:
+ checks+=1; r,out=stall(state)
+ if r.returncode!=0 or not out: fails.append(f"malformed {name}: rc={r.returncode} out={out} err={r.stderr[-200:]}")
+checks+=1; r,out=stall({"github_quota":{"remaining":float("inf")},"lanes":{"backend":{"last_activity":NOW-1000,"status":"idle"}}})
+if out.get("quota",{}).get("remaining") is not None or out.get("spawn_blocked"):
+ fails.append(f"malformed quota-unknown invented {out.get('quota')}")
+# Defect FAIL 7861607819: validation cap 3 on direct lease (4th rejected,
+# renewal of an already-leased validation lane still allowed).
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ st=pathlib.Path(td)/"heartbeat.json"
+ st.write_text(json.dumps({"lanes":{k:{"last_activity":1000,"status":"working","lease_until":9999999999} for k in ("qa-playwright","pentest-security","defect-hunter")}}))
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(st)); wd=str(root/"scripts/idle_watchdog.py")
+ r=subprocess.run([sys.executable,wd,"lease","ui-ux-design","322"],capture_output=True,text=True,env=env)
+ saved=json.loads(st.read_text())["lanes"].get("ui-ux-design",{})
+ r2=subprocess.run([sys.executable,wd,"lease","qa-playwright","322"],capture_output=True,text=True,env=env)
+ if r.returncode!=2 or "validation cap 3" not in r.stdout or saved.get("lease_until",0)>2000000000 or r2.returncode!=0:
+  fails.append(f"validation-cap lease rc={r.returncode} {r.stdout} saved={saved} renew_rc={r2.returncode} {r2.stdout}")
+# Defect FAIL 7861607819: verdict SLA honours last_verdict_issue -- a verdict
+# for another issue does not satisfy this handoff; matching (#-variant) does.
+checks+=1; r,out=stall({"lanes":{"backend":{"last_activity":NOW-5000,"status":"working","issue":"322",
+ "handoff_at":NOW-4000,"ack_at":NOW-3900,"last_verdict_at":NOW-100,"last_verdict_issue":"999"}}})
+if "verdict_breach" not in [e["kind"] for e in out.get("escalations",[])]:
+ fails.append(f"verdict-sla other-issue verdict suppressed breach {out.get('escalations')}")
+checks+=1; r,out=stall({"lanes":{"backend":{"last_activity":NOW-5000,"status":"working","issue":"322",
+ "handoff_at":NOW-4000,"ack_at":NOW-3900,"last_verdict_at":NOW-100,"last_verdict_issue":"#322"}}})
+if out.get("escalations"): fails.append(f"verdict-sla matching verdict breached {out.get('escalations')}")
+# Defect FAIL 7861607819: quota hard-stop blocks direct lease, not only wake.
+for name,quota in [("hard-stop",{"remaining":4800,"hard_stop_until":9999999999}),
+                   ("low-remaining",{"remaining":100,"limit":5000})]:
+ checks+=1
+ with tempfile.TemporaryDirectory() as td:
+  st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps({"github_quota":quota,"lanes":{}}))
+  env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+  r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"lease","backend","322"],capture_output=True,text=True,env=env)
+  saved=json.loads(st.read_text())["lanes"].get("backend",{})
+  if r.returncode!=2 or "quota" not in r.stdout or saved.get("lease_until"):
+   fails.append(f"quota direct-lease {name} rc={r.returncode} {r.stdout} saved={saved}")
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ st=pathlib.Path(td)/"heartbeat.json"
+ st.write_text(json.dumps({"github_quota":{"remaining":4800,"limit":5000,"hard_stop_until":1},"lanes":{}}))
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+ r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"lease","backend","322"],capture_output=True,text=True,env=env)
+ if r.returncode!=0: fails.append(f"quota healthy lease blocked rc={r.returncode} {r.stdout}")
 print("FAIL",fails) if fails else print(f"idle_watchdog ok ({checks} checks, 21 charters)")
 sys.exit(1 if fails else 0)
