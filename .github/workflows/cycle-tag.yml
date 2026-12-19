@@ -6,6 +6,9 @@ name: Cycle tag
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
 
 permissions:
   contents: write
@@ -28,6 +31,7 @@ jobs:
           HEAD_MSG: ${{ github.event.head_commit.message }}
           HEAD_SHA: ${{ github.sha }}
         run: |
+          if [ -z "$HEAD_MSG" ]; then HEAD_MSG=$(gh api "repos/$GH_REPO/commits/main" --jq .commit.message | head -1); HEAD_SHA=$(gh api "repos/$GH_REPO/commits/main" --jq .sha); fi
           echo "head commit: $HEAD_MSG"
           nn=$(printf '%s' "$HEAD_MSG" | sed -n 's/.*cycle-\([0-9][0-9]\).*/\1/p' | head -1)
           if [ -z "$nn" ]; then echo "not a cycle merge, no tag"; exit 0; fi
