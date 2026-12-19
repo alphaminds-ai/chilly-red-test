@@ -104,5 +104,6 @@ r=subprocess.run([sys.executable,'tests/security/test_supplier_secrets_wiring.py
 if r.returncode: fails.append('supplier_secrets_wiring: '+r.stdout[-500:])
 r=subprocess.run([sys.executable,'tests/ci/test_qa_shard_optimization.py'],capture_output=True,text=True)
 if r.returncode: fails.append('qa_shard_optimization: '+r.stdout[-500:])
+for _f in fails: print('::error title=tests/run.py::'+str(_f)[:400].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
 print('FAIL',fails) if fails else print(f'TDD checks pass: {len(specs)} specs, fixtures ok')
 sys.exit(1 if fails else 0)
