@@ -794,6 +794,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<a href="' . esc_url( home_url( '/refund-and-returns-policy/' ) ) . '">Refund Policy</a>'
 		. '<a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a>'
 		. '<a href="' . esc_url( home_url( '/acceptable-use-policy/' ) ) . '">Acceptable Use</a>'
+		. '<a href="' . esc_url( home_url( '/affiliate/' ) ) . '">Affiliate</a>'
 		. '</nav></div></footer>';
 	// Locale home footer carries a class (chilly-loc-footer); SEO footer is bare.
 	$html = preg_replace( '#<footer\b[^>]*>.*?</footer>#is', $footer, $html, 1 );
@@ -818,6 +819,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/affiliate/' ) ) . '">Affiliate</a></li>'
 		. '</ul><ul class="chilly-more-drawer__list chilly-more-drawer__list--secondary">'
 		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in / Register</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Cart</a></li>'
@@ -1018,13 +1020,22 @@ function cpui_guard_landing_rewrite_rules() {
  * a valid code applies to the session cart, an invalid code returns
  * WooCommerce's clear error, shown via textContent. The Store API
  * nonce is read from the cart response header, as the block checkout
- * does. Stands down when a native coupon input already exists, never
+ * does. Stands down when a native coupon block/toggle container exists
+ * (cart/native checkout; custom checkout always builds, inserted before
+ * the payment card/gate), respects the admin coupons kill-switch, never
  * places an order or takes payment; dry-run untouched.
  * Rollback: remove this section and the cart template coupon block.
  */
 add_filter( 'woocommerce_coupons_enabled', 'cpui_guard_coupons_enabled' );
-function cpui_guard_coupons_enabled() {
-	return true;
+function cpui_guard_coupons_enabled( $enabled ) {
+	// Retry 2/3 (pentest 7863155833): respect an explicit admin disable
+	// (WooCommerce > Settings > General > Enable coupons). Only an
+	// unset/default-on option keeps coupons enabled; never force true
+	// over the kill-switch.
+	if ( 'no' === get_option( 'woocommerce_enable_coupons', 'yes' ) ) {
+		return false;
+	}
+	return $enabled;
 }
 
 add_action( 'wp_footer', 'cpui_guard_coupon_entry_ui', 9999 );
@@ -1048,6 +1059,9 @@ function cpui_guard_coupon_entry_ui() {
 		|| ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
 		return;
 	}
+	if ( function_exists( 'woocommerce_coupons_enabled' ) && ! woocommerce_coupons_enabled() ) {
+		return;
+	}
 	$cart_api  = rest_url( 'wc/store/v1/cart' );
 	$apply_api = rest_url( 'wc/store/v1/cart/apply-coupon' );
 	?>
@@ -1067,17 +1081,25 @@ function cpui_guard_coupon_entry_ui() {
 		var cartApi=<?php echo wp_json_encode( $cart_api ); ?>;
 		var applyApi=<?php echo wp_json_encode( $apply_api ); ?>;
 		function nativeCoupon(){
-			var els=document.querySelectorAll(
-				'input[name="coupon_code"],#coupon_code,'+
-				'.wc-block-components-totals-coupon input,'+
-				'.wc-block-cart__coupon-code input');
-			for(var i=0;i<els.length;i++){
-				if(els[i].id!=='cpui-coupon-code'&&els[i].offsetParent!==null) return els[i];
-			}
-			return null;
+			// Retry 2/3 (defect 7863168779, ui-ux 7863186576): the native
+			// coupon block first renders an "Add coupons" toggle with no
+			// visible input, so visibility-gated detection appended a
+			// second entry on cart. Match the native block/toggle
+			// container itself, regardless of input visibility.
+			return document.querySelector(
+				'.wp-block-woocommerce-cart-order-summary-coupon-form-block,'+
+				'.wp-block-woocommerce-checkout-order-summary-coupon-form-block,'+
+				'.wc-block-components-totals-coupon,'+
+				'input[name="coupon_code"],#coupon_code');
 		}
+		var customCheckout=!!document.getElementById('chilly-pay-wrap');
 		function build(){
-			if(document.getElementById('cpui-coupon-form')||nativeCoupon()) return true;
+			customCheckout=customCheckout||!!document.getElementById('chilly-pay-wrap');
+			if(document.getElementById('cpui-coupon-form')) return true;
+			// Custom checkout replaces/hides the native checkout block, so
+			// a native container elsewhere in the DOM is not usable there;
+			// on cart / native checkout it is the one coupon entry.
+			if(!customCheckout&&nativeCoupon()) return true;
 			var wrap=document.getElementById('chilly-pay-wrap')||
 				document.querySelector('.wp-block-woocommerce-cart-totals-block')||
 				document.querySelector('main');
@@ -1100,7 +1122,13 @@ function cpui_guard_coupon_entry_ui() {
 			status.setAttribute('aria-live','polite');
 			row.appendChild(input); row.appendChild(btn);
 			form.appendChild(label); form.appendChild(row); form.appendChild(status);
-			wrap.appendChild(form);
+			// Retry 2/3 (ui-ux 7863186576): discount entry must precede the
+			// payment card (plan/subtotal/total) and payment gate, not sit
+			// below the total as the wrap's last child.
+			var anchor=wrap.querySelector('.chilly-pay-card,#cpui-checkout-gate');
+			if(anchor&&anchor.parentNode===wrap){ wrap.insertBefore(form,anchor); }
+			else if(anchor){ anchor.parentNode.insertBefore(form,anchor); }
+			else{ wrap.appendChild(form); }
 			try{
 				var saved=window.sessionStorage.getItem('cpuiCouponApplied');
 				if(saved){ status.textContent='Coupon applied: '+saved;
@@ -1152,11 +1180,12 @@ function cpui_guard_coupon_entry_ui() {
 			});
 			return true;
 		}
-		if(document.getElementById('chilly-pay-wrap')){ build(); return; }
+		if(customCheckout){ build(); return; }
 		var tries=0;
 		var timer=setInterval(function(){
+			if(document.getElementById('chilly-pay-wrap')){ clearInterval(timer); build(); return; }
 			if(nativeCoupon()){ clearInterval(timer); return; }
-			if(++tries>=10){ clearInterval(timer); build(); }
+			if(++tries>=20){ clearInterval(timer); build(); }
 		},250);
 	})();
 	</script>
