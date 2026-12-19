@@ -70,9 +70,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           GH_REPO: ${{ github.repository }}
+          WORKFLOW_NAME: ${{ github.event.workflow_run.name }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
           echo "logs-first: failure run $RUN_ID attempt 1; rerunning failed jobs once, alert path owns second failure"
-          gh run rerun "$RUN_ID" --failed --repo "$GH_REPO" || echo "rerun refused (already rerun or not rerunnable); alert stands"
+          # #300 retry1: attempt-1 alert is deferred only for this
+          # retry. A refused rerun means no attempt 2, so raise the
+          # deduped factory-alert instead of swallowing the refusal;
+          # if that also fails this step fails visibly.
+          gh run rerun "$RUN_ID" --failed --repo "$GH_REPO" || python3 scripts/factory_handover.py rerun-refused
       - name: Staging smoke after successful deploy
         if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy staging' && github.event.workflow_run.conclusion == 'success'
         run: |
