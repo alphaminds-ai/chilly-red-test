@@ -20,17 +20,28 @@ leasing it to a different issue is rejected, leasing the same issue is the
 respawn path. Dropped/stale leases and unacked handovers appear in check
 output `respawn` with dedupe keys and 15/30/60 escalation
 (respawn/escalate_coordinator/escalate_coordinator_architect), validation
-respawns bounded by cap 3 (excess in respawn_queued_cap). Countable
+respawns bounded by cap 3 (excess in respawn_queued_cap). Dispatcher caps
+active9 build3 validation3 ready6 design2 staging2 are enforced on lease
+(excess rejected queued_cap, own-lease renewal exempt) and reported in
+check `caps`; wake excess queues in wake_queued_cap, never silently
+dropped or spawned over cap. Parked Backlog (parked_issues) never wakes
+or leases (parked_suppressed). A first lease never sets the respawn
+dedupe key; the key carries the drop/handover epoch, so a lease dropped
+minutes after leasing still respawns the same owner (#334). Countable
 HANDOFF/ACK/VERDICT classification lives in scripts/dispatcher_guardrails.py.
 
 Retired lanes (#266): Gemini is retired/removed (SPEC-060, superseding
 SPEC-056 dormant) -- absent from KNOWN, never spawned/notified/woken, and
 a stale retired heartbeat lane is ignored and pruned on save. There is no
 """
-import argparse, fcntl, json, os, pathlib, sys, time
+import argparse, fcntl, json, os, pathlib, re, sys, time
 PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build":3,"backend":4,"cicd-devsecops":5}
 BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
 VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
+DESIGN={"ui-ux-design","architect"}  # ui-ux dual-purpose: counts design+validation
+STAGING={"cicd-devsecops","wordpress-platform"}
+CAPS={"active":9,"build":3,"validation":3,"ready":6,"design":2,"staging":2}
+STATIONS={"build":BUILD-VALIDATION,"validation":VALIDATION,"design":DESIGN,"staging":STAGING}
 RETIRED={"gemini"}  # retired/removed, not a lane; never spawn/notify/wake
 PAUSED_STATUSES={"paused","focus-paused","focus_paused"}
 COOLDOWN=5400  # >60m verdict cycle; 600s caused re-wake churn 10-20m after verdict
@@ -90,6 +101,23 @@ def derived_wip(lanes,now):
  # SPEC-055 fix 2026-12-18: wip_build is DERIVED from active build leases,
  # never the stored static value (stale 3 starved BUILD lanes for hours).
  return sum(1 for slug,v in lanes.items() if slug in BUILD and slug not in VALIDATION and v.get("lease_until",0)>now)  # ui-ux validation slice exempt+uncounted, never wip 4
+def parked_issues(d):
+ raw=d.get("parked_issues") or []
+ if isinstance(raw,dict): raw=list(raw)
+ if isinstance(raw,(str,int)): raw=[raw]
+ return sorted({str(x).strip().lstrip("#") for x in raw if str(x).strip()})
+def _parked_keys(value):
+ raw=str(value or "").strip(); keys={raw.lstrip("#")} if raw else set()
+ m=re.search(r"#(\d+)$",raw) or re.match(r"#(\d+)-",raw)
+ if m: keys.add(m.group(1))
+ return keys
+def is_parked(value,parked): return bool(_parked_keys(value) & set(parked))
+def caps_report(lanes,now,ready_used=0):
+ out={"active":{"used":sum(1 for v in lanes.values() if v.get("lease_until",0)>now),"cap":CAPS["active"]}}
+ for name,members in STATIONS.items():
+  out[name]={"used":sum(1 for slug,v in lanes.items() if slug in members and v.get("lease_until",0)>now),"cap":CAPS[name]}
+ out["ready"]={"used":min(CAPS["ready"],ready_used),"cap":CAPS["ready"]}
+ return out
 def path():
  return pathlib.Path(os.environ.get("CHILLY_HEARTBEAT",pathlib.Path.home()/"workspace/chilly-factory/heartbeat.json"))
 def load():
@@ -136,14 +164,14 @@ def respawn_plan(lanes,now):
   if not reason: continue
   age=max(0,now-since); esc=_escalation(age)
   issue=v.get("handover_issue") or v.get("issue","")
-  key=f"{slug}:{_issue_key(issue)}:{esc}"
+  key=f"{slug}:{_issue_key(issue)}:{esc}:{int(since)}"  # drop epoch: a new drop is never deduped by an earlier lease
   entry={"lane":slug,"issue":issue,"reason":reason,"age_secs":int(age),"escalation":esc,"dedupe_key":key}
   if v.get("last_respawn_key")==key: suppressed.append(entry)
   elif slug in VALIDATION and len([x for x in plan if x["lane"] in VALIDATION])>=slots: queued.append(entry)
   else: plan.append(entry)
  return plan,suppressed,queued
 def check(now):
- d=load(); focus,paused,lanes=live_lanes(d); idle=[]; wake=[]
+ d=load(); focus,paused,lanes=live_lanes(d); idle=[]; wake=[]; parked=parked_issues(d); parked_suppressed=[]
  active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
  wip=derived_wip(lanes,now)
  dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease")]
@@ -151,6 +179,8 @@ def check(now):
  respawn,respawn_suppressed,respawn_queued=respawn_plan(lanes,now)
  for slug,v in lanes.items():
   age=now-v.get("last_activity",0)
+  if age>60 and v.get("lease_until",0)<=now and is_parked(v.get("issue"),parked):
+   parked_suppressed.append({"lane":slug,"issue":str(v.get("issue",""))}); continue
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
    if v.get("last_wake",0)>0 and now-v.get("last_wake",0)<COOLDOWN and _issue_key(v.get("issue","")) in ("",_issue_key(v.get("last_wake_issue")),_issue_key(v.get("last_verdict_issue"))): continue  # dedupe issue+verdict; unknown issue = conservative
@@ -162,13 +192,23 @@ def check(now):
  # SPEC-055: validation cap (3 parallel slices) is separate from Build WIP/lease
  # cap; a full build lease pool must never starve In Review validators.
  val_leases=sum(1 for slug,v in lanes.items() if slug in VALIDATION and v.get("lease_until",0)>now)
- val=[w for w in wake if w["lane"] in VALIDATION][:max(0,3-val_leases)]
+ val_candidates=[w for w in wake if w["lane"] in VALIDATION]
+ val=val_candidates[:max(0,CAPS["validation"]-val_leases)]
+ queued=[{**w,"queued_cap":True,"cap":"validation"} for w in val_candidates[len(val):]]
  nonval_leases=sum(1 for slug,v in lanes.items() if slug not in VALIDATION and v.get("lease_until",0)>now)
- other=[w for w in wake if w["lane"] not in VALIDATION][:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
+ other_candidates=[w for w in wake if w["lane"] not in VALIDATION]
+ other=other_candidates[:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
+ queued+=[{**w,"queued_cap":True,"cap":"other"} for w in other_candidates[len(other):]]
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
+ ready_slots=max(0,CAPS["ready"]-len(respawn))  # ready6 covers wake+respawn candidates
+ queued+=[{**w,"queued_cap":True,"cap":"ready"} for w in wake[ready_slots:]]
+ wake=wake[:ready_slots]
  return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,
          "active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,
          "focus_mode":focus,"focus_paused":paused,"paused_count":len(paused),
+         "caps":caps_report(lanes,now,len(wake)+len(respawn)),
+         "parked_issues":parked,"parked_suppressed":sorted(parked_suppressed,key=lambda x:x["lane"]),
+         "wake_queued_cap":queued,
          "protected_validators":protected,"respawn":respawn,
          "respawn_suppressed_dedupe":respawn_suppressed,"respawn_queued_cap":respawn_queued,
          "retired":sorted(RETIRED & set(d.get("lanes",{}) if isinstance(d.get("lanes"),dict) else {})),"corrupt_backup":d.get("_corrupt_backup")}
@@ -208,14 +248,24 @@ def main():
   print(json.dumps({"error":f"lane {a.slug} protected from reassignment: unacknowledged handover {lane.get('handover_issue')} head={lane.get('handover_head','')}","protected_validators":protected_validators(live)})); return 2
  if a.cmd=="lease" and a.slug in paused and is_paused(a.slug,{**lane,"status":"working","paused":False,"focus_paused":False,"priority":a.priority if a.priority is not None else lane.get("priority")},focus):
   print(json.dumps({"error":f"lane {a.slug} is focus-paused; Priority {focus['priority']} only","focus_paused":paused})); return 2
- if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(live,now)>=3:
-  print(json.dumps({"error":"build WIP cap 3 reached","wip_build":derived_wip(live,now)})); return 2
+ if a.cmd=="lease" and is_parked(a.issue,parked_issues(d)):
+  print(json.dumps({"error":f"issue {a.issue} is parked Backlog; do not spawn/validate/patch/merge","parked_issues":parked_issues(d)})); return 2
+ if a.cmd=="lease" and lane.get("lease_until",0)<=now:  # new lease; own renewal exempt
+  caps=caps_report(live,now)
+  for name in ("active","build","validation","design","staging"):
+   members=STATIONS.get(name)
+   if members is not None and a.slug not in members: continue
+   if caps[name]["used"]>=caps[name]["cap"]:
+    msg="build WIP cap 3 reached" if name=="build" else f"{name} cap {caps[name]['cap']} reached"
+    print(json.dumps({"error":msg,"queued_cap":True,"cap":name,"caps":caps,"wip_build":derived_wip(live,now)})); return 2
  if a.cmd=="heartbeat":
   # dropped-lease prevention: heartbeat never clears an active lease/verdict duty
   lane.update(last_activity=now,status="working" if lane.get("lease_until",0)>now else a.status)
   if a.priority is not None: lane["priority"]=a.priority
  elif a.cmd=="lease":
-  lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue,dropped_lease=False,dropped_at=0,last_respawn_at=now,last_respawn_key=f"{a.slug}:{_issue_key(a.issue)}:{_escalation(now-(lane.get('dropped_at') or lane.get('handover_at') or now))}")
+  since=lane.get("dropped_at") or (lane.get("handover_at") if lane.get("handover_issue") and not lane.get("handover_acked") else 0)
+  respawn_key=f"{a.slug}:{_issue_key(a.issue)}:{_escalation(now-since)}:{int(since)}" if since else ""
+  lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue,dropped_lease=False,dropped_at=0,last_respawn_at=now if since else lane.get("last_respawn_at",0),last_respawn_key=respawn_key)
   if a.priority is not None: lane["priority"]=a.priority
  elif a.cmd=="release":
   dropped=lane.get("lease_until",0)>now and not a.verdict
