@@ -86,3 +86,12 @@ are fixed in code instead of adding a receiver.
   lane+issue+level+drop-epoch (watchdog, PR 336 caps slice).
 
 Fix loop 2026-12-19: negative active_validation clamps to 0 (cap 3 absolute in evaluate and order_validation_queue); string/bytes next_owners rejected; gemini-prefixed retired variants rejected; HANDOFF csv is unspaced (generator and classifier agree, spaced or duplicate owners uncountable); ACK timestamps must be real calendar times.
+
+Fix loop 2026-12-19 (pentest FAIL 7864013650): classify counts nothing
+when validators is empty; HANDOFF next owners must be known validators and
+non-retired; retired variants containing a gemini component (gemini2,
+google-gemini, x-gemini) are rejected by classify and all generators;
+unknown active_validation (None, bool, NaN, infinity, garbage) clamps to
+cap 3 with zero slots and never crashes or widens; ACK declared time must
+be within ten minutes of comment created_at (epoch or ISO-8601), missing
+created_at is uncountable.
