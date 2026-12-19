@@ -506,6 +506,33 @@ function cpui_guest_hidden_page_slugs() {
 	return array( 'admin-analytics', 'supplier-ops' );
 }
 
+
+/**
+ * Issue #199: live guide articles are legacy standalone documents
+ * under /guides/<slug>/, not WordPress pages or posts (verified
+ * staging REST: no page/post exists for them), so no WP_Query can
+ * discover them. This filterable registry is their route catalogue,
+ * same pattern as cpui_guard_seo_slugs(); titles are the articles'
+ * live titles. Add/remove guides via the cpui_guide_articles filter
+ * or by migrating an article to a child page (deduped by slug).
+ *
+ * @return array<string,string> slug => title
+ */
+function cpui_guide_articles() {
+	return apply_filters(
+		'cpui_guide_articles',
+		array(
+			'install-esim-iphone'  => __( 'How to install an eSIM on iPhone', 'chilly-premium-ui' ),
+			'install-esim-samsung' => __( 'How to install an eSIM on Samsung Galaxy', 'chilly-premium-ui' ),
+			'esim-not-working'     => __( 'eSIM not working? Fix checklist', 'chilly-premium-ui' ),
+			'apn-settings'         => __( 'eSIM APN settings', 'chilly-premium-ui' ),
+			'esim-compatibility'   => __( 'Is my phone eSIM compatible?', 'chilly-premium-ui' ),
+			'keep-your-number'     => __( 'Keep your main number with a travel eSIM', 'chilly-premium-ui' ),
+			'top-up-esim'          => __( 'How to top up your eSIM', 'chilly-premium-ui' ),
+		)
+	);
+}
+
 /**
  * [chilly_premium_guides limit="12"]
  * Every published guide article (child page of the Guides page, issue
@@ -543,7 +570,25 @@ function cpui_sc_guides( $atts ) {
 			'no_found_rows'       => true,
 		)
 	);
-	$has_guides = $guide_pages->have_posts() || $posts->have_posts();
+	$seen_guide_slugs = array_map(
+		function ( $guide_post ) {
+			return $guide_post->post_name;
+		},
+		$guide_pages->posts
+	);
+	$legacy_guides = array();
+	foreach ( cpui_guide_articles() as $guide_slug => $guide_title ) {
+		$guide_slug = sanitize_title( $guide_slug );
+		if ( '' === $guide_slug || in_array( $guide_slug, $seen_guide_slugs, true ) ) {
+			continue;
+		}
+		$seen_guide_slugs[] = $guide_slug;
+		$legacy_guides[] = array(
+			'slug'  => $guide_slug,
+			'title' => (string) $guide_title,
+		);
+	}
+	$has_guides = $guide_pages->have_posts() || $posts->have_posts() || ! empty( $legacy_guides );
 	$pages = get_pages(
 		array(
 			'sort_column' => 'post_title',
@@ -593,6 +638,17 @@ function cpui_sc_guides( $atts ) {
 				<?php endwhile; ?>
 			</div>
 			<?php wp_reset_postdata(); ?>
+		<?php endif; ?>
+
+		<?php if ( $legacy_guides ) : ?>
+			<div class="cpui-grid cpui-grid-guides">
+				<?php foreach ( $legacy_guides as $legacy_guide ) : ?>
+					<article class="cpui-card cpui-guide-card">
+						<h3><a href="<?php echo esc_url( home_url( '/guides/' . $legacy_guide['slug'] . '/' ) ); ?>"><?php echo esc_html( $legacy_guide['title'] ); ?></a></h3>
+						<a class="cpui-btn cpui-btn-ghost" href="<?php echo esc_url( home_url( '/guides/' . $legacy_guide['slug'] . '/' ) ); ?>"><?php esc_html_e( 'Read guide', 'chilly-premium-ui' ); ?></a>
+					</article>
+				<?php endforeach; ?>
+			</div>
 		<?php endif; ?>
 
 		<?php if ( $posts->have_posts() ) : ?>
