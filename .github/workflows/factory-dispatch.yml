@@ -11,7 +11,7 @@ on:
   pull_request:
     types: [opened, synchronize, labeled, ready_for_review]
   workflow_run: # zizmor: ignore[dangerous-triggers] default-branch code only, no PR-head checkout, persist-credentials false
-    workflows: [CI, Security, Deploy staging]
+    workflows: [CI, Security, Deploy staging, Release]
     types: [completed]
   check_run:
     types: [completed]
@@ -32,7 +32,7 @@ on:
     - cron: '*/15 * * * *'
 
 permissions:
-  contents: read
+  contents: write
   issues: write
   pull-requests: write
   actions: write
