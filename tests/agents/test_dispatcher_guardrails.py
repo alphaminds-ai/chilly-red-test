@@ -12,7 +12,9 @@ HEAD="a"*40; OLD="b"*40; T0=1_000_000
 def c(body,author="sohail-adnan",at=T0,target="pull_request",cid=1):
  return {"id":cid,"body":body,"author":author,"created_at":at,"target_type":target}
 HAND=f"HANDOFF head={HEAD} next owners qa-playwright,pentest-security,defect-hunter in parallel. ACK due +15m verdict due +60m"
-ACK=lambda a,at=T0+600,**kw: c(f"ACK {a} 2026-12-19 09:54 Asia/Dubai lease-30m head={HEAD}",at=at,**kw)
+import datetime as _dt
+_dubai=lambda epoch: _dt.datetime.fromtimestamp(epoch,_dt.timezone(_dt.timedelta(hours=4))).strftime("%Y-%m-%d %H:%M")
+ACK=lambda a,at=T0+600,**kw: c(f"ACK {a} {_dubai(at)} Asia/Dubai lease-30m head={HEAD}",at=at,**kw)
 VER=lambda a,v="PASS",at=T0+1800,**kw: c(f"VERDICT {v} {a} head={HEAD}\nEvidence: fixture",at=at,**kw)
 VALS=["qa-playwright","pentest-security","defect-hunter"]
 comments=[c(HAND,cid=1),ACK("qa-playwright",cid=2),ACK("pentest-security",cid=3),ACK("defect-hunter",cid=4),
@@ -31,7 +33,7 @@ cases=[
  ("on-issue-not-pr",ACK("qa-playwright",at=T0+60,target="issue",cid=15),"on_issue_not_pr"),
  ("stale-head",c(f"VERDICT PASS qa-playwright head={OLD}",at=T0+60,cid=16),"stale_head"),
  ("untrusted-author",VER("qa-playwright",at=T0+60,author="random-fork-user",cid=17),"untrusted_author"),
- ("verdict-embedded-in-ack",c(f"ACK qa-playwright 2026-12-19 09:54 Asia/Dubai lease-30m head={HEAD}\nVERDICT PASS qa-playwright head={HEAD}",at=T0+60,cid=18),"verdict_embedded_in_ack"),
+ ("verdict-embedded-in-ack",c(f"ACK qa-playwright {_dubai(T0+60)} Asia/Dubai lease-30m head={HEAD}\nVERDICT PASS qa-playwright head={HEAD}",at=T0+60,cid=18),"verdict_embedded_in_ack"),
  ("verdict-not-first-line",c(f"Evidence first\nVERDICT PASS qa-playwright head={HEAD}",at=T0+60,cid=19),"wrong_format"),
  ("handoff-no-head-first-line",c("HANDOFF next owners qa-playwright\nhead="+HEAD,at=T0,cid=20),"missing_exact_head_first_line"),
  ("unknown-validator",VER("backend",at=T0+60,cid=21),"unknown_validator"),
@@ -113,7 +115,8 @@ if gen:
   try: gen(HEAD,badowners); ck(f"gen-rejects-owners-{badowners}",False)
   except ValueError: ck(f"gen-rejects-owners-{badowners}",True)
  ack=dg.generate_ack("qa-playwright",HEAD,"2026-12-19 11:05 Asia/Dubai")
- ck("gen-ack-countable",dg.classify(c(ack,cid=32),HEAD,VALS)["countable"],ack)
+ _ack_epoch=int(_dt.datetime(2026,12,19,11,5,tzinfo=_dt.timezone(_dt.timedelta(hours=4))).timestamp())
+ ck("gen-ack-countable",dg.classify(c(ack,at=_ack_epoch,cid=32),HEAD,VALS)["countable"],ack)
  ver=dg.generate_verdict("pentest-security",HEAD,"PASS",evidence="checks green")
  ck("gen-verdict-countable",dg.classify(c(ver,cid=33),HEAD,VALS)["countable"],ver)
  try: dg.generate_verdict("pentest-security",HEAD,"MAYBE"); ck("gen-verdict-rejects",False)
@@ -155,5 +158,43 @@ if gen and order:
  for badtime in ("2026-99-99 99:99 Asia/Dubai","2026-02-30 25:61 Asia/Dubai"):
   try: dg.generate_ack("qa-playwright",HEAD,badtime); ck(f"gen-ack-rejects-{badtime}",False)
   except ValueError: ck(f"gen-ack-rejects-{badtime}",True)
+
+# --- pentest FAIL 7864013650 regressions ---
+if gen and order:
+ gem_hand=f"HANDOFF head={HEAD} next owners gemini in parallel. ACK due +15m verdict due +60m"
+ ck("classify-handoff-retired-owner-uncountable",not dg.classify(c(gem_hand,cid=51),HEAD,VALS)["countable"])
+ ck("classify-handoff-retired-even-if-listed",not dg.classify(c(gem_hand,cid=52),HEAD,["gemini"])["countable"])
+ unk_hand=f"HANDOFF head={HEAD} next owners backend in parallel. ACK due +15m verdict due +60m"
+ ck("classify-handoff-unknown-owner-uncountable",not dg.classify(c(unk_hand,cid=53),HEAD,VALS)["countable"])
+ for empty in ([],None):
+  ck(f"classify-empty-validators-ack-{empty}",not dg.classify(ACK("qa-playwright",cid=54),HEAD,empty)["countable"])
+  ck(f"classify-empty-validators-handoff-{empty}",not dg.classify(c(HAND,cid=55),HEAD,empty)["countable"])
+  ck(f"classify-empty-validators-verdict-{empty}",not dg.classify(VER("qa-playwright",cid=56),HEAD,empty)["countable"])
+ ck("classify-ack-retired-even-if-listed",not dg.classify(ACK("gemini",cid=57),HEAD,["gemini"])["countable"])
+ for variant in ("gemini2","google-gemini","x-gemini","gemini-2","google-gemini-2"):
+  for make in (lambda v=variant: gen(HEAD,[v]),
+               lambda v=variant: dg.generate_ack(v,HEAD,"2026-12-19 11:05 Asia/Dubai"),
+               lambda v=variant: dg.generate_verdict(v,HEAD,"PASS")):
+   try: make(); ck(f"gen-rejects-variant-{variant}",False)
+   except ValueError: ck(f"gen-rejects-variant-{variant}",True)
+  vh=f"HANDOFF head={HEAD} next owners {variant} in parallel. ACK due +15m verdict due +60m"
+  ck(f"classify-handoff-variant-{variant}",not dg.classify(c(vh,cid=58),HEAD,[variant])["countable"])
+ for bad_active in (float("inf"),float("-inf"),float("nan"),None,"garbage",True):
+  q=order([{"pr":n,"handoff_at":T0+n} for n in range(1,8)],active_validation=bad_active,priority_prs=())
+  ck(f"queue-garbage-active-{bad_active!r}",q["active"]==[] and len(q["queued_cap"])==7,q)
+  st=dg.evaluate(1,HEAD,VALS,[c(HAND,cid=1)],now=T0+16*60,active_validation=bad_active)
+  ck(f"evaluate-garbage-active-{bad_active!r}",st["respawn"]==[] and len(st["respawn_queued_cap"])==3,st)
+ future=c(f"ACK qa-playwright 2030-01-01 00:00 Asia/Dubai lease-30m head={HEAD}",at=T0+600,cid=59)
+ ck("classify-ack-future-declared-uncountable",not dg.classify(future,HEAD,VALS)["countable"])
+ stale_ack=c(f"ACK qa-playwright {_dubai(T0)} Asia/Dubai lease-30m head={HEAD}",at=T0+3600,cid=60)
+ ck("classify-ack-outside-10min-uncountable",not dg.classify(stale_ack,HEAD,VALS)["countable"])
+ edge_ack=c(f"ACK qa-playwright {_dubai(T0)} Asia/Dubai lease-30m head={HEAD}",at=T0+540,cid=61)
+ ck("classify-ack-within-10min-countable",dg.classify(edge_ack,HEAD,VALS)["countable"])
+ iso_ack={"id":62,"body":f"ACK qa-playwright 2026-12-19 12:36 Asia/Dubai lease-30m head={HEAD}",
+          "author":"sohail-adnan","created_at":"2026-12-19T08:36:27Z","target_type":"pull_request"}
+ ck("classify-ack-iso-created-countable",dg.classify(iso_ack,HEAD,VALS)["countable"])
+ no_created={"id":63,"body":f"ACK qa-playwright 2026-12-19 12:36 Asia/Dubai lease-30m head={HEAD}",
+             "author":"sohail-adnan","target_type":"pull_request"}
+ ck("classify-ack-no-created-uncountable",not dg.classify(no_created,HEAD,VALS)["countable"])
 print("FAIL",fails) if fails else print(f"dispatcher_guardrails ok ({checks} checks)")
 sys.exit(1 if fails else 0)
