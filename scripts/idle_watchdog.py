@@ -14,6 +14,15 @@ a paused status/flag always wins. Focus-paused lanes are never counted
 idle, never woken, and their leases/dropped leases do not consume caps.
 Lane-level paused status/flags are honoured even without focus_mode.
 
+Dispatcher guardrails: a validator lane with handover_issue/handover_head
+and no verdict is protected from reassignment -- never generically woken,
+leasing it to a different issue is rejected, leasing the same issue is the
+respawn path. Dropped/stale leases and unacked handovers appear in check
+output `respawn` with dedupe keys and 15/30/60 escalation
+(respawn/escalate_coordinator/escalate_coordinator_architect), validation
+respawns bounded by cap 3 (excess in respawn_queued_cap). Countable
+HANDOFF/ACK/VERDICT classification lives in scripts/dispatcher_guardrails.py.
+
 Retired lanes (#266): Gemini is retired/removed (SPEC-060, superseding
 SPEC-056 dormant) -- absent from KNOWN, never spawned/notified/woken, and
 a stale retired heartbeat lane is ignored and pruned on save. There is no
@@ -38,7 +47,7 @@ def _lane(v):
  # Malformed lane (str/list/None/bad types) must never crash the watchdog.
  if not isinstance(v,dict): return {}
  out=dict(v)
- for k in ("last_activity","lease_until","last_wake","last_verdict_at"):
+ for k in ("last_activity","lease_until","last_wake","last_verdict_at","handover_at","dropped_at","last_respawn_at"):
   out[k]=_num(out.get(k,0))
  for k in ("status","issue","last_wake_issue","last_verdict_issue"):
   if k in out and not isinstance(out[k],str): out[k]=str(out[k])
@@ -107,17 +116,46 @@ def save(d):
  for slug in [s for s in lanes if s in RETIRED]: del lanes[slug]
  p=path(); p.parent.mkdir(parents=True,exist_ok=True)
  tmp=p.with_suffix(f".tmp{os.getpid()}-{int(time.time()*1000)}"); tmp.write_text(json.dumps(d,indent=1)); tmp.replace(p)
+def protected_validators(lanes):
+ return sorted(slug for slug,v in lanes.items() if slug in VALIDATION
+               and v.get("handover_issue") and not v.get("handover_verdict"))
+def _escalation(age_secs):
+ return "escalate_coordinator_architect" if age_secs>=3600 else "escalate_coordinator" if age_secs>=1800 else "respawn"
+def respawn_plan(lanes,now):
+ plan=[]; suppressed=[]; queued=[]
+ val_active=sum(1 for slug,v in lanes.items() if slug in VALIDATION and v.get("lease_until",0)>now)
+ slots=max(0,3-val_active)
+ for slug in sorted(lanes,key=lambda x:(PRIORITY.get(x,9),x)):
+  v=lanes[slug]; reason=None; since=None
+  if v.get("dropped_lease"):
+   reason,since="dropped_lease",v.get("dropped_at") or v.get("last_activity",now)
+  elif slug in VALIDATION and v.get("handover_issue") and not v.get("handover_verdict") and not v.get("handover_acked") and v.get("handover_at") and now-v["handover_at"]>=900:
+   reason,since="unacknowledged_handover",v["handover_at"]
+  elif v.get("lease_until") and v["lease_until"]<=now and v.get("status")=="working" and v.get("issue"):
+   reason,since="stale_lease",v["lease_until"]
+  if not reason: continue
+  age=max(0,now-since); esc=_escalation(age)
+  issue=v.get("handover_issue") or v.get("issue","")
+  key=f"{slug}:{_issue_key(issue)}:{esc}"
+  entry={"lane":slug,"issue":issue,"reason":reason,"age_secs":int(age),"escalation":esc,"dedupe_key":key}
+  if v.get("last_respawn_key")==key: suppressed.append(entry)
+  elif slug in VALIDATION and len([x for x in plan if x["lane"] in VALIDATION])>=slots: queued.append(entry)
+  else: plan.append(entry)
+ return plan,suppressed,queued
 def check(now):
  d=load(); focus,paused,lanes=live_lanes(d); idle=[]; wake=[]
  active_leases=sum(1 for v in lanes.values() if v.get("lease_until",0)>now)
  wip=derived_wip(lanes,now)
  dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease")]
+ protected=protected_validators(lanes)
+ respawn,respawn_suppressed,respawn_queued=respawn_plan(lanes,now)
  for slug,v in lanes.items():
   age=now-v.get("last_activity",0)
   if age>60 and v.get("status")!="blocked-external" and v.get("lease_until",0)<=now:
    idle.append(slug)
    if v.get("last_wake",0)>0 and now-v.get("last_wake",0)<COOLDOWN and _issue_key(v.get("issue","")) in ("",_issue_key(v.get("last_wake_issue")),_issue_key(v.get("last_verdict_issue"))): continue  # dedupe issue+verdict; unknown issue = conservative
    if v.get("last_verdict_at",0)>0 and now-v.get("last_verdict_at",0)<COOLDOWN and _issue_key(v.get("issue",""))==_issue_key(v.get("last_verdict_issue")): continue
+   if slug in protected: continue  # reserved for its handover; respawn path only
    if slug in BUILD and slug not in VALIDATION and wip>=3: continue
    wake.append({"lane":slug,"idle_secs":int(age),"issue":v.get("issue","")})
  wake.sort(key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
@@ -131,6 +169,8 @@ def check(now):
  return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,
          "active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,
          "focus_mode":focus,"focus_paused":paused,"paused_count":len(paused),
+         "protected_validators":protected,"respawn":respawn,
+         "respawn_suppressed_dedupe":respawn_suppressed,"respawn_queued_cap":respawn_queued,
          "retired":sorted(RETIRED & set(d.get("lanes",{}) if isinstance(d.get("lanes"),dict) else {})),"corrupt_backup":d.get("_corrupt_backup")}
 def main():
  ap=argparse.ArgumentParser(); sub=ap.add_subparsers(dest="cmd",required=True)
@@ -164,6 +204,8 @@ def main():
  if not isinstance(d.get("lanes"),dict): d["lanes"]={}
  lane=_lane(d["lanes"].get(a.slug)); d["lanes"][a.slug]=lane
  focus,paused,live=live_lanes(d)
+ if a.cmd=="lease" and a.slug in protected_validators(live) and _issue_key(a.issue)!=_issue_key(lane.get("handover_issue")):
+  print(json.dumps({"error":f"lane {a.slug} protected from reassignment: unacknowledged handover {lane.get('handover_issue')} head={lane.get('handover_head','')}","protected_validators":protected_validators(live)})); return 2
  if a.cmd=="lease" and a.slug in paused and is_paused(a.slug,{**lane,"status":"working","paused":False,"focus_paused":False,"priority":a.priority if a.priority is not None else lane.get("priority")},focus):
   print(json.dumps({"error":f"lane {a.slug} is focus-paused; Priority {focus['priority']} only","focus_paused":paused})); return 2
  if a.cmd=="lease" and a.slug in BUILD and a.slug not in VALIDATION and lane.get("lease_until",0)<=now and derived_wip(live,now)>=3:
@@ -173,11 +215,11 @@ def main():
   lane.update(last_activity=now,status="working" if lane.get("lease_until",0)>now else a.status)
   if a.priority is not None: lane["priority"]=a.priority
  elif a.cmd=="lease":
-  lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue,dropped_lease=False)
+  lane.update(last_activity=now,status="working",lease_until=now+max(1,min(120,a.minutes))*60,issue=a.issue,dropped_lease=False,dropped_at=0,last_respawn_at=now,last_respawn_key=f"{a.slug}:{_issue_key(a.issue)}:{_escalation(now-(lane.get('dropped_at') or lane.get('handover_at') or now))}")
   if a.priority is not None: lane["priority"]=a.priority
  elif a.cmd=="release":
   dropped=lane.get("lease_until",0)>now and not a.verdict
-  lane.update(last_activity=now,status=a.status,lease_until=0,dropped_lease=bool(dropped))
+  lane.update(last_activity=now,status=a.status,lease_until=0,dropped_lease=bool(dropped),dropped_at=now if dropped else lane.get("dropped_at",0))
   if a.verdict: lane.update(last_verdict_at=now,last_verdict_issue=lane.get("issue",""))
  focus,paused,live=live_lanes(d); d["wip_build"]=derived_wip(live,now); save(d)
  print(json.dumps({a.slug:lane,"wip_build":d["wip_build"]})); return 0

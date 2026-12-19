@@ -1,0 +1,101 @@
+import json, os, pathlib, subprocess, sys, tempfile
+root=pathlib.Path(__file__).resolve().parents[2]; fails=[]; checks=0
+def ck(name,cond,detail=""):
+ global checks; checks+=1
+ if not cond: fails.append(f"{name} {detail}")
+sys.path.insert(0,str(root/"scripts"))
+try:
+ import dispatcher_guardrails as dg
+except Exception as e:
+ print("FAIL",[f"import dispatcher_guardrails: {e}"]); sys.exit(1)
+HEAD="a"*40; OLD="b"*40; T0=1_000_000
+def c(body,author="sohail-adnan",at=T0,target="pull_request",cid=1):
+ return {"id":cid,"body":body,"author":author,"created_at":at,"target_type":target}
+HAND=f"HANDOFF head={HEAD} next owners qa-playwright, pentest-security, defect-hunter in parallel. ACK due +15m verdict due +60m"
+ACK=lambda a,at=T0+600,**kw: c(f"ACK {a} 2026-12-19 09:54 Asia/Dubai lease-30m head={HEAD}",at=at,**kw)
+VER=lambda a,v="PASS",at=T0+1800,**kw: c(f"VERDICT {v} {a} head={HEAD}\nEvidence: fixture",at=at,**kw)
+VALS=["qa-playwright","pentest-security","defect-hunter"]
+comments=[c(HAND,cid=1),ACK("qa-playwright",cid=2),ACK("pentest-security",cid=3),ACK("defect-hunter",cid=4),
+ VER("qa-playwright",cid=5),VER("pentest-security",cid=6),VER("defect-hunter",cid=7)]
+st=dg.evaluate(329,HEAD,VALS,comments,now=T0+1800,heartbeats={a:T0+1200 for a in VALS},active_validation=3)
+ck("happy-all-pass",st["all_verdict_pass"] and all(v["state"]=="verdict_pass" for v in st["validators"].values()),st)
+ck("happy-no-uncountable",st["uncountable"]==[],st["uncountable"])
+proof=dg.proof_table([{"pr":329,**st}])
+for s in ("ack<=15m","heartbeat<=30m","verdict<=60m","validation cap<=3","respawn","PASS"):
+ ck(f"proof-{s}",s in proof,proof)
+cases=[
+ ("wrong-format",c("ACK qa-playwright looks good",at=T0+60,cid=11),"wrong_format"),
+ ("missing-exact-head-first-line",c("ACK qa-playwright 2026-12-19 09:54 Asia/Dubai lease-30m\nhead="+HEAD,at=T0+60,cid=12),"missing_exact_head_first_line"),
+ ("abbrev-head",c(f"ACK qa-playwright 2026-12-19 09:54 Asia/Dubai lease-30m head={HEAD[:7]}",at=T0+60,cid=13),"missing_exact_head_first_line"),
+ ("head-no-equals",c(f"ACK qa-playwright 2026-12-19 09:54 Asia/Dubai lease-30m head {HEAD}",at=T0+60,cid=14),"missing_exact_head_first_line"),
+ ("on-issue-not-pr",ACK("qa-playwright",at=T0+60,target="issue",cid=15),"on_issue_not_pr"),
+ ("stale-head",c(f"VERDICT PASS qa-playwright head={OLD}",at=T0+60,cid=16),"stale_head"),
+ ("untrusted-author",VER("qa-playwright",at=T0+60,author="random-fork-user",cid=17),"untrusted_author"),
+ ("verdict-embedded-in-ack",c(f"ACK qa-playwright 2026-12-19 09:54 Asia/Dubai lease-30m head={HEAD}\nVERDICT PASS qa-playwright head={HEAD}",at=T0+60,cid=18),"verdict_embedded_in_ack"),
+ ("verdict-not-first-line",c(f"Evidence first\nVERDICT PASS qa-playwright head={HEAD}",at=T0+60,cid=19),"wrong_format"),
+ ("handoff-no-head-first-line",c("HANDOFF next owners qa-playwright\nhead="+HEAD,at=T0,cid=20),"missing_exact_head_first_line"),
+ ("unknown-validator",VER("backend",at=T0+60,cid=21),"unknown_validator"),
+]
+for name,comment,reason in cases:
+ st=dg.evaluate(324,HEAD,VALS,[c(HAND,cid=1),comment],now=T0+3600)
+ reasons=[u["reason"] for u in st["uncountable"]]
+ ck(name,reason in reasons and not st["all_verdict_pass"],f"{reasons} {st['validators']}")
+st=dg.evaluate(324,HEAD,VALS,[c(HAND,cid=1)],now=T0+16*60)
+ck("unack-protected",sorted(st["protected_from_reassignment"])==sorted(VALS),st)
+ck("unack-respawn-15",len(st["respawn"])==3 and all(r["escalation"]=="respawn" for r in st["respawn"]),st["respawn"])
+ck("unack-dedupe-keys",len({r["dedupe_key"] for r in st["respawn"]})==3,st["respawn"])
+for mins,esc in [(16,"respawn"),(31,"escalate_coordinator"),(61,"escalate_coordinator_architect")]:
+ st=dg.evaluate(324,HEAD,VALS,[c(HAND,cid=1)],now=T0+mins*60)
+ ck(f"escalation-{mins}",all(r["escalation"]==esc for r in st["respawn"]),st["respawn"])
+prior=[r["dedupe_key"] for r in dg.evaluate(324,HEAD,VALS,[c(HAND,cid=1)],now=T0+16*60)["respawn"]]
+st=dg.evaluate(324,HEAD,VALS,[c(HAND,cid=1)],now=T0+20*60,prior_respawn_keys=prior)
+ck("respawn-dedupe-same-level",st["respawn"]==[] and len(st["respawn_suppressed_dedupe"])==3,st)
+st=dg.evaluate(324,HEAD,VALS,[c(HAND,cid=1)],now=T0+31*60,prior_respawn_keys=prior)
+ck("respawn-next-level-fires",len(st["respawn"])==3,st["respawn"])
+leases={"qa-playwright":{"dropped_lease":True,"dropped_at":T0+900,"lease_until":0},
+        "pentest-security":{"lease_until":T0+900},"defect-hunter":{"lease_until":T0+99999}}
+st=dg.evaluate(316,HEAD,VALS,[c(HAND,cid=1),ACK("qa-playwright",cid=2),ACK("pentest-security",cid=3),ACK("defect-hunter",cid=4)],
+               now=T0+900+31*60,leases=leases)
+lanes={r["agent"]:r for r in st["respawn"]}
+ck("dropped-lease-respawn",lanes.get("qa-playwright",{}).get("reason")=="dropped_lease",st["respawn"])
+ck("stale-lease-respawn",lanes.get("pentest-security",{}).get("reason")=="stale_lease",st["respawn"])
+ck("live-lease-no-respawn","defect-hunter" not in lanes,st["respawn"])
+ck("dropped-escalation-30",lanes.get("qa-playwright",{}).get("escalation")=="escalate_coordinator",lanes)
+many=["qa-playwright","pentest-security","defect-hunter","ui-ux-design"]
+hand4=f"HANDOFF head={HEAD} next owners {', '.join(many)} in parallel. ACK due +15m verdict due +60m"
+st=dg.evaluate(1,HEAD,many,[c(hand4,cid=1)],now=T0+16*60,active_validation=2)
+ck("cap3-respawn",len(st["respawn"])==1 and len(st["respawn_queued_cap"])==3,st)
+st=dg.evaluate(1,HEAD,VALS,[c(HAND,cid=1)],now=T0+16*60,active_validation=3)
+ck("cap3-full-queues-all",st["respawn"]==[] and len(st["respawn_queued_cap"])==3,st)
+st=dg.evaluate(316,HEAD,VALS,[c(HAND,cid=1),ACK("qa-playwright",cid=2),VER("qa-playwright",cid=3),
+ VER("qa-playwright","FAIL",at=T0+2400,cid=4)],now=T0+2400)
+ck("latest-fail-wins",st["validators"]["qa-playwright"]["state"]=="verdict_fail" and not st["all_verdict_pass"],st)
+def wd(state,args=("check","--now","2000")):
+ with tempfile.TemporaryDirectory() as td:
+  stp=pathlib.Path(td)/"heartbeat.json"; stp.write_text(json.dumps(state))
+  env=dict(os.environ,CHILLY_HEARTBEAT=str(stp))
+  r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),*args],capture_output=True,text=True,env=env)
+  return r,(json.loads(r.stdout) if r.stdout.strip().startswith("{") else {})
+state={"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","handover_issue":"#324","handover_head":HEAD,"handover_at":1000},
+ "backend":{"last_activity":1000,"status":"idle"}}}
+r,out=wd(state)
+ck("wd-protected-not-woken","qa-playwright" not in [w["lane"] for w in out.get("wake",[])] and "backend" in [w["lane"] for w in out.get("wake",[])],out)
+ck("wd-protected-listed",out.get("protected_validators")==["qa-playwright"],out)
+ck("wd-unack-respawn",any(x["lane"]=="qa-playwright" for x in out.get("respawn",[])),out)
+r,out=wd(state,("lease","qa-playwright","#999"))
+ck("wd-protected-lease-other-rejected",r.returncode==2 and "protected" in r.stdout,f"{r.returncode} {r.stdout}")
+r,out=wd(state,("lease","qa-playwright","#324"))
+ck("wd-protected-lease-same-allowed",r.returncode==0,f"{r.returncode} {r.stdout}")
+state={"lanes":{"qa-playwright":{"last_activity":1000,"status":"idle","issue":"#316","dropped_lease":True,"dropped_at":1000}}}
+r,out=wd(state,("check","--now",str(1000+61*60)))
+ck("wd-dropped-respawn-escalates",any(x["lane"]=="qa-playwright" and x["escalation"]=="escalate_coordinator_architect" for x in out.get("respawn",[])),out)
+doc=root/"docs/DISPATCHER-GUARDRAILS.md"
+ck("doc-exists",doc.exists())
+if doc.exists():
+ t=doc.read_text()
+ for s in ("uncountable","missing_exact_head_first_line","on_issue_not_pr","stale_head","untrusted_author",
+           "verdict_embedded_in_ack","protected_from_reassignment","ack<=15m","heartbeat<=30m","verdict<=60m",
+           "validation cap<=3","15/30/60","dedupe"):
+  ck(f"doc-{s}",s in t)
+print("FAIL",fails) if fails else print(f"dispatcher_guardrails ok ({checks} checks)")
+sys.exit(1 if fails else 0)
