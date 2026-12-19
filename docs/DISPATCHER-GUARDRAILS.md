@@ -95,3 +95,12 @@ unknown active_validation (None, bool, NaN, infinity, garbage) clamps to
 cap 3 with zero slots and never crashes or widens; ACK declared time must
 be within ten minutes of comment created_at (epoch or ISO-8601), missing
 created_at is uncountable.
+
+Retry-3 hardening (pentest 7864097891, defect 7864106074): non-finite or
+unparseable `created_at` fails closed; any slug containing the retired
+token (including `xgemini` suffix variants) never counts or generates;
+the template must be on the actual first line (leading blank lines bury
+it, spaces/tabs/CR normalisation only); `evaluate()` normalises epoch
+and ISO-8601 `created_at` through `_created_epoch` for sorting,
+handoff/ack/verdict times and respawn ages, failing closed on
+unparseable timestamps.
