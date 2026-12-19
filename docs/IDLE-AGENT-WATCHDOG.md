@@ -46,3 +46,30 @@ for morning per SPEC-032, other lanes continue.
   heartbeat lane is ignored, reported under retired, and pruned on save;
   heartbeat/lease for it is rejected as retired. Blocker way-outs are
   Coordinator + Architect.
+
+## Stall audit checks (2026-12-19)
+Deterministic, heartbeat-snapshot only (zero API calls; unknown stays
+unknown, never invented healthy or breached). `check` also reports:
+- Caps active9 build3 validation3 ready6 design2 staging2 (`caps`,
+  `queue_counts`, `cap_breaches`); queue counts come from heartbeat
+  `queues`, build/validation/design/staging/active fall back to live
+  leases, ready is unknown when not supplied. Lease rejects at
+  active/design/staging caps (build/validation caps already enforced).
+- ack 15m / verdict 1h: `lease --handoff-at <epoch>` stamps `ack_at`,
+  `ack_due` (handoff+900s) and `verdict_due` (handoff+3600s); unacked
+  past ack due, no verdict past verdict due, and an expired working
+  lease with no verdict each escalate once (fingerprint deduped).
+- dashboard freshness: `dashboard_updated_at` older than 600s is
+  `dashboard_stale`; missing timestamp reports stale unknown (null).
+- GitHub quota: heartbeat `github_quota` snapshot (remaining/limit/
+  hard_stop_until/budgets from the org CLI quota meter); remaining
+  under 1000 alerts, under 500 or a live hard stop blocks spawn
+  (`spawn_blocked`, wake empty) and escalates; budget overruns escalate.
+- Runner queue: heartbeat `runner_queue`; runs-on must be hosted
+  ubuntu-latest, queued oldest over 900s escalates as a queue stall.
+- Alert recovery: every escalation carries a dedup fingerprint
+  (kind+lane+issue). Open heartbeat `alerts` are returned in
+  `alerts_to_close` as duplicate (same fingerprint), stale alert
+  recovered (condition gone), or false_alert_success (failure alert
+  for a successful run, #300/PR301) so stale alerts close instead of
+  re-firing; the live alert for a fingerprint is kept.
