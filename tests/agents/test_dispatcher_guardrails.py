@@ -97,5 +97,44 @@ if doc.exists():
            "verdict_embedded_in_ack","protected_from_reassignment","ack<=15m","heartbeat<=30m","verdict<=60m",
            "validation cap<=3","15/30/60","dedupe"):
   ck(f"doc-{s}",s in t)
+
+# --- countable HANDOFF generator + validation queue order (Sohail 2026-12-19) ---
+gen=getattr(dg,"generate_handoff",None)
+ck("gen-exists",gen is not None)
+if gen:
+ body=gen(HEAD,VALS,issue=334,evidence="fixture evidence")
+ k=dg.classify(c(body,cid=31),HEAD,VALS)
+ ck("gen-handoff-countable",k["countable"] and k["kind"]=="handoff" and k["next_owners"]==VALS,f"{body} {k}")
+ ck("gen-handoff-first-line",body.splitlines()[0]==f"HANDOFF head={HEAD} next owners qa-playwright, pentest-security, defect-hunter in parallel. ACK due +15m verdict due +60m",body)
+ for bad in (HEAD[:7],"z"*40,"",None):
+  try: gen(bad,VALS); ck(f"gen-rejects-head-{bad!r}",False)
+  except ValueError: ck(f"gen-rejects-head-{bad!r}",True)
+ for badowners in ([],["gemini"],["qa-playwright","qa-playwright"],["Bad Agent"]):
+  try: gen(HEAD,badowners); ck(f"gen-rejects-owners-{badowners}",False)
+  except ValueError: ck(f"gen-rejects-owners-{badowners}",True)
+ ack=dg.generate_ack("qa-playwright",HEAD,"2026-12-19 11:05 Asia/Dubai")
+ ck("gen-ack-countable",dg.classify(c(ack,cid=32),HEAD,VALS)["countable"],ack)
+ ver=dg.generate_verdict("pentest-security",HEAD,"PASS",evidence="checks green")
+ ck("gen-verdict-countable",dg.classify(c(ver,cid=33),HEAD,VALS)["countable"],ver)
+ try: dg.generate_verdict("pentest-security",HEAD,"MAYBE"); ck("gen-verdict-rejects",False)
+ except ValueError: ck("gen-verdict-rejects",True)
+order=getattr(dg,"order_validation_queue",None)
+ck("queue-exists",order is not None)
+if order:
+ items=[{"pr":325,"handoff_at":T0},{"pr":332,"handoff_at":T0-100},{"pr":336,"handoff_at":T0+100},
+        {"pr":318,"handoff_at":T0+200},{"pr":400,"handoff_at":T0-9999}]
+ q=order(items,active_validation=0)
+ ck("queue-order-318-336-332-325",[x["pr"] for x in q["ordered"]]==[318,336,332,325,400],q)
+ ck("queue-cap3-active",[x["pr"] for x in q["active"]]==[318,336,332] and [x["pr"] for x in q["queued_cap"]]==[325,400],q)
+ q=order(items,active_validation=3)
+ ck("queue-cap-full",q["active"]==[] and len(q["queued_cap"])==5,q)
+ q=order([{"pr":9,"handoff_at":T0},{"pr":8,"handoff_at":T0-5}],active_validation=0,priority_prs=())
+ ck("queue-oldest-first-default",[x["pr"] for x in q["ordered"]]==[8,9],q)
+ ck("queue-dedupe-pr",len(order(items+[{"pr":318,"handoff_at":T0-5000}],active_validation=0)["ordered"])==5)
+doc2=root/"docs/DISPATCHER-GUARDRAILS.md"
+if doc2.exists():
+ t2=doc2.read_text()
+ for s in ("generate_handoff","order_validation_queue","318","no webhook"):
+  ck(f"doc2-{s}",s in t2)
 print("FAIL",fails) if fails else print(f"dispatcher_guardrails ok ({checks} checks)")
 sys.exit(1 if fails else 0)
