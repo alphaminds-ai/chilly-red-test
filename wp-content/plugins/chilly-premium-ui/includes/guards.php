@@ -762,6 +762,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<a href="' . esc_url( home_url( '/refund-and-returns-policy/' ) ) . '">Refund Policy</a>'
 		. '<a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a>'
 		. '<a href="' . esc_url( home_url( '/acceptable-use-policy/' ) ) . '">Acceptable Use</a>'
+		. '<a href="' . esc_url( home_url( '/affiliate/' ) ) . '">Affiliate</a>'
 		. '</nav></div></footer>';
 	// Locale home footer carries a class (chilly-loc-footer); SEO footer is bare.
 	$html = preg_replace( '#<footer\b[^>]*>.*?</footer>#is', $footer, $html, 1 );
@@ -786,6 +787,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/affiliate/' ) ) . '">Affiliate</a></li>'
 		. '</ul><ul class="chilly-more-drawer__list chilly-more-drawer__list--secondary">'
 		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in / Register</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Cart</a></li>'
