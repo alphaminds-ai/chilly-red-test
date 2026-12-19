@@ -1,0 +1,33 @@
+name: Auto-merge green cycle PRs
+
+# Stage 05 -> 06 pull: cycle PRs (branch agent/coordinator/cycle-*) enable
+# GitHub auto-merge; required checks (CI QA light/dark + Stage01-03 +
+# security/defect slices) must all pass before merge. No PR-head code runs
+# here, no checkout. Live parked: merges to staging main only.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  enable-auto-merge:
+    name: Enable auto-merge when checks green
+    if: startsWith(github.event.pull_request.head.ref, 'agent/coordinator/cycle-') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Enable auto-merge (required checks gate the merge)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh pr merge "$PR_NUMBER" --auto --merge --repo "$GH_REPO" \
+            || echo "auto-merge not enabled (already merged, checks already green handled by merge queue, or protection changed); factory alert owns follow-up"

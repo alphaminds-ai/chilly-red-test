@@ -35,6 +35,7 @@ permissions:
   contents: read
   issues: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: factory-dispatch-${{ github.event.issue.number || github.event.pull_request.number || github.event.workflow_run.id || github.run_id }}
@@ -59,6 +60,15 @@ jobs:
       - name: Pull request trigger proof (no PR-head code, no token use)
         if: github.event_name == 'pull_request'
         run: echo 'factory-dispatch pull_request trigger fired; dispatcher runs from main after merge'
+      - name: Retry failed workflow once (backpressure, attempt 1 only)
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          echo "logs-first: failure run $RUN_ID attempt 1; rerunning failed jobs once, alert path owns second failure"
+          gh run rerun "$RUN_ID" --failed --repo "$GH_REPO" || echo "rerun refused (already rerun or not rerunnable); alert stands"
       - name: Staging smoke after successful deploy
         if: github.event_name == 'workflow_run' && github.event.workflow_run.name == 'Deploy staging' && github.event.workflow_run.conclusion == 'success'
         run: |

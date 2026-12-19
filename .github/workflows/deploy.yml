@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths:
       - 'wp-content/**'
+      - 'docs/cycles/**'
+      - 'specs/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/**'
       - 'config/supplier-secrets.manifest.json'
       - 'scripts/supplier_secrets_deploy.py'
       - '.github/workflows/deploy.yml'

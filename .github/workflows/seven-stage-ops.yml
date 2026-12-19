@@ -6,6 +6,9 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+  workflow_run: # zizmor: ignore[dangerous-triggers] staging synthetic only, default-branch code, no PR-head checkout
+    workflows: [Deploy staging]
+    types: [completed]
 
 permissions:
   contents: read
@@ -16,6 +19,7 @@ concurrency:
 
 jobs:
   stage07-operations:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     name: Stage 07 operations synthetic and monitoring (staging)
     runs-on: ubuntu-latest
     timeout-minutes: 10
