@@ -57,9 +57,15 @@ check('<meta property="og:image" content="' in guards,
 check("esc_url( $logo )" in guards, "og:image URL must be escaped")
 
 # Release bookkeeping.
-check("Version:           1.1.41" in plugin, "plugin version not bumped to 1.1.41")
-check("define( 'CPUI_VERSION', '1.1.41' )" in plugin,
-      "CPUI_VERSION not bumped to 1.1.41")
+import re as _re
+_vm = _re.search(r"Version:\s+(\d+)\.(\d+)\.(\d+)", plugin)
+_cm = _re.search(r"define\( 'CPUI_VERSION', '(\d+)\.(\d+)\.(\d+)' \)", plugin)
+check(bool(_vm) and tuple(map(int, _vm.groups())) >= (1, 1, 41),
+      "plugin version not bumped to at least 1.1.41")
+check(bool(_cm) and tuple(map(int, _cm.groups())) >= (1, 1, 41),
+      "CPUI_VERSION not bumped to at least 1.1.41")
+check(bool(_vm and _cm) and _vm.groups() == _cm.groups(),
+      "plugin header and CPUI_VERSION disagree")
 check("#198" in changelog, "CHANGELOG missing #198")
 check("#198" in readme, "README missing #198")
 check("test_issue198_guide_uniform_shell" in run,
