@@ -155,7 +155,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Stage 05 full TDD suite
-        run: python3 tests/run.py
+        run: |
+          set -o pipefail
+          python3 tests/run.py 2>&1 | tee full-suite-report.txt
+      - name: Stage 05 upload full suite report artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: full-suite-report
+          path: full-suite-report.txt
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Lane B QA shard optimization regression
         run: python3 tests/ci/test_qa_shard_optimization.py
   stage6-functional:
