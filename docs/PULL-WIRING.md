@@ -65,3 +65,13 @@ Validator labels + HANDOFF comments on #219/#223 (ack due 17:06, verdict
 comment, #225 linked to #231, skill supersession banner + SPEC-055,
 watchdog cap fixed+tested, dispatcher cron created.
 Live parked, dry-run ON.
+
+## Merge gate (SPEC-062, 2026-12-19)
+Dispatcher spawns qa-playwright + pentest-security + defect-hunter in
+parallel on HANDOFF; each ACKs with heartbeat `lease-30m` and returns
+`VERDICT PASS|FAIL <agent> head=<sha>`. Auto-merge stays blocked until
+`scripts/pr_merge_gate.py` passes for the exact head: QA gate, Security
+checks, Stage 6 defect slice and Stage 05 full suite green plus the full
+trusted HANDOFF/ACK/VERDICT PASS chain. The dispatcher never enables or
+performs a merge while the gate is BLOCKED; it escalates the named
+blockers. Contract: docs/PR-MERGE-GATE.md. Live parked, dry-run ON.

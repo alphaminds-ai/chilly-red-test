@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Dispatcher guardrails: countable HANDOFF/ACK/VERDICT + respawn planning.
+
+Countable only when ALL hold (anything else is `uncountable` with a reason,
+never silently counted):
+- posted on the pull request itself, not the linked issue;
+- author is trusted (agents post as the repo owner account; a fork/random
+  author can never ACK or verdict a validation slice);
+- first line is the exact template with the exact full 40-hex head:
+    HANDOFF head=<40hex> next owners <csv> ...
+    ACK <agent> <YYYY-MM-DD HH:MM Asia/Dubai> lease-30m head=<40hex>
+    VERDICT PASS|FAIL <agent> head=<40hex>
+  Abbreviated heads, `head <sha>` without `=`, or head on a later line are
+  missing_exact_head_first_line. A VERDICT embedded in an ACK body is
+  verdict_embedded_in_ack and counts as neither ACK nor verdict. A
+  HANDOFF/ACK/VERDICT buried below the first line is wrong_format.
+- head equals the PR's current head (else stale_head);
+- agent is a named validator for this handover (else unknown_validator).
+
+Validators with an unacknowledged handover (or ACK without verdict) are
+protected_from_reassignment: the dispatcher must not give that lane other
+work or replace the validator; it may only respawn the same lane for the
+same PR/head. Dropped/stale leases and unacked handovers respawn with
+dedupe keys (pr+agent+head+level) and escalation at 15/30/60 minutes:
+respawn -> escalate_coordinator -> escalate_coordinator_architect.
+Validation cap is 3 parallel slices; excess respawns queue, never spawn.
+
+Pure/deterministic: no network, no GitHub calls. The dispatcher cron feeds
+it quota-gated CLI excerpts; fixtures prove it in tests.
+"""
+import argparse, json, re, sys
+
+TRUSTED_AUTHORS = {"sohail-adnan"}
+VALIDATION_CAP = 3
+ACK_DUE_MIN, HEARTBEAT_DUE_MIN, VERDICT_DUE_MIN = 15, 30, 60
+_HEAD = r"([0-9a-f]{40})"
+HANDOFF_RE = re.compile(rf"^HANDOFF head={_HEAD} next owners (.+?)(?: in parallel|\.|$)")
+ACK_RE = re.compile(rf"^ACK ([a-z0-9-]+) \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}} Asia/Dubai lease-30m head={_HEAD}(?:\s|$)")
+VERDICT_RE = re.compile(rf"^VERDICT (PASS|FAIL) ([a-z0-9-]+) head={_HEAD}(?:\s|$)")
+_KIND_RE = re.compile(r"^(HANDOFF|ACK|VERDICT)\b")
+
+
+def _first_line(body):
+    lines = str(body or "").strip().splitlines()
+    return lines[0].strip() if lines else ""
+
+
+def classify(comment, current_head, validators, trusted_authors=None):
+    """Return dict(kind, countable, reason, agent, head, verdict)."""
+    trusted = TRUSTED_AUTHORS if trusted_authors is None else set(trusted_authors)
+    body = str(comment.get("body") or "")
+    first = _first_line(body)
+    m = _KIND_RE.match(first)
+    if not m:
+        buried = re.search(r"(?m)^(HANDOFF|ACK|VERDICT)\b", body)
+        if buried:
+            return {"kind": buried.group(1).lower(), "countable": False,
+                    "reason": "wrong_format", "id": comment.get("id")}
+        return {"kind": None, "countable": False, "reason": "wrong_format"}
+    kind = m.group(1).lower()
+    out = {"kind": kind, "countable": False, "reason": None, "agent": None,
+           "head": None, "verdict": None, "id": comment.get("id")}
+    if comment.get("target_type", "pull_request") != "pull_request":
+        out["reason"] = "on_issue_not_pr"; return out
+    author = comment.get("author") or (comment.get("user") or {}).get("login")
+    if author not in trusted:
+        out["reason"] = "untrusted_author"; return out
+    if kind == "ack" and re.search(r"(?m)^VERDICT (PASS|FAIL)\b", body):
+        out["reason"] = "verdict_embedded_in_ack"; return out
+    if kind == "handoff":
+        mm = HANDOFF_RE.match(first)
+        if not mm:
+            out["reason"] = "missing_exact_head_first_line"; return out
+        out["head"] = mm.group(1)
+        out["next_owners"] = [a.strip() for a in mm.group(2).split(",") if a.strip()]
+    elif kind == "ack":
+        mm = ACK_RE.match(first)
+        if not mm:
+            out["reason"] = ("missing_exact_head_first_line" if "head" in first
+                             or "head=" in body else "wrong_format")
+            return out
+        out["agent"], out["head"] = mm.group(1), mm.group(2)
+    else:
+        mm = VERDICT_RE.match(first)
+        if not mm:
+            out["reason"] = ("missing_exact_head_first_line" if "head" in first
+                             or "head=" in body else "wrong_format")
+            return out
+        out["verdict"], out["agent"], out["head"] = mm.group(1), mm.group(2), mm.group(3)
+    if out["head"] != current_head:
+        out["reason"] = "stale_head"; return out
+    if out["agent"] is not None and validators and out["agent"] not in validators:
+        out["reason"] = "unknown_validator"; return out
+    out["countable"] = True
+    return out
+
+
+def _escalation(age_min):
+    if age_min >= 60: return "escalate_coordinator_architect"
+    if age_min >= 30: return "escalate_coordinator"
+    return "respawn"
+
+
+def evaluate(pr, current_head, validators, comments, now, leases=None,
+             heartbeats=None, active_validation=0, prior_respawn_keys=(),
+             trusted_authors=None):
+    """Handover state + respawn plan for one PR at its exact current head."""
+    leases, heartbeats = leases or {}, heartbeats or {}
+    prior = set(prior_respawn_keys or ())
+    ordered = sorted(comments, key=lambda c: (c.get("created_at", 0), c.get("id", 0)))
+    classified = [(c, classify(c, current_head, validators, trusted_authors))
+                  for c in ordered]
+    uncountable = [{"id": k["id"], "kind": k["kind"], "reason": k["reason"]}
+                   for _, k in classified if k["kind"] and not k["countable"]]
+    handoffs = [(c, k) for c, k in classified if k["kind"] == "handoff" and k["countable"]]
+    handoff_at = handoffs[-1][0].get("created_at") if handoffs else None
+    vals = {}
+    for agent in validators:
+        acks = [c for c, k in classified if k["countable"] and k["kind"] == "ack"
+                and k["agent"] == agent and (handoff_at is None or c.get("created_at", 0) >= handoff_at)]
+        verdicts = [(c, k) for c, k in classified if k["countable"] and k["kind"] == "verdict"
+                    and k["agent"] == agent and (handoff_at is None or c.get("created_at", 0) >= handoff_at)]
+        ack_at = acks[0].get("created_at") if acks else None
+        verdict_at = verdicts[-1][0].get("created_at") if verdicts else None
+        verdict = verdicts[-1][1]["verdict"] if verdicts else None
+        state = ("verdict_pass" if verdict == "PASS" else
+                 "verdict_fail" if verdict == "FAIL" else
+                 "acked" if ack_at is not None else "unacknowledged")
+        hb = heartbeats.get(agent)
+        vals[agent] = {
+            "state": state, "ack_at": ack_at, "verdict_at": verdict_at,
+            "ack_mins": None if ack_at is None or handoff_at is None else round((ack_at - handoff_at) / 60, 1),
+            "verdict_mins": None if verdict_at is None or handoff_at is None else round((verdict_at - handoff_at) / 60, 1),
+            "heartbeat_mins": None if hb is None or ack_at is None else round((hb - ack_at) / 60, 1),
+        }
+    protected = [a for a, v in vals.items() if v["state"] in ("unacknowledged", "acked")]
+    candidates = []
+    for agent, v in vals.items():
+        if v["state"] == "unacknowledged" and handoff_at is not None and now - handoff_at >= ACK_DUE_MIN * 60:
+            candidates.append((agent, "unacknowledged_handover", handoff_at))
+        elif v["state"] == "acked":
+            lease = leases.get(agent) or {}
+            if lease.get("dropped_lease"):
+                candidates.append((agent, "dropped_lease", lease.get("dropped_at") or v["ack_at"]))
+            elif lease.get("lease_until") is not None and lease["lease_until"] <= now:
+                candidates.append((agent, "stale_lease", lease["lease_until"]))
+    respawn, suppressed, queued = [], [], []
+    slots = max(0, VALIDATION_CAP - int(active_validation or 0))
+    for agent, reason, since in candidates:
+        age_min = max(0.0, (now - since) / 60) if since is not None else 0.0
+        esc = _escalation(age_min)
+        key = f"pr{pr}:{agent}:{current_head}:{esc}"
+        entry = {"agent": agent, "reason": reason, "age_mins": round(age_min, 1),
+                 "escalation": esc, "dedupe_key": key}
+        if key in prior:
+            suppressed.append(entry)
+        elif len(respawn) < slots:
+            respawn.append(entry)
+        else:
+            queued.append(entry)
+    return {
+        "pr": pr, "head": current_head, "handoff_at": handoff_at,
+        "validators": vals, "uncountable": uncountable,
+        "protected_from_reassignment": protected,
+        "all_verdict_pass": bool(vals) and all(v["state"] == "verdict_pass" for v in vals.values()),
+        "respawn": respawn, "respawn_suppressed_dedupe": suppressed,
+        "respawn_queued_cap": queued,
+        "active_validation": active_validation, "validation_cap": VALIDATION_CAP,
+    }
+
+
+def _mark(ok):
+    return "PASS" if ok else "FAIL"
+
+
+def proof_table(rows):
+    """Smooth-handover proof: ack<=15m, heartbeat<=30m, verdict<=60m,
+    validation cap<=3, respawn planned/escalated for dropped or unacked."""
+    lines = ["| PR | ack<=15m | heartbeat<=30m | verdict<=60m | validation cap<=3 | respawn |",
+             "|---|---|---|---|---|---|"]
+    for r in rows:
+        vals = list(r["validators"].values())
+        ack = all(v["ack_mins"] is not None and v["ack_mins"] <= ACK_DUE_MIN for v in vals)
+        hb = all(v["heartbeat_mins"] is not None and v["heartbeat_mins"] <= HEARTBEAT_DUE_MIN for v in vals)
+        ver = all(v["verdict_mins"] is not None and v["verdict_mins"] <= VERDICT_DUE_MIN
+                  and v["state"] == "verdict_pass" for v in vals)
+        cap = int(r.get("active_validation") or 0) <= VALIDATION_CAP
+        needs = [v for v in vals if v["state"] in ("unacknowledged", "acked")]
+        resp = (not needs) or bool(r.get("respawn") or r.get("respawn_queued_cap")
+                                   or r.get("respawn_suppressed_dedupe"))
+        lines.append(f"| #{r['pr']} | {_mark(ack)} | {_mark(hb)} | {_mark(ver)} | "
+                     f"{_mark(cap)} | {_mark(resp)} |")
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--fixture", help="JSON file: {pr,head,validators,comments,now,...}")
+    a = ap.parse_args(argv)
+    data = json.load(open(a.fixture)) if a.fixture else json.load(sys.stdin)
+    out = evaluate(data["pr"], data["head"], data["validators"], data["comments"],
+                   data["now"], leases=data.get("leases"), heartbeats=data.get("heartbeats"),
+                   active_validation=data.get("active_validation", 0),
+                   prior_respawn_keys=data.get("prior_respawn_keys", ()))
+    out["proof_table"] = proof_table([out])
+    print(json.dumps(out, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
