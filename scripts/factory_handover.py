@@ -7,11 +7,11 @@ alerts at 15/30/60m; retry max 3 then coordinator escalation; dropped-lease
 detection; derived WIP/CONWIP caps; Gemini retired/removed (2026-12-18) never woken/assigned.
 No secret values are read, printed, or posted. Live parked, dry-run ON.
 """
-import json, os, re, sys, urllib.request, urllib.error
+import hashlib, json, os, re, sys, urllib.request, urllib.error
 from datetime import datetime, timezone
 
 VALIDATORS = ["qa-playwright", "pentest-security", "defect-hunter"]
-DORMANT = {"gemini"}
+RETIRED = {"gemini"}  # retired/removed 2026-12-18, never assigned
 ACK_DUE_MIN, ACK_CEILING_MIN, VERDICT_DUE_MIN = 15, 30, 60
 MAX_RETRIES, CONWIP_CAP, BUILD_CAP, VALIDATION_CAP = 3, 9, 3, 3
 MARKER = "factory-dispatch"
@@ -20,7 +20,7 @@ def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 def owners_from_labels(labels):
-    return [l[6:] for l in labels if l.startswith("agent:") and l[6:] not in DORMANT]
+    return [l[6:] for l in labels if l.startswith("agent:") and l[6:] not in RETIRED]
 
 def next_owners_from_labels(labels):
     # next-owner: = who must act next (#255 retry2); agent: may be the
@@ -29,7 +29,7 @@ def next_owners_from_labels(labels):
     for l in labels:
         if l.startswith("next-owner:"):
             a = l[len("next-owner:"):]
-            if a and a not in DORMANT and a not in out:
+            if a and a not in RETIRED and a not in out:
                 out.append(a)
     return out
 
@@ -68,7 +68,8 @@ def evaluate(issue, comments, now):
     verdicts = [c for c in comments if classify_comment(c.get("body", "")) == "verdict"]
     retries = sum(1 for c in comments if re.match(r"RETRY\b", _first_line(c.get("body", ""))))
     state = {"issue": issue.get("number"), "owners": owners,
-             "nextOwner": owners, "ack": None, "verdict": None,
+             "nextOwner": owners, "ack": None, "acks": {}, "ack_missing": [],
+             "verdict": None,
              "deadline": None, "breaches": [], "actions": []}
     if "type:decision" in labels:
         state["actions"].append("exclude-from-conwip")
@@ -110,25 +111,37 @@ def evaluate(issue, comments, now):
     state["handoff_id"] = cycle.get("id") or cycle["created_at"]
     state["deadline"] = {"ack": ACK_DUE_MIN, "verdict": VERDICT_DUE_MIN}
     age_min = (now - handoff_at).total_seconds() / 60
-    # ACK: only a named next-owner; with no next-owner labels, only a
-    # required validator (finisher may omit labels, QA #250). A builder
-    # agent: label alone never ACKs a validator handoff (#255 retry2).
-    ack_allowed = next_owners or required
-    ack_after = [c for c in acks if parse_ts(c["created_at"]) >= handoff_at
-                 and _named_agent(c.get("body", ""), ack_allowed)]
-    if ack_after:
-        state["ack"] = ack_after[0]["created_at"]
-    elif age_min > ACK_CEILING_MIN:
-        state["breaches"].append("ack-ceiling-30m")
-        state["actions"].append("alert:coordinator:ack-ceiling")
-    elif age_min > ACK_DUE_MIN:
-        state["breaches"].append("ack-due-15m")
-        state["actions"].append("alert:owners:ack-due")
-    # Verdict: validators only; close-or-merge only when EVERY required
-    # validator PASSes (one PASS word/agent is never false Done, #255).
+    # ACK is per required slice (#262): every required validator (plus a
+    # labelled ui-ux-design / next-owner slice) must ACK by name. One
+    # validator ACK never masks the others, and a builder agent: label
+    # alone never ACKs a validator handoff (#255 retry2). state["ack"]
+    # stays the earliest required ACK for compatibility.
+    ack_by = {}
+    for c in acks:
+        a = _named_agent(c.get("body", ""), required)
+        if a and parse_ts(c["created_at"]) >= handoff_at and a not in ack_by:
+            ack_by[a] = c["created_at"]
+    state["acks"] = ack_by
+    state["ack_missing"] = [a for a in required if a not in ack_by]
+    if ack_by:
+        state["ack"] = min(ack_by.values())
+    # Verdict set first: a complete all-PASS set supersedes ACK noise
+    # (QA/defect residual on #262: ack breach + alert + close-or-merge
+    # together was contradictory; ack_missing stays truthful).
     got = _verdicts_since(handoff_at)
     fails = [a for a, c in got.items()
              if re.match(r"VERDICT\s+FAIL\b", _first_line(c.get("body", "")))]
+    complete_pass = len(got) == len(required) and not fails
+    if state["ack_missing"] and not complete_pass:
+        state["actions"].append("awaiting-acks:" + ",".join(state["ack_missing"]))
+        if age_min > ACK_CEILING_MIN:
+            state["breaches"].append("ack-ceiling-30m")
+            state["actions"].append("alert:coordinator:ack-ceiling")
+        elif age_min > ACK_DUE_MIN:
+            state["breaches"].append("ack-due-15m")
+            state["actions"].append("alert:owners:ack-due")
+    # Verdict: validators only; close-or-merge only when EVERY required
+    # validator PASSes (one PASS word/agent is never false Done, #255).
     if fails:
         state["verdict"] = max(c["created_at"] for c in got.values())
         state["actions"].append("reopen-to-builder")
@@ -155,8 +168,30 @@ def caps(active_issues, build_leases, validation_leases):
             "validation": len(validation_leases),
             "validation_ok": len(validation_leases) <= VALIDATION_CAP}
 
+_SAFE_ID = re.compile(r"[A-Za-z0-9._-]{1,64}\Z")
+
+def sanitize_id(value):
+    """Allowlist one identifier segment (#262 marker-breakout fix).
+
+    kind / cycle / handoff identifiers come from dispatch payloads and are
+    interpolated into the HTML-comment dedupe marker, HANDOFF body and
+    logs. Anything outside ^[A-Za-z0-9._-]{1,64}$ (marker terminators,
+    newlines, forged ACK/VERDICT lines, overlong values) is replaced by a
+    stable hash, so dedupe distinctness is kept but the value can never
+    break out of the marker or forge a validator slice.
+    """
+    s = "" if value is None else str(value)
+    if _SAFE_ID.match(s):
+        return s
+    return "h-" + hashlib.sha256(s.encode()).hexdigest()[:16]
+
 def alert_key(kind, ref):
-    return f"{MARKER}:{kind}:{ref}"
+    # Defense in depth: every colon-separated segment is sanitized, so a
+    # malicious kind/ref can never terminate the HTML marker. Well-formed
+    # keys are unchanged (factory-dispatch:<kind>:<ref>).
+    parts = [MARKER, sanitize_id(kind)]
+    parts += [sanitize_id(p) for p in str(ref).split(":")]
+    return ":".join(parts)
 
 # ---- GitHub event handling (Actions runtime; token from env, never printed) ----
 def api(method, path, payload=None):
@@ -185,6 +220,9 @@ def api_all(path):
         page += 1
 
 def comment_once(repo, number, key, body):
+    # Defense in depth (#262): sanitize the dedupe key segment-wise before
+    # marker/body/log use, whatever the caller passed.
+    key = ":".join(sanitize_id(p) for p in str(key).split(":"))
     existing = api_all(f"/repos/{repo}/issues/{number}/comments")
     if existing is None:
         print(f"dedupe unknown, not posting {key} (fail closed)")
@@ -208,11 +246,23 @@ def handle_event(event_name, event, repo):
         payload = event.get("client_payload") or event.get("inputs") or {}
         try: number = int(payload.get("issue") or 0)
         except (TypeError, ValueError): number = 0
-        kind = event.get("action") or payload.get("event") or "factory-handoff"
+        # kind is payload-controlled: allowlist-sanitize before marker,
+        # body or log use (#262 marker-breakout forged ACK/VERDICT).
+        kind = sanitize_id(event.get("action") or payload.get("event")
+                           or "factory-handoff")
         if number:
             add_labels(repo, number, ["status:in-review"] +
-                       [f"agent:{v}" for v in VALIDATORS])
-            comment_once(repo, number, alert_key(kind, number),
+                       [f"agent:{v}" for v in VALIDATORS] +
+                       [f"next-owner:{v}" for v in VALIDATORS])
+            # Dedupe per handoff cycle, never per issue forever (#262): a
+            # second cycle (new handoff_id/run_id, or a later minute when
+            # the caller supplies none) must post a fresh HANDOFF, while a
+            # retry of the same cycle still dedupes.
+            cycle = sanitize_id(
+                payload.get("handoff_id") or payload.get("cycle")
+                or payload.get("run_id") or payload.get("id")
+                or datetime.now(timezone.utc).strftime("%Y%m%d%H%M"))
+            comment_once(repo, number, alert_key(kind, f"{number}:{cycle}"),
                 f"HANDOFF (GitHub trigger `{kind}`): next owners "
                 f"{', '.join(VALIDATORS)} in parallel. ACK due +15m, "
                 f"verdict due +60m with evidence. Muse pull dispatcher "
@@ -258,8 +308,9 @@ def handle_event(event_name, event, repo):
             if ref:
                 comment_once(repo, ref, alert_key("deploy-ok", run["id"]), body)
         elif concl == "success" and name in ("CI", "Security") and ref:
+            add_labels(repo, ref, [f"next-owner:{v}" for v in VALIDATORS])
             comment_once(repo, ref, alert_key(f"wf-ok-{name}", run["id"]),
-                f"{name} green (run {run['id']}). Validators "
+                f"HANDOFF: {name} green (run {run['id']}). Validators "
                 f"{', '.join(VALIDATORS)}: ACK +15m, verdict +60m. "
                 f"Auto-merge only when CI+Security green AND validator "
                 f"PASS evidence present (test repo only, never live).")
