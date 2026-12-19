@@ -3,7 +3,8 @@
 Enforced by `scripts/dispatcher_guardrails.py` (pure classification/planning,
 no GitHub calls; the dispatcher feeds it quota-gated CLI excerpts) and
 `scripts/idle_watchdog.py` (protected lanes, respawn plan in `check` output).
-Tests: `tests/agents/test_dispatcher_guardrails.py`, wired in `tests/run.py`.
+Tests: `tests/agents/test_dispatcher_guardrails.py` and
+`tests/agents/test_dispatcher_caps.py`, wired in `tests/run.py`.
 
 ## Countable HANDOFF / ACK / VERDICT — everything else is uncountable
 
@@ -61,3 +62,25 @@ trivially when nothing needs respawn). `proof_table()` renders:
 Heartbeat proof needs a lease/heartbeat timestamp per validator, not just
 `lease-30m` text in the ACK; missing evidence is FAIL, never assumed PASS.
 Live parked, dry-run ON. Gemini retired/removed, never a validator.
+
+## Dispatcher caps — excess queues, never spawns over cap (#334)
+
+Caps active9 build3 validation3 ready6 design2 staging2 are enforced by
+`idle_watchdog.py`, not prompt-only: `check` reports `caps` (used/cap per
+station; ui-ux-design is dual-purpose and counts design+validation),
+wake candidates beyond validation/other/ready slots queue in
+`wake_queued_cap`, respawn excess queues in `respawn_queued_cap`, and a
+new lease at cap is rejected exit 2 with `queued_cap: true` and the cap
+name (renewing your own active lease is exempt). Ready6 covers wake +
+respawn candidates. Parked Backlog (`parked_issues`) never wakes or
+leases; suppressed pointers are reported in `parked_suppressed`.
+
+Dedupe: a first lease never sets `last_respawn_key`, and the respawn
+dedupe key carries the drop/handover epoch
+(`lane:issue:level:epoch`). Live proof #334 (2026-12-19): cicd-devsecops
+leased 10:33:00 Asia/Dubai, dropped 10:33:05, hook woke 10:33:31 with
+`dropped_leases=[cicd-devsecops]`, same-owner respawn lease 10:34:28,
+heartbeat 10:34:30 — but the old respawn plan suppressed the drop
+because the initial lease had poisoned the dedupe key. That suppression
+is the defect this section fixes; recovery must come from the respawn
+plan, not only the hook wake.
