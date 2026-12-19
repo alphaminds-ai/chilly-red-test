@@ -90,6 +90,35 @@ function cpui_guard_repair_once() {
  * grid). Legacy handling turned /?s=uae into /all-destinations/ and
  * dropped the query. Run before legacy template_redirect handlers.
  */
+/**
+ * Issue #177 unique-prefix resolution: "United Arab" or "Jap" resolves to
+ * the one non-empty destination whose name/slug starts with the query.
+ * An ambiguous prefix ("United") matches several and returns null, so the
+ * filtered grid stays the disambiguation step; never silently pick one.
+ */
+function cpui_search_unique_prefix_term( $key ) {
+	if ( strlen( $key ) < 3 ) {
+		return null;
+	}
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'product_cat',
+			'hide_empty' => true,
+		)
+	);
+	if ( ! is_array( $terms ) ) {
+		return null;
+	}
+	$slug_key = sanitize_title( $key );
+	$matches  = array();
+	foreach ( $terms as $candidate ) {
+		if ( 0 === strpos( strtolower( $candidate->name ), $key )
+			|| 0 === strpos( $candidate->slug, $slug_key ) ) {
+			$matches[] = $candidate;
+		}
+	}
+	return ( 1 === count( $matches ) ) ? $matches[0] : null;
+}
 /** SPEC-041 exact/alias destination resolution; ambiguous stays filtered. */
 function cpui_search_destination_term( $term ) {
 	$key = strtolower( trim( (string) $term ) );
@@ -103,6 +132,9 @@ function cpui_search_destination_term( $term ) {
 	$found = get_term_by( 'slug', $slug, 'product_cat' );
 	if ( ! $found ) {
 		$found = get_term_by( 'name', $term, 'product_cat' );
+	}
+	if ( ! $found ) {
+		$found = cpui_search_unique_prefix_term( $key );
 	}
 	return ( $found && ! is_wp_error( $found ) && (int) $found->count > 0 ) ? $found : null;
 }
