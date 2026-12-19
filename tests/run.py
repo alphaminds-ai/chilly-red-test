@@ -99,6 +99,8 @@ if r.returncode: fails.append('seven_stage: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_factory_handover.py'],capture_output=True,text=True)
 if r.returncode: fails.append('factory_handover: '+(r.stdout+r.stderr)[-500:])
 
+r=subprocess.run([sys.executable,'tests/agents/test_stall_fix_docs.py'],capture_output=True,text=True)
+if r.returncode: fails.append('stall_fix_docs: '+(r.stdout+r.stderr)[-500:])
 for _t in sorted((root/'agents').glob('test_cycle_*.py')):
     r=subprocess.run([sys.executable,str(_t)],capture_output=True,text=True)
     if r.returncode: fails.append(_t.name+': '+(r.stdout+r.stderr)[-500:])
