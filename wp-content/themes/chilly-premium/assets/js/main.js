@@ -299,11 +299,17 @@
 	   no chilly_language=en (English switch-back sets en, round 2). */
 	function chillyStoredLanguageIntent(stored, cookie) {
 		if (!stored || stored === 'en' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(stored)) return null;
-		var vals = [], re = /(?:^|; )chilly_language=([^;]+)/g, m;
-		while ((m = re.exec(cookie || ''))) vals.push(decodeURIComponent(m[1]));
+		var vals = [], re = /(?:^|;\s*)chilly_language=([^;]+)/g, m;
+		/* Malformed percent-encoding (e.g. chilly_language=%) must not
+		   throw URIError and kill syncPickerInitial; keep the raw value,
+		   which simply never matches en/stored. */
+		while ((m = re.exec(cookie || ''))) { try { vals.push(decodeURIComponent(m[1])); } catch (e) { vals.push(m[1]); } }
 		if (vals.indexOf('en') > -1) return null;
 		if (vals.indexOf(stored) > -1) return stored;
-		return (cookie || '').indexOf('googtrans=/en/' + stored) > -1 ? stored : null;
+		/* Exact cookie boundary: googtrans=/en/est or xgoogtrans=/en/es
+		   or another cookie's value must not count as intent for es.
+		   stored is allowlisted above ([a-z-]), safe inside RegExp. */
+		return new RegExp('(?:^|;\\s*)googtrans=/en/' + stored + '(?:;|$)').test(cookie || '') ? stored : null;
 	}
 	function syncPickerInitial() {
 		['currency', 'language'].forEach(function (kind) {
