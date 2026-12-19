@@ -167,7 +167,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Lane B QA shard optimization regression
-        run: python3 tests/ci/test_qa_shard_optimization.py
+        run: python3 tests/ci/test_qa_shard_optimization.py && python3 tests/ci/test_pr_merge_gate.py
   stage6-functional:
     name: Stage 6 functional slice
     runs-on: ubuntu-latest
@@ -232,3 +232,31 @@ jobs:
           path: seven-stage-report.json
           if-no-files-found: ignore
           retention-days: 14
+
+  stage05-merge-gate:
+    # SPEC-062 aggregator / required-check candidate: green only when QA,
+    # Stage 05 full suite and Stage 6 defect+security slices all succeed.
+    # Add "Stage 05 merge gate" to the Protect main ruleset (admin step,
+    # docs/PR-MERGE-GATE.md); auto-merge.yml enforces the full gate incl.
+    # Security workflow checks + validator HANDOFF/ACK/VERDICT meanwhile.
+    name: Stage 05 merge gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: always()
+    needs: [qa, full-suite, stage6-defect, stage6-security]
+    steps:
+      - name: Stage 05 merge gate aggregator
+        env:
+          QA_RESULT: ${{ needs.qa.result }}
+          FULL_SUITE_RESULT: ${{ needs.full-suite.result }}
+          DEFECT_RESULT: ${{ needs.stage6-defect.result }}
+          SECURITY_SLICE_RESULT: ${{ needs.stage6-security.result }}
+        run: |
+          echo "qa=$QA_RESULT full-suite=$FULL_SUITE_RESULT defect=$DEFECT_RESULT security-slice=$SECURITY_SLICE_RESULT"
+          for r in "$QA_RESULT" "$FULL_SUITE_RESULT" "$DEFECT_RESULT" "$SECURITY_SLICE_RESULT"; do
+            if [ "$r" != "success" ]; then
+              echo "::error::Stage 05 merge gate BLOCKED: a required slice is $r"
+              exit 1
+            fi
+          done
+          echo "Stage 05 merge gate slices green (validator verdicts + Security workflow enforced by auto-merge gate)."

@@ -112,6 +112,8 @@ r=subprocess.run([sys.executable,'tests/security/test_supplier_secrets_wiring.py
 if r.returncode: fails.append('supplier_secrets_wiring: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/ci/test_qa_shard_optimization.py'],capture_output=True,text=True)
 if r.returncode: fails.append('qa_shard_optimization: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/ci/test_pr_merge_gate.py'],capture_output=True,text=True)
+if r.returncode: fails.append('pr_merge_gate: '+(r.stdout+r.stderr)[-500:])
 # Lane B targeted gate (issue #304): full suite wired into CI 2026-12-19;
 # these failures pre-exist on main (stale charter/version assertions,
 # none caused by the QA optimization). Every test still runs; quarantined
