@@ -112,6 +112,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_entry.py'],
 if r.returncode: fails.append('issue201_coupon_entry: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_custom_checkout.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue201_coupon_custom_checkout: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue218_login_security_headers.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue218_login_security_headers: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_seven_stage_assembly_line.py'],capture_output=True,text=True)
 if r.returncode: fails.append('seven_stage: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_factory_handover.py'],capture_output=True,text=True)

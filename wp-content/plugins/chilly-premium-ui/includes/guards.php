@@ -1191,3 +1191,48 @@ function cpui_guard_coupon_entry_ui() {
 	</script>
 	<?php
 }
+
+/* ------------------------------------------------------------------ */
+/* Issue #218: security headers on wp-login.php                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Emit the staging security header set on the login screen itself.
+ *
+ * send_headers never fires on wp-login.php and the frontend CSP
+ * tightening stands down in admin context, so the login screen
+ * depended solely on host/edge configuration (fp:230a607457c3).
+ * Values mirror the host set exactly, including captcha/translate
+ * CSP allowances, so an identical host header intersecting this one
+ * changes nothing. A header PHP already sent is never duplicated.
+ * Note: the LiteSpeed reCAPTCHA bot-verification interstitial that
+ * intercepts browser user agents before WordPress is hosting-level
+ * and cannot be fixed here; see issue #218.
+ */
+add_action( 'login_init', 'cpui_guard_login_security_headers', 1 );
+function cpui_guard_login_security_headers() {
+	if ( headers_sent() ) {
+		return;
+	}
+	$sent = array();
+	foreach ( headers_list() as $line ) {
+		$sent[ strtolower( trim( strtok( $line, ':' ) ) ) ] = true;
+	}
+	$headers = array(
+		'Content-Security-Policy' => "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.gstatic.com https://translate.googleapis.com https://translate.google.com https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com https://fonts.googleapis.com https://www.gstatic.com; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:; object-src 'none'",
+		'X-Content-Type-Options'  => 'nosniff',
+		'Referrer-Policy'         => 'strict-origin-when-cross-origin',
+		'Permissions-Policy'      => 'camera=(), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()',
+	);
+	if ( is_ssl() ) {
+		$headers = array_merge(
+			array( 'Strict-Transport-Security' => 'max-age=31536000; includeSubDomains' ),
+			$headers
+		);
+	}
+	foreach ( $headers as $name => $value ) {
+		if ( ! isset( $sent[ strtolower( $name ) ] ) ) {
+			header( $name . ': ' . $value );
+		}
+	}
+}
