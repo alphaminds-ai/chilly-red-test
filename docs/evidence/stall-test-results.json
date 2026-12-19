@@ -1,0 +1,150 @@
+[
+ {
+  "scenario": "idle_agent",
+  "code": "IDLE_AGENT",
+  "cadence_s": 60,
+  "detection_s": 59,
+  "recovery_s": 59,
+  "severity": "P2",
+  "owner": "coordinator",
+  "recovery_action": "spawn highest-severity ready lane work and lease it",
+  "recovery_sla_s": 300,
+  "result": "PASS"
+ },
+ {
+  "scenario": "caps_breach",
+  "code": "CAPS_BREACH",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P1",
+  "owner": "coordinator",
+  "recovery_action": "park excess active work back to ready queue, defects first",
+  "recovery_sla_s": 900,
+  "result": "PASS"
+ },
+ {
+  "scenario": "ack_missed",
+  "code": "ACK_MISSED",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P1",
+  "owner": "pull-dispatcher",
+  "recovery_action": "spawn unacked next owners in parallel and escalate to coordinator",
+  "recovery_sla_s": 300,
+  "result": "PASS"
+ },
+ {
+  "scenario": "heartbeat_stale",
+  "code": "HEARTBEAT_STALE",
+  "cadence_s": 60,
+  "detection_s": 59,
+  "recovery_s": 59,
+  "severity": "P1",
+  "owner": "coordinator",
+  "recovery_action": "probe lane, reallocate work if lease holder is dead",
+  "recovery_sla_s": 900,
+  "result": "PASS"
+ },
+ {
+  "scenario": "dashboard_stale_gt10m",
+  "code": "DASHBOARD_STALE",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P2",
+  "owner": "cicd-devsecops",
+  "recovery_action": "rerun dashboard sync same cycle and label figures stale until fresh",
+  "recovery_sla_s": 600,
+  "result": "PASS"
+ },
+ {
+  "scenario": "validator_missing",
+  "code": "VALIDATOR_MISSING",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P1",
+  "owner": "pull-dispatcher",
+  "recovery_action": "spawn missing validator slice; item cannot pass without it",
+  "recovery_sla_s": 900,
+  "result": "PASS"
+ },
+ {
+  "scenario": "validator_fail",
+  "code": "VALIDATOR_FAIL",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P1",
+  "owner": "coordinator",
+  "recovery_action": "route defect to owning lane with failing evidence, fix and retest",
+  "recovery_sla_s": 3600,
+  "result": "PASS"
+ },
+ {
+  "scenario": "runner_queue",
+  "code": "RUNNER_QUEUE_STALE",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P2",
+  "owner": "cicd-devsecops",
+  "recovery_action": "check run logs first, cancel superseded runs, verify runner labels",
+  "recovery_sla_s": 900,
+  "result": "PASS"
+ },
+ {
+  "scenario": "runner_failure",
+  "code": "RUNNER_FAILURE",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P2",
+  "owner": "cicd-devsecops",
+  "recovery_action": "read failing job log first, classify, fix or rerun once if justified",
+  "recovery_sla_s": 3600,
+  "result": "PASS"
+ },
+ {
+  "scenario": "runner_zero_step_failure",
+  "code": "RUNNER_ZERO_STEP",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P1",
+  "owner": "cicd-devsecops",
+  "recovery_action": "treat as billing/permission block not code failure; check quota and spending limit",
+  "recovery_sla_s": 900,
+  "result": "PASS"
+ },
+ {
+  "scenario": "quota_low",
+  "code": "QUOTA_LOW",
+  "cadence_s": 300,
+  "detection_s": 299,
+  "recovery_s": 299,
+  "severity": "P2",
+  "owner": "coordinator",
+  "recovery_action": "shed background polling, serve dashboard from cache, batch reads",
+  "recovery_sla_s": 900,
+  "result": "PASS"
+ },
+ {
+  "scenario": "quota_hard_stop",
+  "code": "QUOTA_HARD_STOP",
+  "cadence_s": 60,
+  "detection_s": 59,
+  "recovery_s": 59,
+  "severity": "P1",
+  "owner": "coordinator",
+  "recovery_action": "stop non-essential API traffic until reset; essential writes only",
+  "recovery_sla_s": 300,
+  "result": "PASS"
+ },
+ {
+  "scenario": "boundaries_and_malformed",
+  "result": "PASS"
+ }
+]
