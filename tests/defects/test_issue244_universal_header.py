@@ -62,5 +62,32 @@ if 'QA-COMBO' not in qa:
 if 'eval-timeout' not in qa:
     fails.append('qa_gate.mjs page.evaluate has no hard timeout (hangs to job cancel)')
 
+# 2026-12-19 root cause: staging-only chilly-ui/modules/universal.php
+# v1.7.0 legacy injection (chilly-universal-header-170, killCartLinks)
+# removed/hid premium header Cart/Log in/currency/language on
+# cart/checkout and offset mobile logo 8px. Removed at source on
+# staging; it must never re-enter the repo as a second header source.
+for _f in (root/'wp-content').rglob('*.php'):
+    _t=_f.read_text(errors='ignore')
+    if 'chilly-universal-header-170' in _t or 'killCartLinks' in _t:
+        fails.append(f'legacy universal-header injection in {_f.relative_to(root)}')
+
+
+# 2026-12-19 retry1 ui-ux FAIL 7861023472: mobile 390 logo 8px off.
+# Root cause: staging chilly-ui/modules/premium.php chilly-premium-1859
+# @media(max-width:480px){html body.single-product header{padding:8px}}
+# beat universal header padding 16px (cart/home/checkout), inner 8px all
+# pages, so product logo x16 vs cart/checkout x24. Theme must pin one
+# universal mobile header padding with higher specificity, and no
+# single-product header padding override may re-enter repo wp-content.
+if '@media(max-width:480px){html body.chilly-premium header.chilly-header{padding-inline:16px!important}}' not in css:
+    fails.append('main.css does not pin universal mobile header padding-inline 16px')
+for _f in (root/'wp-content').rglob('*'):
+    if _f.is_file() and _f.suffix in ('.php','.css'):
+        _t=_f.read_text(errors='ignore')
+        if 'single-product header{padding' in _t or 'single-product header {padding' in _t:
+            fails.append(f'single-product header padding override in {_f.relative_to(root)}')
+
+
 print('FAIL', fails) if fails else print('issue244 universal header PASS')
 sys.exit(1 if fails else 0)
