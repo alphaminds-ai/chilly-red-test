@@ -86,5 +86,7 @@ check("cell-pool-runner", "async function runCell(scheme,w,p)" in qa)
 check("cell-list-built", "const cells=[]" in qa and "cells.push([scheme,w,p])" in qa)
 check("cell-pool-awaited", "await Promise.all" in qa and "runCell(...cells" in qa)
 
+check("cell-heavy-first", "cells.sort" in qa)
+check("search-parallel", "runSearchJourney" in qa and "Promise.all([runCells(),runSearchJourney()])" in qa.replace(" ",""))
 print("FAIL", fails) if fails else print("qa_shard_optimization pass")
 sys.exit(1 if fails else 0)
