@@ -508,13 +508,32 @@ function cpui_guest_hidden_page_slugs() {
 
 /**
  * [chilly_premium_guides limit="12"]
- * Latest published posts, plus published pages as a secondary list.
- * Native WP_Query only.
+ * Every published guide article (child page of the Guides page, issue
+ * #199), plus latest published posts, plus other published pages as a
+ * secondary help list. Native WP_Query only, nothing hardcoded: guide
+ * articles are pages under /guides/, not posts, so a posts-only query
+ * wrongly reported "No guides published yet." while they were live.
  */
 function cpui_sc_guides( $atts ) {
 	$atts  = shortcode_atts( array( 'limit' => 12 ), $atts, 'chilly_premium_guides' );
 	$limit = max( 1, (int) $atts['limit'] );
 
+	$guides_page = get_page_by_path( 'guides' );
+	$guide_pages = new WP_Query(
+		array(
+			'post_type'           => 'page',
+			'post_status'         => 'publish',
+			'post_parent'         => $guides_page ? (int) $guides_page->ID : -1, // No Guides page: match nothing, never top-level pages.
+			'posts_per_page'      => 100,
+			'orderby'             => array(
+				'menu_order' => 'ASC',
+				'title'      => 'ASC',
+			),
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		)
+	);
+	$guide_ids = array_map( 'intval', wp_list_pluck( $guide_pages->posts, 'ID' ) );
 	$posts = new WP_Query(
 		array(
 			'post_type'           => 'post',
@@ -524,6 +543,7 @@ function cpui_sc_guides( $atts ) {
 			'no_found_rows'       => true,
 		)
 	);
+	$has_guides = $guide_pages->have_posts() || $posts->have_posts();
 	$pages = get_pages(
 		array(
 			'sort_column' => 'post_title',
@@ -536,8 +556,14 @@ function cpui_sc_guides( $atts ) {
 	$pages = array_values(
 		array_filter(
 			(array) $pages,
-			function ( $page ) {
+			function ( $page ) use ( $guide_ids, $guides_page ) {
 				if ( '' === trim( (string) get_the_title( $page ) ) ) {
+					return false;
+				}
+				// Issue #199: guides are listed above; never duplicate
+				// them (or the index itself) in the truncated help list.
+				if ( in_array( (int) $page->ID, $guide_ids, true )
+					|| ( $guides_page && (int) $page->ID === (int) $guides_page->ID ) ) {
 					return false;
 				}
 				if ( in_array( $page->post_name, cpui_guest_hidden_page_slugs(), true )
@@ -553,6 +579,22 @@ function cpui_sc_guides( $atts ) {
 	ob_start();
 	?>
 	<div class="cpui cpui-guides">
+		<?php if ( $guide_pages->have_posts() ) : ?>
+			<div class="cpui-grid cpui-grid-guides">
+				<?php while ( $guide_pages->have_posts() ) : $guide_pages->the_post(); ?>
+					<article class="cpui-card cpui-guide-card">
+						<?php if ( has_post_thumbnail() ) : ?>
+							<a href="<?php the_permalink(); ?>"><?php the_post_thumbnail( 'medium', array( 'class' => 'cpui-guide-img', 'loading' => 'lazy' ) ); ?></a>
+						<?php endif; ?>
+						<h3><a href="<?php the_permalink(); ?>"><?php the_title(); ?></a></h3>
+						<p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 24 ) ); ?></p>
+						<a class="cpui-btn cpui-btn-ghost" href="<?php the_permalink(); ?>"><?php esc_html_e( 'Read guide', 'chilly-premium-ui' ); ?></a>
+					</article>
+				<?php endwhile; ?>
+			</div>
+			<?php wp_reset_postdata(); ?>
+		<?php endif; ?>
+
 		<?php if ( $posts->have_posts() ) : ?>
 			<div class="cpui-grid cpui-grid-guides">
 				<?php while ( $posts->have_posts() ) : $posts->the_post(); ?>
@@ -568,7 +610,9 @@ function cpui_sc_guides( $atts ) {
 				<?php endwhile; ?>
 			</div>
 			<?php wp_reset_postdata(); ?>
-		<?php else : ?>
+		<?php endif; ?>
+
+		<?php if ( ! $has_guides ) : ?>
 			<?php echo cpui_notice( __( 'No guides published yet.', 'chilly-premium-ui' ) ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 		<?php endif; ?>
 
