@@ -123,6 +123,25 @@ function cpui_sc_home( $atts ) {
 }
 add_shortcode( 'chilly_premium_home', 'cpui_sc_home' );
 
+/** [chilly_premium_featured_plans limit="8"] — Popular plans, live published WooCommerce products only, image-free plan cards. */
+function cpui_sc_featured_plans( $atts ) {
+	$atts = shortcode_atts( array( 'limit' => 8 ), $atts, 'chilly_premium_featured_plans' );
+	$plans = cpui_products( '', max( 1, min( 24, (int) $atts['limit'] ) ) );
+	if ( ! $plans ) {
+		return cpui_notice( __( 'No published plans yet. Check back soon.', 'chilly-premium-ui' ) );
+	}
+	ob_start();
+	?>
+	<div class="cpui cpui-featured-plans"><div class="cpui-grid cpui-grid-plans">
+	<?php foreach ( $plans as $product ) : ?>
+		<?php echo cpui_plan_card( $product ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper. ?>
+	<?php endforeach; ?>
+	</div></div>
+	<?php
+	return ob_get_clean();
+}
+add_shortcode( 'chilly_premium_featured_plans', 'cpui_sc_featured_plans' );
+
 /* ------------------------------------------------------------------ */
 /* Destinations                                                        */
 /* ------------------------------------------------------------------ */
