@@ -610,7 +610,11 @@ function cpui_guard_seo_uniform_shell() {
 	// legacy shell (no data-theme/universal controls); uniformise it too.
 	// Plain home (no locale prefix) is the premium theme, never buffered.
 	$is_locale_home = '' === $path || ( '' === $stripped && $stripped !== $path );
-	if ( ! $is_locale_home && ! in_array( $stripped, cpui_guard_seo_slugs(), true ) ) {
+	// Issue #198 sibling: guide articles (/guides/<slug>/, locale prefix
+	// allowed) are the same legacy standalone document and bypassed the
+	// universal shell. Article only: the /guides/ index is issue #199.
+	$is_guide_article = (bool) preg_match( '#^guides/[^/]+$#', $stripped );
+	if ( ! $is_locale_home && ! $is_guide_article && ! in_array( $stripped, cpui_guard_seo_slugs(), true ) ) {
 		return;
 	}
 	if ( '' === $path ) {
@@ -923,7 +927,17 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'html[data-theme="dark"] body{background:#0b1220!important;color:#e5e7eb}'
 		. 'html[data-theme="dark"] main section,html[data-theme="dark"] main article{background:#111c30!important;color:#e5e7eb;border-color:#24344d!important}'
 		. 'html[data-theme="dark"] main a{color:#93c5fd}html[data-theme="dark"] main p{color:#cbd5e1}'
+		// Issue #198: dark guide headings/list text were near-invisible
+		// (legacy dark ink on the dark shell background).
+		. 'html[data-theme="dark"] main h1,html[data-theme="dark"] main h2,html[data-theme="dark"] main h3,html[data-theme="dark"] main h4{color:#F2F6FC}'
+		. 'html[data-theme="dark"] main li,html[data-theme="dark"] main td,html[data-theme="dark"] main th{color:#cbd5e1}'
 		. '</style>';
+	// Issue #198: legacy documents never fire wp_head, so the ALP-89
+	// og:image never emits. Inject the theme logo only when absent;
+	// an existing og:image is left untouched (never duplicate).
+	if ( false === strpos( $html, 'property="og:image"' ) ) {
+		$head .= '<meta property="og:image" content="' . esc_url( $logo ) . '">';
+	}
 	$html = preg_replace( '#</head>#i', $head . '</head>', $html, 1 );
 
 	return $html;
