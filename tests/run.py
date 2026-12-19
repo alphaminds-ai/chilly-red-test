@@ -30,6 +30,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_us002_honest_unlimited.py']
 if r.returncode: fails.append('us002_honest_unlimited: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/stories/test_us007_install_wizard.py'],capture_output=True,text=True)
 if r.returncode: fails.append('us007_install_wizard: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/stories/test_us001_search_compare.py'],capture_output=True,text=True)
+if r.returncode: fails.append('us001_search_compare: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/backend/test_login_code_ajax_json.py'],capture_output=True,text=True)
 if r.returncode: fails.append('login_code_ajax_json: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_quality_security_gate.py'],capture_output=True,text=True)

@@ -112,24 +112,85 @@ function cpui_guard_search_destination_route() {
 		return;
 	}
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only search.
-	$q = '';
+	$q        = '';
+	$legacy_s = false;
 	if ( isset( $_GET['cpui_q'] ) && is_scalar( $_GET['cpui_q'] ) ) {
 		$q = sanitize_text_field( wp_unslash( $_GET['cpui_q'] ) );
 	} elseif ( is_search() ) {
 		$q = trim( (string) get_search_query( false ) );
+	} elseif ( isset( $_GET['s'] ) && is_scalar( $_GET['s'] )
+		&& ! isset( $_GET['post_type'] ) ) {
+		// ALP-60/US-001: legacy ?s= on a page path is not is_search()
+		// (pagename+s 404s). Route it like cpui_q; an explicit
+		// post_type search is intentional and never hijacked.
+		$q        = sanitize_text_field( wp_unslash( $_GET['s'] ) );
+		$legacy_s = true;
 	}
 	// phpcs:enable
-	if ( '' === $q || 'united' === strtolower( $q ) ) {
+	if ( '' === $q ) {
 		return;
 	}
-	$term = cpui_search_destination_term( $q );
-	if ( $term ) {
-		$link = get_term_link( $term );
-		if ( ! is_wp_error( $link ) ) {
-			wp_safe_redirect( $link, 302 );
-			exit;
+	if ( 'united' !== strtolower( $q ) ) {
+		$term = cpui_search_destination_term( $q );
+		if ( $term ) {
+			$link = get_term_link( $term );
+			if ( ! is_wp_error( $link ) ) {
+				wp_safe_redirect( $link, 302 );
+				exit;
+			}
 		}
 	}
+	if ( $legacy_s ) {
+		// Ambiguous/unknown: filtered destinations grid, query kept.
+		wp_safe_redirect(
+			add_query_arg( array( 'cpui_q' => $q ), home_url( '/destinations/' ) ),
+			302
+		);
+		exit;
+	}
+}
+
+/**
+ * ALP-60/US-001: compare table on the legacy /destination/<slug>/
+ * page (rendered outside this plugin). Table is derived live from
+ * published WooCommerce products for the slug; nothing hardcoded.
+ * Inserted before the SEO section, else before </main>; idempotent.
+ */
+add_action( 'template_redirect', 'cpui_guard_destination_compare', 3 );
+function cpui_guard_destination_compare() {
+	if ( is_admin() || wp_doing_ajax() || is_feed()
+		|| ! isset( $_SERVER['REQUEST_URI'] ) ) {
+		return;
+	}
+	$path = (string) wp_parse_url(
+		sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ),
+		PHP_URL_PATH
+	);
+	if ( ! preg_match( '#/destination/([^/]+)/?$#', $path, $m ) ) {
+		return;
+	}
+	$slug     = sanitize_title( $m[1] );
+	$products = '' !== $slug ? cpui_products( $slug, 50, 'price' ) : array();
+	if ( ! $products ) {
+		return;
+	}
+	$table = cpui_compare_table_html( $products );
+	if ( '' === $table ) {
+		return;
+	}
+	ob_start(
+		function ( $html ) use ( $table ) {
+			if ( ! is_string( $html ) || false !== strpos( $html, 'cpui-compare' ) ) {
+				return $html;
+			}
+			$pos = strpos( $html, '<section class="chilly-destination-seo"' );
+			if ( false === $pos ) {
+				$pos = strpos( $html, '</main>' );
+			}
+			return false === $pos ? $html
+				: substr( $html, 0, $pos ) . $table . substr( $html, $pos );
+		}
+	);
 }
 add_action( 'template_redirect', 'cpui_guard_search_redirect', 1 );
 function cpui_guard_search_redirect() {

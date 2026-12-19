@@ -840,6 +840,86 @@ function cpui_plan_card( $product ) {
 	return $html;
 }
 
+/**
+ * ALP-60/US-001: side-by-side plan comparison, derived live from the
+ * published WooCommerce products passed in (create/delete propagates;
+ * nothing hardcoded). Sorted by price ascending. Every fact comes from
+ * product attributes/name via the ALP-58 helpers; a missing fact says
+ * "Not stated" — never a fabricated network/IP/hotspot/price claim.
+ * Daily-unlimited rows state daily allowance + fair-use speed, or
+ * "not stated" for whichever is missing.
+ */
+function cpui_compare_table_html( $products ) {
+	if ( ! is_array( $products ) || ! $products ) {
+		return '';
+	}
+	$rows = array_values( $products );
+	usort(
+		$rows,
+		function ( $a, $b ) {
+			return (float) $a->get_price() <=> (float) $b->get_price();
+		}
+	);
+	$not_stated = __( 'Not stated', 'chilly-premium-ui' );
+	$cell       = function ( $label, $value ) use ( $not_stated ) {
+		$value = trim( (string) $value );
+		return '<td data-label="' . esc_attr( $label ) . '">'
+			. esc_html( '' !== $value ? $value : $not_stated ) . '</td>';
+	};
+	$cols = array(
+		__( 'Plan', 'chilly-premium-ui' ),
+		__( 'Type', 'chilly-premium-ui' ),
+		__( 'Data', 'chilly-premium-ui' ),
+		__( 'Validity', 'chilly-premium-ui' ),
+		__( 'Network', 'chilly-premium-ui' ),
+		__( 'IP country', 'chilly-premium-ui' ),
+		__( 'Hotspot', 'chilly-premium-ui' ),
+		__( 'Price', 'chilly-premium-ui' ),
+	);
+	$html  = '<section class="cpui cpui-compare" aria-label="'
+		. esc_attr__( 'Compare plans', 'chilly-premium-ui' ) . '">';
+	$html .= '<h2>' . esc_html__( 'Compare plans', 'chilly-premium-ui' ) . '</h2>';
+	$html .= '<div class="cpui-compare-scroll"><table class="cpui-table cpui-table-cards"><thead><tr>';
+	foreach ( $cols as $col ) {
+		$html .= '<th scope="col">' . esc_html( $col ) . '</th>';
+	}
+	$html .= '</tr></thead><tbody>';
+	foreach ( $rows as $product ) {
+		$bundle = cpui_plan_terms_for_product( $product );
+		$type   = 'unlimited' === $bundle['class']
+			? __( 'Daily unlimited', 'chilly-premium-ui' )
+			: ( 'fixed' === $bundle['class']
+				? __( 'Fixed', 'chilly-premium-ui' ) : $not_stated );
+		$data = $bundle['data'];
+		if ( 'unlimited' === $bundle['class'] ) {
+			$data .= ' (' . sprintf(
+				/* translators: 1: daily allowance or not stated, 2: fair-use speed or not stated */
+				__( 'daily allowance %1$s, fair-use speed %2$s', 'chilly-premium-ui' ),
+				'' !== $bundle['daily'] ? $bundle['daily'] : $not_stated,
+				'' !== $bundle['fup'] ? $bundle['fup'] : $not_stated
+			) . ')';
+		}
+		$html .= '<tr>';
+		$html .= '<td data-label="' . esc_attr( $cols[0] ) . '"><a href="'
+			. esc_url( $product->get_permalink() ) . '">'
+			. esc_html( $product->get_name() ) . '</a></td>';
+		$html .= $cell( $cols[1], $type );
+		$html .= $cell( $cols[2], $data );
+		$html .= $cell( $cols[3], cpui_plan_validity( $product ) );
+		$html .= $cell( $cols[4], cpui_plan_fact( $product, array( 'network', 'carrier', 'operator' ) ) );
+		$html .= $cell( $cols[5], cpui_plan_fact( $product, array( 'ip country', 'ip location', 'ip' ) ) );
+		$html .= $cell( $cols[6], cpui_plan_fact( $product, array( 'hotspot', 'tethering' ) ) );
+		$price = $product->get_price_html();
+		$html .= '<td data-label="' . esc_attr( $cols[7] ) . '">'
+			. ( '' !== trim( wp_strip_all_tags( $price ) )
+				? wp_kses_post( $price ) : esc_html( $not_stated ) )
+			. '</td>';
+		$html .= '</tr>';
+	}
+	$html .= '</tbody></table></div></section>';
+	return $html;
+}
+
 function cpui_destination_aliases( $term ) {
 	$map = array(
 		'united-arab-emirates' => 'uae emirates',
