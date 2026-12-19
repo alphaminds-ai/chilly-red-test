@@ -348,6 +348,10 @@ def handle_event(event_name, event, repo):
                     "+60m. Failure = defect reopen + rollback path." % run["id"])
             if ref:
                 comment_once(repo, ref, alert_key("deploy-ok", run["id"]), body)
+        if concl == "success" and name in ("CI", "Security", "Deploy staging"):
+            chain_cycle_stage06(repo)
+        if concl == "success" and name == "Deploy staging":
+            pass
         elif concl == "success" and name in ("CI", "Security") and ref:
             add_labels(repo, ref, [f"next-owner:{v}" for v in VALIDATORS])
             comment_once(repo, ref, alert_key(f"wf-ok-{name}", run["id"]),
