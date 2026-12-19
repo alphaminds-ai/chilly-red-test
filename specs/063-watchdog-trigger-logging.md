@@ -33,3 +33,8 @@ schedule is not execution; a logged trigger with count and last_trigger is.
 - Handover: HANDOFF comment names next owners qa-playwright,
   pentest-security, defect-hunter; no merge without their verdicts.
 - Guardrails: quota first (org CLI), CLI>MCP>browser, live parked, dry-run ON.
+- Given bearer/token-shaped detail, an unvalidated import field, a future
+  timestamp or a negative detection_ms, when record/import runs, then the
+  central validator refuses it and nothing secret-shaped is stored; given
+  a malformed log row (valid source, missing timestamp), summary skips it
+  without crashing. Synthetic secret shapes only in tests.
