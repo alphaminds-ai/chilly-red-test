@@ -30,6 +30,7 @@ Binary hero WebP/PNG assets excluded from MCP snapshot push; upload via GitHub w
 
 ## GitHub Secrets required (Settings > Secrets and variables > Actions)
 FTP_HOST, FTP_USERNAME, FTP_PASSWORD, FTP_SERVER_DIR (e.g. /domains/.../public_html/wp-content/)
+Supplier/payment secret names (SPEC-061, staging environment, values by Sohail only): ESIMACCESS_API_KEY, ESIMACCESS_API_SECRET, MULTIBYTE_API_TOKEN, QUADCELL_API_KEY, NOWPAYMENTS_API_KEY, NOWPAYMENTS_IPN_SECRET. Variables STAGING_PRIVATE_CONFIG_DIR + STAGING_SUPPLIER_SECRETS_ENABLED gate the fail-closed private-config copy outside public_html. See docs/SUPPLIER-SECRETS.md.
 Variable QA_BASE_URL=https://test.blackbyte.net
 Live repo also: Settings > Environments > production > Required reviewers = Sohail.
 Never commit credentials.

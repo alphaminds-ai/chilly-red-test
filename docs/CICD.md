@@ -9,6 +9,7 @@ Flow: **Build → Test → Validation → Fix → Test → Validated → Next st
 
 ## Secrets / variables (GitHub Settings → Secrets and variables → Actions)
 Secrets: `FTP_HOST`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (encrypted, masked, never in code/chat/logs). Variable: `QA_BASE_URL=https://test.blackbyte.net`.
+Supplier/payment secret names (SPEC-061, staging environment): `ESIMACCESS_API_KEY`, `ESIMACCESS_API_SECRET`, `MULTIBYTE_API_TOKEN`, `QUADCELL_API_KEY`, `NOWPAYMENTS_API_KEY`, `NOWPAYMENTS_IPN_SECRET`. Deploy maps names only, prints redacted presence, and copies present secrets to a private config outside public_html only when variables `STAGING_SUPPLIER_SECRETS_ENABLED=true` and `STAGING_PRIVATE_CONFIG_DIR` (absolute, outside public_html) are provisioned -- fail-closed otherwise, never on pull requests/forks. See docs/SUPPLIER-SECRETS.md + config/supplier-secrets.manifest.json.
 FTP user is scoped to wp-content only; `FTP_SERVER_DIR=./` because FTP root already is wp-content. FTPS required — plain FTP forbidden.
 
 ## Branch protection (repo Settings → Branches, enable)
