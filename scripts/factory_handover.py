@@ -5,6 +5,9 @@ SPEC-055/057: finisher -> status:in-review + next-owner labels + HANDOFF;
 receiver ACK <=15m (ceiling 30m), heartbeat lease, verdict <=60m; breach
 alerts at 15/30/60m; retry max 3 then coordinator escalation; dropped-lease
 detection; derived WIP/CONWIP caps; Gemini retired/removed (2026-12-18) never woken/assigned.
+Public repo: HANDOFF/ACK/VERDICT/RETRY count only from trusted authors
+(factory account, github-actions[bot], OWNER/MEMBER/COLLABORATOR);
+missing author data fails closed (#255 forged-marker fix).
 No secret values are read, printed, or posted. Live parked, dry-run ON.
 """
 import hashlib, json, os, re, sys, urllib.request, urllib.error
@@ -15,6 +18,45 @@ RETIRED = {"gemini"}  # retired/removed 2026-12-18, never assigned
 ACK_DUE_MIN, ACK_CEILING_MIN, VERDICT_DUE_MIN = 15, 30, 60
 MAX_RETRIES, CONWIP_CAP, BUILD_CAP, VALIDATION_CAP = 3, 9, 3, 3
 MARKER = "factory-dispatch"
+# Author allowlist (#255 fix loop, pentest 7858566820 / defect 7858583651):
+# the repository is public, so body text alone never proves a HANDOFF /
+# ACK / VERDICT / RETRY. Only the trusted factory account, the
+# github-actions bot, or an OWNER/MEMBER/COLLABORATOR association counts.
+# The production comment-fetch path (api_all on the GitHub comments API,
+# and the stdin evaluate path fed from it) supplies user.login,
+# user.type and author_association on every comment; flat
+# author/author_login/login spellings are accepted for dispatcher feeds.
+# Missing author data fails closed for everyone, bot included: a bare
+# body-only comment is never trusted.
+TRUSTED_LOGINS = {"sohail-adnan", "github-actions[bot]"}
+TRUSTED_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+def _author_fields(comment):
+    user = comment.get("user") if isinstance(comment, dict) else None
+    author = comment.get("author") if isinstance(comment, dict) else None
+    login = None
+    if isinstance(user, dict):
+        login = user.get("login")
+    if not login and isinstance(author, dict):
+        login = author.get("login")
+    if not login and isinstance(author, str):
+        login = author
+    if not login:
+        login = comment.get("author_login") or comment.get("login")
+    association = (comment.get("author_association")
+                   or comment.get("authorAssociation"))
+    return login, association
+
+def trusted_comment(comment):
+    """True only for allowlisted factory/bot/member comment authors."""
+    if not isinstance(comment, dict):
+        return False
+    login, association = _author_fields(comment)
+    if not login:
+        return False  # fail closed: no author data, no trust
+    if login in TRUSTED_LOGINS:
+        return True
+    return association in TRUSTED_ASSOCIATIONS
 
 def parse_ts(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
@@ -63,10 +105,13 @@ def evaluate(issue, comments, now):
     agent_owners = owners_from_labels(labels)
     next_owners = next_owners_from_labels(labels)
     owners = next_owners or agent_owners
+    # Forged-marker guard (#255): untrusted authors (e.g. association
+    # NONE on the public repo, or missing author data) can never start
+    # clocks, ACK, verdict, FAIL-reopen or RETRY-escalate.
+    comments = [c for c in comments if trusted_comment(c)]
     handoffs = [c for c in comments if classify_comment(c.get("body", "")) == "handoff"]
     acks = [c for c in comments if classify_comment(c.get("body", "")) == "ack"]
     verdicts = [c for c in comments if classify_comment(c.get("body", "")) == "verdict"]
-    retries = sum(1 for c in comments if re.match(r"RETRY\b", _first_line(c.get("body", ""))))
     state = {"issue": issue.get("number"), "owners": owners,
              "nextOwner": owners, "ack": None, "acks": {}, "ack_missing": [],
              "verdict": None,
@@ -92,7 +137,9 @@ def evaluate(issue, comments, now):
             required.append(a)
     def _verdicts_since(ts, until=None):
         out = {}
-        for c in verdicts:
+        # Latest per validator wins by timestamp, never by input order
+        # (defect residual 7858583651: unsorted FAIL/PASS flipped state).
+        for c in sorted(verdicts, key=lambda c: c["created_at"]):
             a = _named_agent(c.get("body", ""), required)
             at = parse_ts(c["created_at"])
             if a and at >= ts and (until is None or at < until):
@@ -117,7 +164,7 @@ def evaluate(issue, comments, now):
     # alone never ACKs a validator handoff (#255 retry2). state["ack"]
     # stays the earliest required ACK for compatibility.
     ack_by = {}
-    for c in acks:
+    for c in sorted(acks, key=lambda c: c["created_at"]):
         a = _named_agent(c.get("body", ""), required)
         if a and parse_ts(c["created_at"]) >= handoff_at and a not in ack_by:
             ack_by[a] = c["created_at"]
@@ -155,6 +202,12 @@ def evaluate(issue, comments, now):
         if age_min > VERDICT_DUE_MIN:
             state["breaches"].append("verdict-60m")
             state["actions"].append("alert:coordinator:verdict-overdue")
+    # RETRY counts per handoff cycle, trusted authors only (defect
+    # residual 7858583651): historical retries from a closed cycle
+    # never escalate alongside a later complete PASS.
+    retries = sum(1 for c in comments
+                  if re.match(r"RETRY\b", _first_line(c.get("body", "")))
+                  and c.get("created_at", "") >= cycle["created_at"])
     if retries >= MAX_RETRIES:
         state["actions"].append("escalate:coordinator+architect:retry-limit")
     return state
@@ -227,7 +280,11 @@ def comment_once(repo, number, key, body):
     if existing is None:
         print(f"dedupe unknown, not posting {key} (fail closed)")
         return None
-    if any(f"<!-- {key} -->" in (c.get("body") or "") for c in existing):
+    # Only a trusted author's marker dedupes (#255): on the public repo
+    # an outsider copying a predictable marker must not suppress the
+    # real bot HANDOFF/alert.
+    if any(trusted_comment(c) and f"<!-- {key} -->" in (c.get("body") or "")
+           for c in existing):
         print(f"dedupe skip {key}")
         return None
     out = api("POST", f"/repos/{repo}/issues/{number}/comments",
