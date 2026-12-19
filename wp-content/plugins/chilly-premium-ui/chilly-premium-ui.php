@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Chilly Premium UI
  * Description:       Companion UI for the Chilly Premium theme: native WooCommerce data-driven destinations, plans, account, support, guides and demo dashboards. Dry-run only — no supplier calls, no orders, no provisioning.
- * Version:           1.1.44
+ * Version:           1.1.47
  * Author:            Chilly
  * Text Domain:       chilly-premium-ui
  * Requires at least: 6.0
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CPUI_VERSION', '1.1.44' );
+define( 'CPUI_VERSION', '1.1.47' );
 define( 'CPUI_FILE', __FILE__ );
 define( 'CPUI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CPUI_URL', plugin_dir_url( __FILE__ ) );
@@ -97,6 +97,13 @@ function cpui_page_definitions() {
 	return array(
 		'destinations'    => array(
 			'title'   => __( 'Destinations', 'chilly-premium-ui' ),
+			'content' => '[chilly_premium_destinations]',
+		),
+		// Issue #111: the SEO landing URL must survive repo-driven page
+		// repair. Existing pages are left untouched by create_pages();
+		// a missing page is recreated with the live destinations list.
+		'all-destinations' => array(
+			'title'   => __( 'All Destinations', 'chilly-premium-ui' ),
 			'content' => '[chilly_premium_destinations]',
 		),
 		'my-esims'        => array(
