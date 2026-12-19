@@ -18,7 +18,7 @@ Retired lanes (#266): Gemini is retired/removed (SPEC-060, superseding
 SPEC-056 dormant) -- absent from KNOWN, never spawned/notified/woken, and
 a stale retired heartbeat lane is ignored and pruned on save. There is no
 """
-import argparse, fcntl, hashlib, json, os, pathlib, sys, time
+import argparse, fcntl, hashlib, json, math, os, pathlib, sys, time
 PRIORITY={"defect-hunter":0,"qa-playwright":1,"pentest-security":2,"theme-build":3,"backend":4,"cicd-devsecops":5}
 BUILD={"theme-build","backend","supplier-api","ui-ux-design"}
 VALIDATION={"qa-playwright","pentest-security","defect-hunter","ui-ux-design"}
@@ -30,10 +30,19 @@ ACK_SLA=900; VERDICT_SLA=3600; DASHBOARD_MAX_AGE=600; RUNNER_QUEUE_MAX=900
 COOLDOWN=5400  # >60m verdict cycle; 600s caused re-wake churn 10-20m after verdict
 KNOWN=set("coordinator product scrum-master sdlc-management architect ui-ux-design theme-build backend supplier-api data-engineering database-admin wordpress-platform cicd-devsecops qa-playwright defect-hunter pentest-security growth-localization support-chatbot payments legal-compliance notion-linear reverse-engineering pull-dispatcher".split())
 def _num(v):
+ # Malformed heartbeat numbers (inf/nan/1e999/huge) must never crash int()
+ # conversions or comparisons downstream: non-finite is treated as 0.
  try:
   if isinstance(v,bool): return 0
-  return float(v)
+  f=float(v)
+  return f if math.isfinite(f) else 0
  except Exception: return 0
+def _finite_or_none(v):
+ if isinstance(v,bool) or v is None: return None
+ try:
+  f=float(v)
+  return f if math.isfinite(f) else None
+ except Exception: return None
 def _issue_key(v):
  # Cooldown dedupe canonical form: '#246', '246', ' #246 ' are one issue.
  return str(v or "").strip().lower().replace("#","").replace(" ","")
@@ -48,7 +57,8 @@ def _lane(v):
  return out
 def _priority(value):
  if isinstance(value,bool): return None
- if isinstance(value,(int,float)): return int(value)
+ if isinstance(value,(int,float)):
+  f=_finite_or_none(value); return int(f) if f is not None else None
  if isinstance(value,str):
   s=value.strip().lower().replace("priority","").replace(":","").replace("-","").replace("_","").replace(" ","")
   if s.startswith("p"): s=s[1:]
@@ -113,6 +123,19 @@ def save(d):
 def fingerprint(kind,lane="",issue=""):
  # Alert dedup fingerprint: same condition+lane+issue is one alert.
  return hashlib.sha256(f"{kind}|{lane}|{_issue_key(issue)}".encode()).hexdigest()[:12]
+def _quota(d,now):
+ # Single quota gate for wake AND direct lease: hard-stop/low remaining
+ # blocks spawning however it is attempted. Malformed values are unknown
+ # (None), never invented as 0-remaining or as healthy.
+ quota_in=d.get("github_quota") if isinstance(d.get("github_quota"),dict) else {}
+ rem=_finite_or_none(quota_in.get("remaining"))
+ remaining=int(rem) if rem is not None else None
+ hard_stop=_finite_or_none(quota_in.get("hard_stop_until")) or 0
+ lim=_finite_or_none(quota_in.get("limit"))
+ return {"remaining":remaining,"limit":int(lim) if lim is not None else None,
+  "hard_stop_until":hard_stop or None,
+  "alert":bool(remaining is not None and remaining<1000),
+  "spawn_blocked":bool((hard_stop and hard_stop>now) or (remaining is not None and remaining<500))}
 def stall_checks(d,lanes,now,wip,val_leases,active_leases):
  # Deterministic stall audit (2026-12-19): caps, ack/verdict SLA, dashboard
  # freshness, GitHub quota snapshot, hosted runner queue, alert recovery.
@@ -141,9 +164,9 @@ def stall_checks(d,lanes,now,wip,val_leases,active_leases):
   verdict=_num(v.get("last_verdict_at"))
   if handoff and not ack and ack_due and now>ack_due:
    add("ack_breach",slug,v.get("issue"),{"ack_due":ack_due,"overdue_secs":int(now-ack_due)})
-  elif handoff and verdict_due and now>verdict_due and verdict<handoff:
+  elif handoff and verdict_due and now>verdict_due and (verdict<handoff or _issue_key(v.get("last_verdict_issue"))!=_issue_key(v.get("issue"))):
    add("verdict_breach",slug,v.get("issue"),{"verdict_due":verdict_due,"overdue_secs":int(now-verdict_due)})
-  if v.get("status")=="working" and 0<v.get("lease_until",0)<=now and verdict<v.get("lease_until",0):
+  if v.get("status")=="working" and 0<v.get("lease_until",0)<=now and (verdict<v.get("lease_until",0) or _issue_key(v.get("last_verdict_issue"))!=_issue_key(v.get("issue"))):
    # Expired working lease with no verdict: stalled, not silently idle.
    if not any(e["lane"]==slug and e["kind"] in ("ack_breach","verdict_breach") for e in esc):
     add("expired_lease",slug,v.get("issue"),{"lease_until":v.get("lease_until")})
@@ -152,12 +175,8 @@ def stall_checks(d,lanes,now,wip,val_leases,active_leases):
   "max_age_secs":DASHBOARD_MAX_AGE,"stale":(now-dash_at>DASHBOARD_MAX_AGE) if dash_at else None}
  if dashboard["stale"]: add("dashboard_stale",detail={"age_secs":dashboard["age_secs"]})
  quota_in=d.get("github_quota") if isinstance(d.get("github_quota"),dict) else {}
- remaining=quota_in.get("remaining"); remaining=int(_num(remaining)) if remaining is not None else None
- hard_stop=_num(quota_in.get("hard_stop_until"))
- quota={"remaining":remaining,"limit":quota_in.get("limit"),"hard_stop_until":hard_stop or None,
-  "alert":bool(remaining is not None and remaining<1000),
-  "spawn_blocked":bool((hard_stop and hard_stop>now) or (remaining is not None and remaining<500))}
- if quota["spawn_blocked"]: add("quota_hard_stop",detail={"remaining":remaining,"hard_stop_until":hard_stop or None})
+ quota=_quota(d,now)
+ if quota["spawn_blocked"]: add("quota_hard_stop",detail={"remaining":quota["remaining"],"hard_stop_until":quota["hard_stop_until"]})
  budgets=quota_in.get("budgets") if isinstance(quota_in.get("budgets"),dict) else {}
  for name,b in sorted(budgets.items()):
   if isinstance(b,dict) and _num(b.get("used"))>_num(b.get("limit"))>0:
@@ -170,15 +189,15 @@ def stall_checks(d,lanes,now,wip,val_leases,active_leases):
  if runner_out["queued"] and runner_out["oldest_queued_at"] and now-runner_out["oldest_queued_at"]>RUNNER_QUEUE_MAX:
   add("runner_queue_stall",detail={"queued":runner_out["queued"],"age_secs":int(now-runner_out["oldest_queued_at"])})
  live_fps={e["fingerprint"] for e in esc}; seen=set(); to_close=[]
- for a in d.get("alerts") or []:
+ for a in d.get("alerts") if isinstance(d.get("alerts"),list) else []:
   if not isinstance(a,dict) or str(a.get("status","open")).lower() in ("closed","resolved"): continue
-  fp=a.get("fingerprint") or fingerprint(a.get("kind",""),a.get("lane",""),a.get("issue",""))
+  fp=str(a.get("fingerprint") or fingerprint(a.get("kind",""),a.get("lane",""),a.get("issue","")))
   if str(a.get("run_conclusion","")).lower()=="success" and "fail" in str(a.get("kind","")):
    reason="false_alert_success"  # #300/PR301: success run must not alert
   elif fp in seen: reason="duplicate"
   elif fp not in live_fps: reason="stale_recovered"
   else: seen.add(fp); continue
-  seen.add(fp); to_close.append({"id":a.get("id"),"fingerprint":fp,"reason":reason})
+  seen.add(fp); _id=a.get("id"); to_close.append({"id":_id if isinstance(_id,(str,int)) and not isinstance(_id,bool) else (str(_id) if _id is not None else None),"fingerprint":fp,"reason":reason})
  return {"caps":CAPS,"queue_counts":counts,"cap_breaches":breaches,
   "escalations":esc,"dashboard":dashboard,"quota":quota,
   "spawn_blocked":quota["spawn_blocked"],"runner_queue":runner_out,
@@ -245,8 +264,12 @@ def main():
  focus,paused,live=live_lanes(d)
  if a.cmd=="lease" and a.slug in paused and is_paused(a.slug,{**lane,"status":"working","paused":False,"focus_paused":False,"priority":a.priority if a.priority is not None else lane.get("priority")},focus):
   print(json.dumps({"error":f"lane {a.slug} is focus-paused; Priority {focus['priority']} only","focus_paused":paused})); return 2
+ if a.cmd=="lease" and _quota(d,now)["spawn_blocked"]:
+  print(json.dumps({"error":"quota hard-stop: spawn blocked","quota":_quota(d,now)})); return 2
  if a.cmd=="lease" and lane.get("lease_until",0)<=now:
   _leased=lambda g: sum(1 for s2,v in live.items() if s2 in g and v.get("lease_until",0)>now)
+  if a.slug in VALIDATION and _leased(VALIDATION)>=CAPS["validation"]:
+   print(json.dumps({"error":"validation cap 3 reached","caps":CAPS})); return 2
   if sum(1 for v in live.values() if v.get("lease_until",0)>now)>=CAPS["active"]:
    print(json.dumps({"error":"active cap 9 reached","caps":CAPS})); return 2
   if a.slug in DESIGN and _leased(DESIGN)>=CAPS["design"]:
