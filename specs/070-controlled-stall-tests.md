@@ -27,3 +27,14 @@ must be detected deterministically and recovered by a named owner.
   clears within one cadence. Wired into `tests/run.py`.
 - Evidence: `docs/evidence/stall-tests-2026-12-19.md`.
 - Live chilly.red stays parked; provisioning dry-run stays ON.
+
+## Acceptance criteria
+
+- Given a healthy snapshot, when the detector runs, then it returns no findings.
+- Given any one of the twelve injected faults, when the detector polls on
+  that signal's production cadence, then the named finding appears within
+  one cadence with severity, owner, recovery action and recovery service level.
+- Given the named recovery applied to the fixture, when the detector polls
+  again, then the finding clears within one cadence.
+- Given a snapshot exactly at a threshold or malformed, when the detector
+  runs, then it reports no breach for the boundary and never crashes.
