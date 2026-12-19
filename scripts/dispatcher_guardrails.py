@@ -41,15 +41,15 @@ else oldest handover first. order_validation_queue splits the ordered
 queue into active (validation cap 3 minus already-active) and
 queued_cap; excess never spawns a fourth validation lease.
 """
-import argparse, json, re, sys
+import argparse, datetime, json, re, sys
 
 TRUSTED_AUTHORS = {"sohail-adnan"}
 VALIDATION_CAP = 3
 ACK_DUE_MIN, HEARTBEAT_DUE_MIN, VERDICT_DUE_MIN = 15, 30, 60
 _HEAD = r"([0-9a-f]{40})"
-HANDOFF_RE = re.compile(rf"^HANDOFF head={_HEAD} next owners (.+?)(?: in parallel|\.|$)")
-ACK_RE = re.compile(rf"^ACK ([a-z0-9-]+) \d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}} Asia/Dubai lease-30m head={_HEAD}(?:\s|$)")
-VERDICT_RE = re.compile(rf"^VERDICT (PASS|FAIL) ([a-z0-9-]+) head={_HEAD}(?:\s|$)")
+HANDOFF_RE = re.compile(rf"^HANDOFF head={_HEAD} next owners ([a-z0-9-]+(?:,[a-z0-9-]+)*) in parallel\. ACK due \+15m verdict due \+60m$")
+ACK_RE = re.compile(rf"^ACK ([a-z0-9-]+) (\d{{4}}-\d{{2}}-\d{{2}} \d{{2}}:\d{{2}}) Asia/Dubai lease-30m head={_HEAD}$")
+VERDICT_RE = re.compile(rf"^VERDICT (PASS|FAIL) ([a-z0-9-]+) head={_HEAD}$")
 _KIND_RE = re.compile(r"^(HANDOFF|ACK|VERDICT)\b")
 
 
@@ -85,14 +85,20 @@ def classify(comment, current_head, validators, trusted_authors=None):
         if not mm:
             out["reason"] = "missing_exact_head_first_line"; return out
         out["head"] = mm.group(1)
-        out["next_owners"] = [a.strip() for a in mm.group(2).split(",") if a.strip()]
+        out["next_owners"] = mm.group(2).split(",")
+        if len(set(out["next_owners"])) != len(out["next_owners"]):
+            out["reason"] = "wrong_format"; return out
     elif kind == "ack":
         mm = ACK_RE.match(first)
         if not mm:
             out["reason"] = ("missing_exact_head_first_line" if "head" in first
                              or "head=" in body else "wrong_format")
             return out
-        out["agent"], out["head"] = mm.group(1), mm.group(2)
+        try:
+            datetime.datetime.strptime(mm.group(2), "%Y-%m-%d %H:%M")
+        except ValueError:
+            out["reason"] = "wrong_format"; return out
+        out["agent"], out["head"] = mm.group(1), mm.group(3)
     else:
         mm = VERDICT_RE.match(first)
         if not mm:
@@ -106,6 +112,14 @@ def classify(comment, current_head, validators, trusted_authors=None):
         out["reason"] = "unknown_validator"; return out
     out["countable"] = True
     return out
+
+
+def _clamp_active(active_validation):
+    """Fail closed: negative/garbage active counts never widen cap 3."""
+    try:
+        return max(0, int(active_validation or 0))
+    except (TypeError, ValueError):
+        return VALIDATION_CAP
 
 
 def _escalation(age_min):
@@ -158,7 +172,7 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
             elif lease.get("lease_until") is not None and lease["lease_until"] <= now:
                 candidates.append((agent, "stale_lease", lease["lease_until"]))
     respawn, suppressed, queued = [], [], []
-    slots = max(0, VALIDATION_CAP - int(active_validation or 0))
+    slots = max(0, VALIDATION_CAP - _clamp_active(active_validation))
     for agent, reason, since in candidates:
         age_min = max(0.0, (now - since) / 60) if since is not None else 0.0
         esc = _escalation(age_min)
@@ -178,7 +192,7 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
         "all_verdict_pass": bool(vals) and all(v["state"] == "verdict_pass" for v in vals.values()),
         "respawn": respawn, "respawn_suppressed_dedupe": suppressed,
         "respawn_queued_cap": queued,
-        "active_validation": active_validation, "validation_cap": VALIDATION_CAP,
+        "active_validation": _clamp_active(active_validation), "validation_cap": VALIDATION_CAP,
     }
 
 
@@ -198,7 +212,7 @@ def _check_head(head):
 def _check_agent(agent):
     if not isinstance(agent, str) or not _AGENT_RE.match(agent):
         raise ValueError(f"agent slug invalid: {agent!r}")
-    if agent in RETIRED_OWNERS:
+    if agent in RETIRED_OWNERS or any(agent.startswith(r + "-") for r in RETIRED_OWNERS):
         raise ValueError(f"agent {agent} is retired/removed; never assign")
     return agent
 
@@ -206,6 +220,8 @@ def _check_agent(agent):
 def generate_handoff(head, next_owners, issue=None, evidence=None):
     """Countable HANDOFF body; first line is the exact classify() template."""
     _check_head(head)
+    if isinstance(next_owners, (str, bytes)):
+        raise ValueError("next_owners must be a sequence of agent slugs, not a string")
     owners = list(next_owners or [])
     if not owners:
         raise ValueError("next_owners must name at least one validator")
@@ -213,7 +229,7 @@ def generate_handoff(head, next_owners, issue=None, evidence=None):
         raise ValueError(f"next_owners duplicated: {owners}")
     for owner in owners:
         _check_agent(owner)
-    lines = [f"HANDOFF head={head} next owners {', '.join(owners)} in parallel. "
+    lines = [f"HANDOFF head={head} next owners {','.join(owners)} in parallel. "
              f"ACK due +{ACK_DUE_MIN}m verdict due +{VERDICT_DUE_MIN}m"]
     if issue is not None:
         lines.append(f"Issue #{issue}.")
@@ -229,6 +245,10 @@ def generate_ack(agent, head, at_dubai):
     _check_agent(agent); _check_head(head)
     if not isinstance(at_dubai, str) or not _ACK_TIME_RE.match(at_dubai):
         raise ValueError(f"at_dubai must be 'YYYY-MM-DD HH:MM Asia/Dubai', got {at_dubai!r}")
+    try:
+        datetime.datetime.strptime(at_dubai, "%Y-%m-%d %H:%M Asia/Dubai")
+    except ValueError:
+        raise ValueError(f"at_dubai is not a real calendar time: {at_dubai!r}")
     return f"ACK {agent} {at_dubai} lease-30m head={head}"
 
 
@@ -262,10 +282,10 @@ def order_validation_queue(items, active_validation=0,
     ordered = sorted(by_pr.values(),
                      key=lambda x: (rank.get(int(x["pr"]), len(rank)),
                                     x.get("handoff_at") or 0, int(x["pr"])))
-    slots = max(0, VALIDATION_CAP - int(active_validation or 0))
+    slots = max(0, VALIDATION_CAP - _clamp_active(active_validation))
     return {"ordered": ordered, "active": ordered[:slots],
             "queued_cap": ordered[slots:], "validation_cap": VALIDATION_CAP,
-            "active_validation": int(active_validation or 0)}
+            "active_validation": _clamp_active(active_validation)}
 
 
 def _mark(ok):
