@@ -11,7 +11,9 @@ def check(path, needles):
         if n not in t: fails.append(f'{path} missing {n!r}')
 check('docs/SEVEN-STAGE-ASSEMBLY-LINE.md', ['CONWIP', 'backpressure'])
 check('docs/ASSEMBLY-LINE-OPTIMIZATION.md', ['WIP'])
-check('.github/workflows/auto-merge.yml', ['--auto', 'agent/coordinator/cycle-'])
+# SPEC-062 supersedes cycle-only auto-merge: every agent/* PR (cycle
+# branches included) is gated by pr_merge_gate.py before --auto.
+check('.github/workflows/auto-merge.yml', ['--auto', 'agent/*', 'pr_merge_gate.py'])
 check('.github/workflows/cycle-tag.yml', ['v0.1.', 'release.yml'])
 check('.github/workflows/factory-dispatch.yml', ['Retry failed workflow once', 'run_attempt == 1'])
 check('.github/workflows/seven-stage-ops.yml', ['workflow_run', 'Deploy staging'])
