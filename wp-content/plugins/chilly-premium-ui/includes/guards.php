@@ -186,9 +186,18 @@ function cpui_guard_checkout_nocache() {
 
 function cpui_guard_session_api_paths() {
 	return array(
-		'/wp-json/wc/store/',
+		'/wp-json/wc/store',
 		'/wp-json/chilly/v1/affiliate-share-context',
 	);
+}
+
+/**
+ * Exact-or-slash-boundary prefix match (#231): the bare path
+ * /wp-json/wc/store must match its prefix even without a trailing
+ * slash, while lookalikes such as /wp-json/wc/storefront must not.
+ */
+function cpui_guard_path_matches_prefix( $path, $prefix ) {
+	return $path === $prefix || 0 === strpos( $path, $prefix . '/' );
 }
 
 function cpui_guard_is_session_api_request() {
@@ -200,8 +209,8 @@ function cpui_guard_is_session_api_request() {
 	// phpcs:enable
 	$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
 	foreach ( cpui_guard_session_api_paths() as $prefix ) {
-		if ( 0 === strpos( $path, $prefix )
-			|| 0 === strpos( '/wp-json' . $route, $prefix ) ) {
+		if ( cpui_guard_path_matches_prefix( $path, $prefix )
+			|| cpui_guard_path_matches_prefix( '/wp-json' . $route, $prefix ) ) {
 			return true;
 		}
 	}
