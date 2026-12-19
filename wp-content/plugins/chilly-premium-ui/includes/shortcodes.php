@@ -60,6 +60,9 @@ function cpui_sc_home( $atts ) {
 					<datalist id="cpui-dest-list">
 						<?php foreach ( $categories as $term ) : ?>
 							<option value="<?php echo esc_attr( $term->name ); ?>"></option>
+							<?php foreach ( array_filter( explode( ' ', cpui_destination_aliases( $term ) ) ) as $alias ) : ?>
+								<option value="<?php echo esc_attr( strlen( $alias ) <= 3 ? strtoupper( $alias ) : ucfirst( $alias ) ); ?>" label="<?php echo esc_attr( $term->name ); ?>"></option>
+							<?php endforeach; ?>
 						<?php endforeach; ?>
 					</datalist>
 					<button class="cpui-btn cpui-btn-primary" type="submit"><?php esc_html_e( 'Search', 'chilly-premium-ui' ); ?></button>
@@ -122,6 +125,25 @@ function cpui_sc_home( $atts ) {
 	return ob_get_clean();
 }
 add_shortcode( 'chilly_premium_home', 'cpui_sc_home' );
+
+/** [chilly_premium_featured_plans limit="8"] — Popular plans, live published WooCommerce products only, image-free plan cards. */
+function cpui_sc_featured_plans( $atts ) {
+	$atts = shortcode_atts( array( 'limit' => 8 ), $atts, 'chilly_premium_featured_plans' );
+	$plans = cpui_products( '', max( 1, min( 24, (int) $atts['limit'] ) ) );
+	if ( ! $plans ) {
+		return cpui_notice( __( 'No published plans yet. Check back soon.', 'chilly-premium-ui' ) );
+	}
+	ob_start();
+	?>
+	<div class="cpui cpui-featured-plans"><div class="cpui-grid cpui-grid-plans">
+	<?php foreach ( $plans as $product ) : ?>
+		<?php echo cpui_plan_card( $product ); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in helper. ?>
+	<?php endforeach; ?>
+	</div></div>
+	<?php
+	return ob_get_clean();
+}
+add_shortcode( 'chilly_premium_featured_plans', 'cpui_sc_featured_plans' );
 
 /* ------------------------------------------------------------------ */
 /* Destinations                                                        */
@@ -828,6 +850,11 @@ add_shortcode( 'chilly_premium_reseller_dashboard', 'cpui_sc_reseller_dashboard'
  */
 function cpui_sc_affiliate_dashboard( $atts ) {
 	if ( ! cpui_user_has_role_like( 'affiliate' ) ) {
+		// Issue #215: guests/non-affiliates get program terms + join
+		// path, never a bare login wall or DEMO figures.
+		if ( function_exists( 'cpui_affiliate_landing_html' ) ) {
+			return cpui_affiliate_landing_html();
+		}
 		return '<div class="cpui">' . cpui_dry_run_banner() . cpui_notice(
 			__( 'The affiliate dashboard is available to signed-in affiliate accounts. This preview contains DEMO figures only.', 'chilly-premium-ui' ),
 			cpui_my_account_url(),

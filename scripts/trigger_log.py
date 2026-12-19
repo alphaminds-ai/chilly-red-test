@@ -28,6 +28,20 @@ SOURCES = {  # source -> expected interval seconds (None = event-driven)
 }
 RESULTS = {"wake", "silent", "succeeded", "failed", "queued", "running",
            "success", "failure", "cancelled", "unknown"}
+# Runner conclusions are emitted in the dashboard header payload, so they
+# get the same allowlist treatment as every other field: known GitHub
+# workflow-run conclusions plus RESULTS, length-capped, anything else
+# (including secret-shaped values) becomes "unknown" and is never echoed.
+CONCLUSIONS = RESULTS | {"skipped", "timed_out", "action_required",
+                         "neutral", "stale", "startup_failure", "completed"}
+MAX_CONCLUSION_LEN = 32
+
+def _conclusion(value):
+    if not isinstance(value, str): return "unknown"
+    value = value.strip().lower()
+    if len(value) > MAX_CONCLUSION_LEN or value not in CONCLUSIONS:
+        return "unknown"
+    return value
 # Secret-shaped detail is refused in every entry path (record + all
 # imports + pre-existing log rows), not only "keyword=value": bearer
 # credentials, keyword-then-value, known token prefixes, JWT shape and
@@ -98,7 +112,7 @@ def load(now=None):
     detail) is skipped, never crashes or pollutes summary."""
     p = path(); rows = []
     if p.exists():
-        for line in p.read_text().splitlines():
+        for line in p.read_text(errors="replace").splitlines():  # invalid-UTF-8 rows skipped, never crash
             try: rec = normalize_row(json.loads(line), now=now)
             except Exception: rec = None
             if rec: rows.append(rec)
@@ -107,7 +121,7 @@ def load(now=None):
 def append(records):
     """Append deduped records under flock; returns count actually added."""
     p = path(); p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "a+") as fh:
+    with open(p, "a+", errors="replace") as fh:
         fcntl.flock(fh, fcntl.LOCK_EX)
         fh.seek(0); seen = set()
         for line in fh:
@@ -157,13 +171,13 @@ def runner_metrics(runs_file):
     runs = []
     if runs_file:
         try:
-            d = json.loads(pathlib.Path(runs_file).read_text())
+            d = json.loads(pathlib.Path(runs_file).read_text(errors="replace"))
             runs = d.get("runs", d if isinstance(d, list) else [])
             if not isinstance(runs, list): runs = []
             runs = [r for r in runs if isinstance(r, dict)]
         except Exception: runs = []
     durations = [r["durationMs"] for r in runs if _is_number(r.get("durationMs")) and 0 <= r["durationMs"] <= MAX_DETECTION_MS]
-    conclusions = [str(r.get("conclusion") or "") for r in runs]
+    conclusions = [_conclusion(r.get("conclusion")) for r in runs]
     return {"runs": len(runs),
             "succeeded": conclusions.count("success"),
             "failed": conclusions.count("failure"),
@@ -172,9 +186,15 @@ def runner_metrics(runs_file):
             "source": "github runs export" if runs else "unknown: no runs export supplied"}
 
 def header(now, runs_file):
+    if not _is_number(now): now = time.time()  # nan/inf guarded like summary
     s = summary(now)
-    return {"generatedAt": datetime.datetime.fromtimestamp(
-                now, datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+    try:
+        generated = datetime.datetime.fromtimestamp(
+            now, datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+    except (OverflowError, OSError, ValueError):
+        generated = datetime.datetime.fromtimestamp(
+            time.time(), datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+    return {"generatedAt": generated,
             "triggers": s["sources"], "triggerTotal": s["total"],
             "staleSources": [x["source"] for x in s["sources"] if x["stale"]],
             "runnerMetrics": runner_metrics(runs_file)}
@@ -189,7 +209,10 @@ def parse_ts(value):
 
 def import_hook_log(file):
     recs = []
-    for line in pathlib.Path(file).read_text().splitlines():
+    try: lines = pathlib.Path(file).read_text(errors="replace").splitlines()
+    except Exception:
+        print(json.dumps({"error": "unmappable hook log"})); return 2
+    for line in lines:
         try: e = json.loads(line)
         except Exception: continue
         if not isinstance(e, dict): continue
@@ -209,7 +232,7 @@ def import_hook_log(file):
     print(json.dumps({"imported": append(recs)})); return 0
 
 def import_cron_status(file):
-    try: d = json.loads(pathlib.Path(file).read_text())
+    try: d = json.loads(pathlib.Path(file).read_text(errors="replace"))
     except Exception: d = None
     if not isinstance(d, dict):
         print(json.dumps({"error": "unmappable cron status"})); return 2
@@ -226,8 +249,11 @@ def import_cron_status(file):
     print(json.dumps({"imported": append([rec])})); return 0
 
 def import_github_runs(file):
-    d = json.loads(pathlib.Path(file).read_text())
-    runs = d.get("runs", d if isinstance(d, list) else []) if isinstance(d, (dict, list)) else []
+    try: d = json.loads(pathlib.Path(file).read_text(errors="replace"))
+    except Exception: d = None
+    if not isinstance(d, (dict, list)):
+        print(json.dumps({"error": "unmappable github runs export"})); return 2
+    runs = d.get("runs", d if isinstance(d, list) else [])
     if not isinstance(runs, list): runs = []
     recs = []
     for r in runs:

@@ -1,0 +1,208 @@
+<?php
+/**
+ * Plugin Name: Chilly Mail Identity
+ * Description: Role-mail From/Reply-To identity per issue #105 (T-INT-C06/T-INT-X03). Native WordPress filters only; role addresses only, never a personal address.
+ * Version: 1.0.1
+ * Author: Chilly
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+/**
+ * Role map (docs/support-role-mail-identity-105.md):
+ *   accounts  From accounts@chilly.red  Reply-To support@chilly.red  (email-code login)
+ *   orders    From orders@chilly.red    Reply-To support@chilly.red  (order / QR delivery)
+ *   support   From support@chilly.red   Reply-To support@chilly.red
+ *   partners  From partners@chilly.red  Reply-To partners@chilly.red
+ *   marketing gated: no send until DKIM/SPF/DMARC alignment is verified
+ *             and the chilly_mail_identity_marketing_enabled option is "yes".
+ *
+ * Senders tag mail with an X-Chilly-Mail-Type header (accounts|orders|
+ * support|partners|marketing); the tag is stripped before sending.
+ * wp_mail headers may be a string, an array of lines, or an array whose
+ * elements embed newlines: every shape is normalized to single lines
+ * before parsing, in both the marketing gate and the identity filter,
+ * so the tag can never hide behind another header line.
+ * Unknown type or untagged mail fails closed: a From that is not exactly
+ * a known role address (and any non-role Reply-To) is replaced with the
+ * support@ role identity. Untagged mail already From an exact role
+ * address keeps that identity and gets the mapped Reply-To.
+ * WooCommerce mail sends as orders@ with Reply-To support@.
+ */
+final class Chilly_Mail_Identity {
+    private const ROLE_MAP = [
+        'accounts' => ['from' => 'accounts@chilly.red', 'reply_to' => 'support@chilly.red', 'name' => 'Chilly Accounts'],
+        'orders'   => ['from' => 'orders@chilly.red',   'reply_to' => 'support@chilly.red', 'name' => 'Chilly Orders'],
+        'support'  => ['from' => 'support@chilly.red',  'reply_to' => 'support@chilly.red', 'name' => 'Chilly Support'],
+        'partners' => ['from' => 'partners@chilly.red', 'reply_to' => 'partners@chilly.red', 'name' => 'Chilly Partners'],
+        'marketing' => ['from' => 'support@chilly.red', 'reply_to' => 'support@chilly.red', 'name' => 'Chilly'],
+    ];
+
+    public static function register(): void {
+        add_filter('wp_mail_from', [self::class, 'default_from']);
+        add_filter('wp_mail_from_name', [self::class, 'default_from_name']);
+        add_filter('wp_mail', [self::class, 'apply_role_identity']);
+        add_filter('pre_wp_mail', [self::class, 'marketing_gate'], 10, 2);
+        add_filter('woocommerce_email_from_address', [self::class, 'woo_from']);
+        add_filter('woocommerce_email_from_name', [self::class, 'woo_from_name']);
+        add_filter('woocommerce_email_headers', [self::class, 'woo_headers'], 10, 3);
+    }
+
+    public static function role(string $type): ?array {
+        return self::ROLE_MAP[strtolower(trim($type))] ?? null;
+    }
+
+    public static function default_from($from) {
+        return self::ROLE_MAP['support']['from'];
+    }
+
+    public static function default_from_name($name) {
+        return 'Chilly';
+    }
+
+    public static function woo_from($from) {
+        return self::ROLE_MAP['orders']['from'];
+    }
+
+    public static function woo_from_name($name) {
+        return self::ROLE_MAP['orders']['name'];
+    }
+
+    public static function woo_headers($headers, $email_id = '', $object = null) {
+        $headers = self::normalize_headers($headers);
+        $headers = self::set_header($headers, 'Reply-To', self::ROLE_MAP['orders']['reply_to']);
+        return implode("\n", $headers);
+    }
+
+    /** Marketing sends stay blocked until alignment is verified (US-X03). */
+    public static function marketing_gate($short_circuit, $atts) {
+        $headers = self::normalize_headers($atts['headers'] ?? []);
+        // Any marketing tag gates the send, even beside another tag.
+        if (in_array('marketing', self::mail_types($headers), true)
+            && get_option('chilly_mail_identity_marketing_enabled', 'no') !== 'yes') {
+            return false; // pre_wp_mail: false blocks the send
+        }
+        return $short_circuit;
+    }
+
+    public static function apply_role_identity($atts) {
+        $headers = self::normalize_headers($atts['headers'] ?? []);
+        $types = self::mail_types($headers);
+        $headers = self::strip_header($headers, 'X-Chilly-Mail-Type');
+
+        // A marketing tag anywhere wins over any other tag.
+        $type = in_array('marketing', $types, true) ? 'marketing' : ($types[0] ?? null);
+        $role = $type === null ? null : self::role($type);
+
+        if ($role === null) {
+            // Unknown type or untagged: keep an exact known-role From
+            // (e.g. login-code mail already From accounts@) with its
+            // mapped Reply-To; anything else fails closed to support@.
+            $role = self::role_for_from(self::header_value($headers, 'From'))
+                ?? self::ROLE_MAP['support'];
+        }
+
+        $headers = self::set_header($headers, 'From', $role['name'] . ' <' . $role['from'] . '>');
+        $headers = self::set_header($headers, 'Reply-To', $role['reply_to']);
+        $atts['headers'] = $headers;
+        return $atts;
+    }
+
+    /**
+     * Normalize wp_mail headers (string, array of lines, or array with
+     * embedded newlines / CRLF) to a list of single trimmed lines.
+     */
+    private static function normalize_headers($headers): array {
+        if (is_string($headers)) {
+            $headers = [$headers];
+        }
+        if (!is_array($headers)) {
+            return [];
+        }
+        $lines = [];
+        foreach ($headers as $header) {
+            if (!is_string($header)) {
+                continue;
+            }
+            foreach (preg_split('/\r\n|\r|\n/', $header) as $line) {
+                $line = trim($line);
+                if ($line !== '') {
+                    $lines[] = $line;
+                }
+            }
+        }
+        return $lines;
+    }
+
+    /** @return string[] every X-Chilly-Mail-Type value, lowercased */
+    private static function mail_types(array $headers): array {
+        $types = [];
+        foreach ($headers as $header) {
+            $value = self::match_header($header, 'X-Chilly-Mail-Type');
+            if ($value !== null) {
+                $types[] = strtolower(trim($value));
+            }
+        }
+        return $types;
+    }
+
+    /**
+     * Role whose From address exactly matches the address in a From
+     * header value, or null. Substring/display-name lookalikes
+     * (accounts@chilly.red.evil.example, role address in the display
+     * name beside a personal address) do not match.
+     */
+    private static function role_for_from(?string $from): ?array {
+        if ($from === null) {
+            return null;
+        }
+        $address = null;
+        if (preg_match('/<([^<>\s]+)>/', $from, $m) === 1) {
+            $address = $m[1];
+        } elseif (preg_match('/^[^\s<>]+@[^\s<>]+$/', trim($from)) === 1) {
+            $address = trim($from);
+        }
+        if ($address === null) {
+            return null;
+        }
+        $address = strtolower($address);
+        foreach (self::ROLE_MAP as $role) {
+            if ($address === $role['from']) {
+                return $role;
+            }
+        }
+        return null;
+    }
+
+    private static function header_value(array $headers, string $name): ?string {
+        foreach ($headers as $header) {
+            $value = self::match_header($header, $name);
+            if ($value !== null) {
+                return $value;
+            }
+        }
+        return null;
+    }
+
+    /** Value of a single header line, or null if it is not that header. */
+    private static function match_header(string $header, string $name): ?string {
+        $pattern = '/^\s*' . preg_quote($name, '/') . '\s*:\s*(.*)$/i';
+        return preg_match($pattern, $header, $m) === 1 ? trim($m[1]) : null;
+    }
+
+    private static function strip_header(array $headers, string $name): array {
+        return array_values(array_filter($headers, static function ($header) use ($name) {
+            return self::match_header($header, $name) === null;
+        }));
+    }
+
+    private static function set_header(array $headers, string $name, string $value): array {
+        $headers = self::strip_header($headers, $name);
+        $headers[] = $name . ': ' . $value;
+        return $headers;
+    }
+}
+
+Chilly_Mail_Identity::register();

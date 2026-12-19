@@ -195,5 +195,44 @@ with tempfile.TemporaryDirectory() as td:
         "hook:chilly-idle-watchdog", {})
     if h3.get("count") != 4 or h3.get("last_trigger_at") != 2060:
         fails.append(f"malformed rows not skipped cleanly {h3}")
+    # --- pentest 7876583582 + defect 7876615570 regression probes ---
+    # 1. invalid-UTF-8 line in the JSONL log: skipped, summary/header live
+    with open(log, "ab") as fh: fh.write(b"\xff\xfe not-utf8\n")
+    s4 = run(["summary", "--now", "3000"], log)
+    checks += 1
+    h4 = {x["source"]: x for x in s4.get("sources", [])}.get(
+        "hook:chilly-idle-watchdog", {})
+    if h4.get("count") != 4: fails.append(f"invalid-utf8 row crashed/changed summary {h4}")
+    # 2. secret-shaped / overlong / unknown conclusion never echoed by header:
+    # allowlisted to "unknown"; known GitHub conclusions still pass through
+    for bad_conclusion in (bearer, ghshape, "success" + "x" * 64, "bogus-value", 42, None):
+        bad_runs = pathlib.Path(td) / "runs-conclusion.json"
+        bad_runs.write_text(json.dumps({"runs": [
+            {"conclusion": bad_conclusion, "durationMs": 1000}]}))
+        hdr_bad = run(["header", "--now", "3000", "--runs-file", str(bad_runs)], log)
+        checks += 1
+        if hdr_bad.get("runnerMetrics", {}).get("lastConclusion") != "unknown" \
+           or "synthetic" in json.dumps(hdr_bad):
+            fails.append(f"conclusion not allowlisted {hdr_bad.get('runnerMetrics')}")
+    ok_runs = pathlib.Path(td) / "runs-conclusion-ok.json"
+    ok_runs.write_text(json.dumps({"runs": [{"conclusion": "timed_out", "durationMs": 5}]}))
+    hdr_ok = run(["header", "--now", "3000", "--runs-file", str(ok_runs)], log)
+    checks += 1
+    if hdr_ok.get("runnerMetrics", {}).get("lastConclusion") != "timed_out":
+        fails.append(f"known conclusion dropped {hdr_ok.get('runnerMetrics')}")
+    # 3. import-github-runs on non-JSON / invalid-UTF-8: graceful rc=2 JSON
+    notjson = pathlib.Path(td) / "runs-notjson.json"; notjson.write_text("not json {")
+    out = run(["import-github-runs", "--file", str(notjson)], log, expect=2)
+    checks += 1
+    if "error" not in out: fails.append(f"non-json runs import not graceful {out}")
+    badutf = pathlib.Path(td) / "runs-badutf.json"; badutf.write_bytes(b"\xff\xfe{")
+    out = run(["import-github-runs", "--file", str(badutf)], log, expect=2)
+    checks += 1
+    if "error" not in out: fails.append(f"invalid-utf8 runs import not graceful {out}")
+    # 4. header --now nan/inf guarded like summary (rc=0, generatedAt present)
+    for bad_now in ("nan", "inf", "-inf"):
+        hdr_now = run(["header", f"--now={bad_now}"], log)
+        checks += 1
+        if not hdr_now.get("generatedAt"): fails.append(f"header --now {bad_now} {hdr_now}")
 print("FAIL", fails) if fails else print(f"trigger_log checks pass: {checks}")
 sys.exit(1 if fails else 0)

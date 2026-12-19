@@ -90,6 +90,35 @@ function cpui_guard_repair_once() {
  * grid). Legacy handling turned /?s=uae into /all-destinations/ and
  * dropped the query. Run before legacy template_redirect handlers.
  */
+/**
+ * Issue #177 unique-prefix resolution: "United Arab" or "Jap" resolves to
+ * the one non-empty destination whose name/slug starts with the query.
+ * An ambiguous prefix ("United") matches several and returns null, so the
+ * filtered grid stays the disambiguation step; never silently pick one.
+ */
+function cpui_search_unique_prefix_term( $key ) {
+	if ( strlen( $key ) < 3 ) {
+		return null;
+	}
+	$terms = get_terms(
+		array(
+			'taxonomy'   => 'product_cat',
+			'hide_empty' => true,
+		)
+	);
+	if ( ! is_array( $terms ) ) {
+		return null;
+	}
+	$slug_key = sanitize_title( $key );
+	$matches  = array();
+	foreach ( $terms as $candidate ) {
+		if ( 0 === strpos( strtolower( $candidate->name ), $key )
+			|| 0 === strpos( $candidate->slug, $slug_key ) ) {
+			$matches[] = $candidate;
+		}
+	}
+	return ( 1 === count( $matches ) ) ? $matches[0] : null;
+}
 /** SPEC-041 exact/alias destination resolution; ambiguous stays filtered. */
 function cpui_search_destination_term( $term ) {
 	$key = strtolower( trim( (string) $term ) );
@@ -103,6 +132,9 @@ function cpui_search_destination_term( $term ) {
 	$found = get_term_by( 'slug', $slug, 'product_cat' );
 	if ( ! $found ) {
 		$found = get_term_by( 'name', $term, 'product_cat' );
+	}
+	if ( ! $found ) {
+		$found = cpui_search_unique_prefix_term( $key );
 	}
 	return ( $found && ! is_wp_error( $found ) && (int) $found->count > 0 ) ? $found : null;
 }
@@ -186,9 +218,18 @@ function cpui_guard_checkout_nocache() {
 
 function cpui_guard_session_api_paths() {
 	return array(
-		'/wp-json/wc/store/',
+		'/wp-json/wc/store',
 		'/wp-json/chilly/v1/affiliate-share-context',
 	);
+}
+
+/**
+ * Exact-or-slash-boundary prefix match (#231): the bare path
+ * /wp-json/wc/store must match its prefix even without a trailing
+ * slash, while lookalikes such as /wp-json/wc/storefront must not.
+ */
+function cpui_guard_path_matches_prefix( $path, $prefix ) {
+	return $path === $prefix || 0 === strpos( $path, $prefix . '/' );
 }
 
 function cpui_guard_is_session_api_request() {
@@ -200,8 +241,8 @@ function cpui_guard_is_session_api_request() {
 	// phpcs:enable
 	$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
 	foreach ( cpui_guard_session_api_paths() as $prefix ) {
-		if ( 0 === strpos( $path, $prefix )
-			|| 0 === strpos( '/wp-json' . $route, $prefix ) ) {
+		if ( cpui_guard_path_matches_prefix( $path, $prefix )
+			|| cpui_guard_path_matches_prefix( '/wp-json' . $route, $prefix ) ) {
 			return true;
 		}
 	}
@@ -753,6 +794,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<a href="' . esc_url( home_url( '/refund-and-returns-policy/' ) ) . '">Refund Policy</a>'
 		. '<a href="' . esc_url( home_url( '/privacy-policy/' ) ) . '">Privacy Policy</a>'
 		. '<a href="' . esc_url( home_url( '/acceptable-use-policy/' ) ) . '">Acceptable Use</a>'
+		. '<a href="' . esc_url( home_url( '/affiliate/' ) ) . '">Affiliate</a>'
 		. '</nav></div></footer>';
 	// Locale home footer carries a class (chilly-loc-footer); SEO footer is bare.
 	$html = preg_replace( '#<footer\b[^>]*>.*?</footer>#is', $footer, $html, 1 );
@@ -777,6 +819,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/affiliate/' ) ) . '">Affiliate</a></li>'
 		. '</ul><ul class="chilly-more-drawer__list chilly-more-drawer__list--secondary">'
 		. '<li><a href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in / Register</a></li>'
 		. '<li><a href="' . esc_url( home_url( '/cart/' ) ) . '">Cart</a></li>'
@@ -957,5 +1000,239 @@ function cpui_guard_landing_rewrite_rules() {
 	);
 	foreach ( $slugs as $slug ) {
 		add_rewrite_rule( '^' . $slug . '/?$', 'index.php?pagename=' . $slug, 'top' );
+	}
+}
+
+/* ------------------------------------------------------------------ */
+/* #201 coupon entry: cart block + custom-checkout Store API form     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Affiliate coupons must be redeemable (defect-hunter #201, QA FAIL
+ * 7861722844 on PR #321). Cart: native coupon-form block inside the
+ * cart totals template. Checkout: the legacy custom checkout
+ * (#chilly-pay-wrap) replaces the WooCommerce checkout block, so the
+ * native order-summary coupon form can never render there; this guard
+ * renders an equivalent entry form in the custom checkout (and as a
+ * cart fallback only if the native block is absent) that applies the
+ * code through the native WooCommerce Store API
+ * cart/apply-coupon route. Validation stays server-side native:
+ * a valid code applies to the session cart, an invalid code returns
+ * WooCommerce's clear error, shown via textContent. The Store API
+ * nonce is read from the cart response header, as the block checkout
+ * does. Stands down when a native coupon block/toggle container exists
+ * (cart/native checkout; custom checkout always builds, inserted before
+ * the payment card/gate), respects the admin coupons kill-switch, never
+ * places an order or takes payment; dry-run untouched.
+ * Rollback: remove this section and the cart template coupon block.
+ */
+add_filter( 'woocommerce_coupons_enabled', 'cpui_guard_coupons_enabled' );
+function cpui_guard_coupons_enabled( $enabled ) {
+	// Retry 2/3 (pentest 7863155833): respect an explicit admin disable
+	// (WooCommerce > Settings > General > Enable coupons). Only an
+	// unset/default-on option keeps coupons enabled; never force true
+	// over the kill-switch.
+	if ( 'no' === get_option( 'woocommerce_enable_coupons', 'yes' ) ) {
+		return false;
+	}
+	return $enabled;
+}
+
+add_action( 'wp_footer', 'cpui_guard_coupon_entry_ui', 9999 );
+function cpui_guard_coupon_entry_ui() {
+	if ( is_admin() ) {
+		return;
+	}
+	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
+	$is_cart     = function_exists( 'is_cart' ) && is_cart();
+	if ( ! $is_checkout && ! $is_cart ) {
+		$path        = isset( $_SERVER['REQUEST_URI'] )
+			? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+			: '';
+		$is_checkout = ( 'checkout' === $path );
+		$is_cart     = ( 'cart' === $path );
+	}
+	if ( ! $is_checkout && ! $is_cart ) {
+		return;
+	}
+	if ( ( function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() )
+		|| ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
+		return;
+	}
+	if ( function_exists( 'woocommerce_coupons_enabled' ) && ! woocommerce_coupons_enabled() ) {
+		return;
+	}
+	$cart_api  = rest_url( 'wc/store/v1/cart' );
+	$apply_api = rest_url( 'wc/store/v1/cart/apply-coupon' );
+	?>
+	<style id="cpui-201-coupon-css">
+	#cpui-coupon-form{box-sizing:border-box;max-width:640px;margin:16px auto;padding:16px;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:left}
+	#cpui-coupon-form label{display:block;margin:0 0 8px;font-weight:700}
+	#cpui-coupon-form .cpui-coupon-row{display:flex;flex-wrap:wrap;gap:10px}
+	#cpui-coupon-code{flex:1 1 200px;min-height:44px;padding:10px 14px;border:1px solid var(--border,#e5e7eb);border-radius:999px;background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);box-sizing:border-box}
+	#cpui-coupon-form button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;cursor:pointer}
+	#cpui-coupon-form button[disabled]{opacity:.6;cursor:wait}
+	#cpui-coupon-status{margin:10px 0 0;line-height:1.5}
+	#cpui-coupon-status:empty{display:none}
+	</style>
+	<script id="cpui-201-coupon-js">
+	(function(){
+		if (/order-pay|order-received/.test(window.location.pathname)) return;
+		var cartApi=<?php echo wp_json_encode( $cart_api ); ?>;
+		var applyApi=<?php echo wp_json_encode( $apply_api ); ?>;
+		function nativeCoupon(){
+			// Retry 2/3 (defect 7863168779, ui-ux 7863186576): the native
+			// coupon block first renders an "Add coupons" toggle with no
+			// visible input, so visibility-gated detection appended a
+			// second entry on cart. Match the native block/toggle
+			// container itself, regardless of input visibility.
+			return document.querySelector(
+				'.wp-block-woocommerce-cart-order-summary-coupon-form-block,'+
+				'.wp-block-woocommerce-checkout-order-summary-coupon-form-block,'+
+				'.wc-block-components-totals-coupon,'+
+				'input[name="coupon_code"],#coupon_code');
+		}
+		var customCheckout=!!document.getElementById('chilly-pay-wrap');
+		function build(){
+			customCheckout=customCheckout||!!document.getElementById('chilly-pay-wrap');
+			if(document.getElementById('cpui-coupon-form')) return true;
+			// Custom checkout replaces/hides the native checkout block, so
+			// a native container elsewhere in the DOM is not usable there;
+			// on cart / native checkout it is the one coupon entry.
+			if(!customCheckout&&nativeCoupon()) return true;
+			var wrap=document.getElementById('chilly-pay-wrap')||
+				document.querySelector('.wp-block-woocommerce-cart-totals-block')||
+				document.querySelector('main');
+			if(!wrap) return false;
+			var form=document.createElement('form');
+			form.id='cpui-coupon-form';
+			var label=document.createElement('label');
+			label.htmlFor='cpui-coupon-code';
+			label.textContent='Have a coupon code?';
+			var row=document.createElement('div'); row.className='cpui-coupon-row';
+			var input=document.createElement('input');
+			input.id='cpui-coupon-code'; input.name='cpui_coupon_code';
+			input.type='text'; input.maxLength=64; input.required=false; // #201: coupon is optional (7868629544)
+			input.autocomplete='off'; input.placeholder='Coupon code';
+			var btn=document.createElement('button');
+			btn.type='submit'; btn.textContent='Apply coupon';
+			var status=document.createElement('p');
+			status.id='cpui-coupon-status';
+			status.setAttribute('role','status');
+			status.setAttribute('aria-live','polite');
+			row.appendChild(input); row.appendChild(btn);
+			form.appendChild(label); form.appendChild(row); form.appendChild(status);
+			// Retry 2/3 (ui-ux 7863186576): discount entry must precede the
+			// payment card (plan/subtotal/total) and payment gate, not sit
+			// below the total as the wrap's last child.
+			var anchor=wrap.querySelector('.chilly-pay-card,#cpui-checkout-gate');
+			if(anchor&&anchor.parentNode===wrap){ wrap.insertBefore(form,anchor); }
+			else if(anchor){ anchor.parentNode.insertBefore(form,anchor); }
+			else{ wrap.appendChild(form); }
+			try{
+				var saved=window.sessionStorage.getItem('cpuiCouponApplied');
+				if(saved){ status.textContent='Coupon applied: '+saved;
+					window.sessionStorage.removeItem('cpuiCouponApplied'); }
+			}catch(e){}
+			form.addEventListener('submit',function(ev){
+				ev.preventDefault();
+				var code=input.value.trim();
+				if(!code){ status.textContent='Enter a coupon code first.'; return; }
+				btn.disabled=true;
+				status.textContent='Applying coupon...';
+				fetch(cartApi,{credentials:'same-origin'})
+				.then(function(r){
+					var nonce=r.headers.get('Nonce')||r.headers.get('nonce')||'';
+					return fetch(applyApi,{
+						method:'POST', credentials:'same-origin',
+						headers:{'Content-Type':'application/json',
+							'X-WC-Store-API-Nonce':nonce,'Nonce':nonce},
+						body:JSON.stringify({code:code})
+					});
+				})
+				.then(function(r){
+					return r.json().catch(function(){return {};})
+						.then(function(data){ return {ok:r.ok,data:data}; });
+				})
+				.then(function(res){
+					btn.disabled=false;
+					if(res.ok&&res.data&&Array.isArray(res.data.coupons)&&
+						res.data.coupons.length){
+						var applied=res.data.coupons.map(function(c){return c.code;})
+							.join(', ');
+						status.textContent='Coupon applied: '+applied;
+						try{window.sessionStorage.setItem(
+							'cpuiCouponApplied',applied);}catch(e){}
+						window.setTimeout(function(){window.location.reload();},900);
+					}else{
+						var msg=(res.data&&res.data.message)||
+							'That coupon code could not be applied.';
+						status.textContent=String(msg).replace(/<[^>]*>/g,'')
+							.replace(/&quot;/g,'"').replace(/&#0?39;/g,"'")
+							.replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+							.replace(/&amp;/g,'&');
+					}
+				})
+				.catch(function(){
+					btn.disabled=false;
+					status.textContent='Coupon could not be applied right now. Please try again.';
+				});
+			});
+			return true;
+		}
+		if(customCheckout){ build(); return; }
+		var tries=0;
+		var timer=setInterval(function(){
+			if(document.getElementById('chilly-pay-wrap')){ clearInterval(timer); build(); return; }
+			if(nativeCoupon()){ clearInterval(timer); return; }
+			if(++tries>=20){ clearInterval(timer); build(); }
+		},250);
+	})();
+	</script>
+	<?php
+}
+
+/* ------------------------------------------------------------------ */
+/* Issue #218: security headers on wp-login.php                        */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Emit the staging security header set on the login screen itself.
+ *
+ * send_headers never fires on wp-login.php and the frontend CSP
+ * tightening stands down in admin context, so the login screen
+ * depended solely on host/edge configuration (fp:230a607457c3).
+ * Values mirror the host set exactly, including captcha/translate
+ * CSP allowances, so an identical host header intersecting this one
+ * changes nothing. A header PHP already sent is never duplicated.
+ * Note: the LiteSpeed reCAPTCHA bot-verification interstitial that
+ * intercepts browser user agents before WordPress is hosting-level
+ * and cannot be fixed here; see issue #218.
+ */
+add_action( 'login_init', 'cpui_guard_login_security_headers', 1 );
+function cpui_guard_login_security_headers() {
+	if ( headers_sent() ) {
+		return;
+	}
+	$sent = array();
+	foreach ( headers_list() as $line ) {
+		$sent[ strtolower( trim( strtok( $line, ':' ) ) ) ] = true;
+	}
+	$headers = array(
+		'Content-Security-Policy' => "default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://hcaptcha.com https://*.hcaptcha.com https://www.google.com https://www.gstatic.com https://translate.googleapis.com https://translate.google.com https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://hcaptcha.com https://*.hcaptcha.com https://fonts.googleapis.com https://www.gstatic.com; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https:; frame-src 'self' https:; frame-ancestors 'self'; base-uri 'self'; form-action 'self' https:; object-src 'none'",
+		'X-Content-Type-Options'  => 'nosniff',
+		'Referrer-Policy'         => 'strict-origin-when-cross-origin',
+		'Permissions-Policy'      => 'camera=(), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()',
+	);
+	if ( is_ssl() ) {
+		$headers = array_merge(
+			array( 'Strict-Transport-Security' => 'max-age=31536000; includeSubDomains' ),
+			$headers
+		);
+	}
+	foreach ( $headers as $name => $value ) {
+		if ( ! isset( $sent[ strtolower( $name ) ] ) ) {
+			header( $name . ': ' . $value );
+		}
 	}
 }
