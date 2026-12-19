@@ -98,6 +98,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_seven_stage_assembly_line.py
 if r.returncode: fails.append('seven_stage: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_factory_handover.py'],capture_output=True,text=True)
 if r.returncode: fails.append('factory_handover: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_github_events_trigger.py'],capture_output=True,text=True)
+if r.returncode: fails.append('github_events_trigger: '+(r.stdout+r.stderr)[-500:])
 
 r=subprocess.run([sys.executable,'tests/agents/test_stall_fix_docs.py'],capture_output=True,text=True)
 if r.returncode: fails.append('stall_fix_docs: '+(r.stdout+r.stderr)[-500:])
