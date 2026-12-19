@@ -96,6 +96,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue244_universal_header.p
 if r.returncode: fails.append('issue244_universal_header: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue199_guides_index.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue199_guides_index: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_entry.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue201_coupon_entry: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_seven_stage_assembly_line.py'],capture_output=True,text=True)
 if r.returncode: fails.append('seven_stage: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_factory_handover.py'],capture_output=True,text=True)

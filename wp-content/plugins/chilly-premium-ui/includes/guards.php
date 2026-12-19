@@ -959,3 +959,165 @@ function cpui_guard_landing_rewrite_rules() {
 		add_rewrite_rule( '^' . $slug . '/?$', 'index.php?pagename=' . $slug, 'top' );
 	}
 }
+
+/* ------------------------------------------------------------------ */
+/* #201 coupon entry: cart block + custom-checkout Store API form     */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Affiliate coupons must be redeemable (defect-hunter #201, QA FAIL
+ * 7861722844 on PR #321). Cart: native coupon-form block inside the
+ * cart totals template. Checkout: the legacy custom checkout
+ * (#chilly-pay-wrap) replaces the WooCommerce checkout block, so the
+ * native order-summary coupon form can never render there; this guard
+ * renders an equivalent entry form in the custom checkout (and as a
+ * cart fallback only if the native block is absent) that applies the
+ * code through the native WooCommerce Store API
+ * cart/apply-coupon route. Validation stays server-side native:
+ * a valid code applies to the session cart, an invalid code returns
+ * WooCommerce's clear error, shown via textContent. The Store API
+ * nonce is read from the cart response header, as the block checkout
+ * does. Stands down when a native coupon input already exists, never
+ * places an order or takes payment; dry-run untouched.
+ * Rollback: remove this section and the cart template coupon block.
+ */
+add_filter( 'woocommerce_coupons_enabled', 'cpui_guard_coupons_enabled' );
+function cpui_guard_coupons_enabled() {
+	return true;
+}
+
+add_action( 'wp_footer', 'cpui_guard_coupon_entry_ui', 9999 );
+function cpui_guard_coupon_entry_ui() {
+	if ( is_admin() ) {
+		return;
+	}
+	$is_checkout = function_exists( 'is_checkout' ) && is_checkout();
+	$is_cart     = function_exists( 'is_cart' ) && is_cart();
+	if ( ! $is_checkout && ! $is_cart ) {
+		$path        = isset( $_SERVER['REQUEST_URI'] )
+			? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
+			: '';
+		$is_checkout = ( 'checkout' === $path );
+		$is_cart     = ( 'cart' === $path );
+	}
+	if ( ! $is_checkout && ! $is_cart ) {
+		return;
+	}
+	if ( ( function_exists( 'is_checkout_pay_page' ) && is_checkout_pay_page() )
+		|| ( function_exists( 'is_order_received_page' ) && is_order_received_page() ) ) {
+		return;
+	}
+	$cart_api  = rest_url( 'wc/store/v1/cart' );
+	$apply_api = rest_url( 'wc/store/v1/cart/apply-coupon' );
+	?>
+	<style id="cpui-201-coupon-css">
+	#cpui-coupon-form{box-sizing:border-box;max-width:640px;margin:16px auto;padding:16px;border:1px solid var(--border,#e5e7eb);border-radius:16px;background:var(--surface,#fff);color:var(--ink,#111827);text-align:left}
+	#cpui-coupon-form label{display:block;margin:0 0 8px;font-weight:700}
+	#cpui-coupon-form .cpui-coupon-row{display:flex;flex-wrap:wrap;gap:10px}
+	#cpui-coupon-code{flex:1 1 200px;min-height:44px;padding:10px 14px;border:1px solid var(--border,#e5e7eb);border-radius:999px;background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);box-sizing:border-box}
+	#cpui-coupon-form button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--border,#e5e7eb);background:var(--surface-2,#f3f4f6);color:var(--ink,#111827);font-weight:700;cursor:pointer}
+	#cpui-coupon-form button[disabled]{opacity:.6;cursor:wait}
+	#cpui-coupon-status{margin:10px 0 0;line-height:1.5}
+	#cpui-coupon-status:empty{display:none}
+	</style>
+	<script id="cpui-201-coupon-js">
+	(function(){
+		if (/order-pay|order-received/.test(window.location.pathname)) return;
+		var cartApi=<?php echo wp_json_encode( $cart_api ); ?>;
+		var applyApi=<?php echo wp_json_encode( $apply_api ); ?>;
+		function nativeCoupon(){
+			var els=document.querySelectorAll(
+				'input[name="coupon_code"],#coupon_code,'+
+				'.wc-block-components-totals-coupon input,'+
+				'.wc-block-cart__coupon-code input');
+			for(var i=0;i<els.length;i++){
+				if(els[i].id!=='cpui-coupon-code'&&els[i].offsetParent!==null) return els[i];
+			}
+			return null;
+		}
+		function build(){
+			if(document.getElementById('cpui-coupon-form')||nativeCoupon()) return true;
+			var wrap=document.getElementById('chilly-pay-wrap')||
+				document.querySelector('.wp-block-woocommerce-cart-totals-block')||
+				document.querySelector('main');
+			if(!wrap) return false;
+			var form=document.createElement('form');
+			form.id='cpui-coupon-form';
+			var label=document.createElement('label');
+			label.htmlFor='cpui-coupon-code';
+			label.textContent='Have a coupon code?';
+			var row=document.createElement('div'); row.className='cpui-coupon-row';
+			var input=document.createElement('input');
+			input.id='cpui-coupon-code'; input.name='cpui_coupon_code';
+			input.type='text'; input.maxLength=64; input.required=true;
+			input.autocomplete='off'; input.placeholder='Coupon code';
+			var btn=document.createElement('button');
+			btn.type='submit'; btn.textContent='Apply coupon';
+			var status=document.createElement('p');
+			status.id='cpui-coupon-status';
+			status.setAttribute('role','status');
+			status.setAttribute('aria-live','polite');
+			row.appendChild(input); row.appendChild(btn);
+			form.appendChild(label); form.appendChild(row); form.appendChild(status);
+			wrap.appendChild(form);
+			try{
+				var saved=window.sessionStorage.getItem('cpuiCouponApplied');
+				if(saved){ status.textContent='Coupon applied: '+saved;
+					window.sessionStorage.removeItem('cpuiCouponApplied'); }
+			}catch(e){}
+			form.addEventListener('submit',function(ev){
+				ev.preventDefault();
+				var code=input.value.trim();
+				if(!code){ status.textContent='Enter a coupon code first.'; return; }
+				btn.disabled=true;
+				status.textContent='Applying coupon...';
+				fetch(cartApi,{credentials:'same-origin'})
+				.then(function(r){
+					var nonce=r.headers.get('Nonce')||r.headers.get('nonce')||'';
+					return fetch(applyApi,{
+						method:'POST', credentials:'same-origin',
+						headers:{'Content-Type':'application/json',
+							'X-WC-Store-API-Nonce':nonce,'Nonce':nonce},
+						body:JSON.stringify({code:code})
+					});
+				})
+				.then(function(r){
+					return r.json().catch(function(){return {};})
+						.then(function(data){ return {ok:r.ok,data:data}; });
+				})
+				.then(function(res){
+					btn.disabled=false;
+					if(res.ok&&res.data&&Array.isArray(res.data.coupons)&&
+						res.data.coupons.length){
+						var applied=res.data.coupons.map(function(c){return c.code;})
+							.join(', ');
+						status.textContent='Coupon applied: '+applied;
+						try{window.sessionStorage.setItem(
+							'cpuiCouponApplied',applied);}catch(e){}
+						window.setTimeout(function(){window.location.reload();},900);
+					}else{
+						var msg=(res.data&&res.data.message)||
+							'That coupon code could not be applied.';
+						status.textContent=String(msg).replace(/<[^>]*>/g,'')
+							.replace(/&quot;/g,'"').replace(/&#0?39;/g,"'")
+							.replace(/&lt;/g,'<').replace(/&gt;/g,'>')
+							.replace(/&amp;/g,'&');
+					}
+				})
+				.catch(function(){
+					btn.disabled=false;
+					status.textContent='Coupon could not be applied right now. Please try again.';
+				});
+			});
+			return true;
+		}
+		if(document.getElementById('chilly-pay-wrap')){ build(); return; }
+		var tries=0;
+		var timer=setInterval(function(){
+			if(nativeCoupon()){ clearInterval(timer); return; }
+			if(++tries>=10){ clearInterval(timer); build(); }
+		},250);
+	})();
+	</script>
+	<?php
+}
