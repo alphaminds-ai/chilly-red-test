@@ -15,7 +15,11 @@ never silently counted):
   verdict_embedded_in_ack and counts as neither ACK nor verdict. A
   HANDOFF/ACK/VERDICT buried below the first line is wrong_format.
 - head equals the PR's current head (else stale_head);
-- agent is a named validator for this handover (else unknown_validator).
+- agent is a named validator for this handover (else unknown_validator);
+  empty validators counts nothing, HANDOFF owners must be known and
+  non-retired (gemini and variants gemini2/google-gemini/x-gemini never
+  count or generate), and an ACK declared time must be within ten
+  minutes of the comment created_at.
 
 Validators with an unacknowledged handover (or ACK without verdict) are
 protected_from_reassignment: the dispatcher must not give that lane other
@@ -58,6 +62,36 @@ def _first_line(body):
     return lines[0].strip() if lines else ""
 
 
+RETIRED_OWNERS = {"gemini"}  # retired/removed; never a next owner
+ACK_CLOCK_TOLERANCE_SEC = 600  # declared ACK time vs GitHub created_at
+
+
+def _is_retired(agent):
+    """True for gemini and variants: gemini2, gemini-*, *-gemini, *-gemini2."""
+    if not isinstance(agent, str):
+        return True
+    return any(part.startswith(r) for part in agent.split("-")
+               for r in RETIRED_OWNERS)
+
+
+def _created_epoch(comment):
+    """Comment created_at as epoch seconds (epoch number or ISO-8601), else None."""
+    raw = comment.get("created_at")
+    if isinstance(raw, bool) or raw is None:
+        return None
+    if isinstance(raw, (int, float)):
+        return float(raw)
+    if isinstance(raw, str):
+        try:
+            dt = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=datetime.timezone.utc)
+        return dt.timestamp()
+    return None
+
+
 def classify(comment, current_head, validators, trusted_authors=None):
     """Return dict(kind, countable, reason, agent, head, verdict)."""
     trusted = TRUSTED_AUTHORS if trusted_authors is None else set(trusted_authors)
@@ -95,8 +129,13 @@ def classify(comment, current_head, validators, trusted_authors=None):
                              or "head=" in body else "wrong_format")
             return out
         try:
-            datetime.datetime.strptime(mm.group(2), "%Y-%m-%d %H:%M")
+            declared = datetime.datetime.strptime(mm.group(2), "%Y-%m-%d %H:%M")
         except ValueError:
+            out["reason"] = "wrong_format"; return out
+        created = _created_epoch(comment)
+        declared_epoch = declared.replace(
+            tzinfo=datetime.timezone(datetime.timedelta(hours=4))).timestamp()
+        if created is None or abs(declared_epoch - created) > ACK_CLOCK_TOLERANCE_SEC:
             out["reason"] = "wrong_format"; return out
         out["agent"], out["head"] = mm.group(1), mm.group(3)
     else:
@@ -108,18 +147,31 @@ def classify(comment, current_head, validators, trusted_authors=None):
         out["verdict"], out["agent"], out["head"] = mm.group(1), mm.group(2), mm.group(3)
     if out["head"] != current_head:
         out["reason"] = "stale_head"; return out
-    if out["agent"] is not None and validators and out["agent"] not in validators:
+    known = set(validators or ())
+    if not known:
+        out["reason"] = "unknown_validator"; return out
+    if kind == "handoff":
+        if any(_is_retired(o) or o not in known for o in out["next_owners"]):
+            out["reason"] = "unknown_validator"; return out
+    elif _is_retired(out["agent"]) or out["agent"] not in known:
         out["reason"] = "unknown_validator"; return out
     out["countable"] = True
     return out
 
 
 def _clamp_active(active_validation):
-    """Fail closed: negative/garbage active counts never widen cap 3."""
-    try:
-        return max(0, int(active_validation or 0))
-    except (TypeError, ValueError):
+    """Fail closed: unknown/garbage active counts clamp to cap (0 slots).
+
+    None, bool, NaN/inf and non-numeric input are unknown, never 0.
+    Negative counts clamp to 0; they never widen cap 3.
+    """
+    if active_validation is None or isinstance(active_validation, bool):
         return VALIDATION_CAP
+    try:
+        value = int(active_validation)
+    except (TypeError, ValueError, OverflowError):
+        return VALIDATION_CAP
+    return max(0, value)
 
 
 def _escalation(age_min):
@@ -196,7 +248,6 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
     }
 
 
-RETIRED_OWNERS = {"gemini"}  # retired/removed; never a next owner
 QUEUE_PRIORITY_PRS = (318, 336, 332, 325)  # Sohail 2026-12-19 pull order
 _AGENT_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _HEAD_FULL_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -212,7 +263,7 @@ def _check_head(head):
 def _check_agent(agent):
     if not isinstance(agent, str) or not _AGENT_RE.match(agent):
         raise ValueError(f"agent slug invalid: {agent!r}")
-    if agent in RETIRED_OWNERS or any(agent.startswith(r + "-") for r in RETIRED_OWNERS):
+    if _is_retired(agent):
         raise ValueError(f"agent {agent} is retired/removed; never assign")
     return agent
 
