@@ -56,6 +56,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_alp68_language_selector.py'
 if r.returncode: fails.append('alp68_language: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_idle_watchdog.py'],capture_output=True,text=True)
 if r.returncode: fails.append('idle_watchdog: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/agents/test_dispatcher_guardrails.py'],capture_output=True,text=True)
+if r.returncode: fails.append('dispatcher_guardrails: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_qa_gate_timeout.py'],capture_output=True,text=True)
 if r.returncode: fails.append('qa_gate_timeout: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_interactive_control_hunt.py'],capture_output=True,text=True)
@@ -110,6 +112,8 @@ r=subprocess.run([sys.executable,'tests/security/test_supplier_secrets_wiring.py
 if r.returncode: fails.append('supplier_secrets_wiring: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/ci/test_qa_shard_optimization.py'],capture_output=True,text=True)
 if r.returncode: fails.append('qa_shard_optimization: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/ci/test_pr_merge_gate.py'],capture_output=True,text=True)
+if r.returncode: fails.append('pr_merge_gate: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/payments/test_us005_payment_recovery.py'],capture_output=True,text=True)
 if r.returncode: fails.append('us005_payments: '+(r.stdout+r.stderr)[-500:])
 # Lane B targeted gate (issue #304): full suite wired into CI 2026-12-19;
