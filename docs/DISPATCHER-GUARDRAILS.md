@@ -61,3 +61,26 @@ trivially when nothing needs respawn). `proof_table()` renders:
 Heartbeat proof needs a lease/heartbeat timestamp per validator, not just
 `lease-30m` text in the ACK; missing evidence is FAIL, never assumed PASS.
 Live parked, dry-run ON. Gemini retired/removed, never a validator.
+
+## Countable HANDOFF generator + validation queue order (2026-12-19)
+
+Sohail decision: keep current triggers (sixty-second watchdog hook +
+five-minute dispatcher poll), no webhook bridge for Chilly. Bottlenecks
+are fixed in code instead of adding a receiver.
+
+- Finishers never hand-type markers: `generate_handoff(head, owners,
+  issue, evidence)` in `scripts/dispatcher_guardrails.py` emits the exact
+  countable first line and refuses abbreviated/non-hex heads and
+  empty/duplicate/retired owners (Gemini retired). `generate_ack` and
+  `generate_verdict` do the same for ACK/VERDICT. CLI:
+  `dispatcher_guardrails.py --generate-handoff --head <40hex>
+  --owners qa-playwright,pentest-security,defect-hunter --issue N`.
+- `order_validation_queue(items, active_validation)` is the single pull
+  order when a validation slot frees: PR 318 first, then 336, then 332,
+  then 325 (Sohail 2026-12-19), then oldest handover first. It splits
+  active (validation cap 3 minus already active) from `queued_cap`;
+  excess queues with one comment per PR/head, never a fourth lease.
+- Protected validators keep their handover: lease to another issue is
+  rejected by `idle_watchdog.py`, same-issue lease is the respawn path,
+  respawn dedupe key is pr+agent+head+level (guardrails) /
+  lane+issue+level+drop-epoch (watchdog, PR 336 caps slice).
