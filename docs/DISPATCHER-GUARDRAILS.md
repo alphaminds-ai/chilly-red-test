@@ -129,3 +129,5 @@ is the defect this section fixes; recovery must come from the respawn
 plan, not only the hook wake.
 
 Fix loop 2026-12-19: parked keys canonicalise variants (267, #267, 0267, 267-focus-cleanup, ALP-53-#267); wake+respawn share one candidate budget = min(ready6, active9 minus active leases), excess queues in wake_queued_cap/respawn_queued_cap; caps.ready.demand reports uncapped candidate demand.
+
+Pentest fix loop 2026-12-19 (PR #336): parked candidates are filtered out of `respawn` and `respawn_queued_cap` in `respawn_plan()`/`check()` before any candidate budget is spent, and reported once per lane in `parked_suppressed` (dropped, stale and unacknowledged-handover parked lanes alike; they also leave `dropped_leases`/`protected_validators`). Parked matching treats every digit run as an issue-number token, so free-form pointers (`267.0`, `267abc`, `267/`) fail closed while `1267`/`2670` remain distinct issues.
