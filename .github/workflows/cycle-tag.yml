@@ -1,0 +1,45 @@
+name: Cycle tag
+
+# Stage 06: a merged cycle PR (title "[coordinator] cycle NN ...") on main
+# creates tag v0.1.NN if absent, which triggers Release (zips/SBOM/SHA256).
+# Idempotent: existing tag is a no-op. Staging only, live parked.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cycle-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag merged cycle release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 2
+      - name: Create cycle tag if absent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          msg=$(git log -1 --pretty=%s)
+          echo "head commit: $msg"
+          # Merge commit subject is "Merge pull request #N from .../cycle-NN-..."
+          nn=$(printf '%s' "$msg" | sed -n 's/.*cycle-\([0-9][0-9]\).*/\1/p' | head -1)
+          if [ -z "$nn" ]; then echo "not a cycle merge, no tag"; exit 0; fi
+          tag="v0.1.$((10#$nn))"
+          if git rev-parse "$tag" >/dev/null 2>&1; then echo "tag $tag exists, no-op"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag "$tag"
+          git push origin "$tag"
+          echo "created $tag"
+          gh workflow run release.yml --ref main -f tag="$tag" --repo "$GH_REPO"
