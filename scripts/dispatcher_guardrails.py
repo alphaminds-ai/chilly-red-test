@@ -27,6 +27,19 @@ Validation cap is 3 parallel slices; excess respawns queue, never spawn.
 
 Pure/deterministic: no network, no GitHub calls. The dispatcher cron feeds
 it quota-gated CLI excerpts; fixtures prove it in tests.
+
+Generators (Sohail 2026-12-19, keep triggers, no webhook): the finisher
+never hand-types a HANDOFF/ACK/VERDICT. generate_handoff/generate_ack/
+generate_verdict emit the exact first line classify() counts, and refuse
+abbreviated/non-hex heads, empty/duplicate/retired owners, and non
+PASS|FAIL verdicts -- an uncountable handover is prevented at creation,
+not discovered 15 minutes later as a missed ACK.
+
+Validation queue order (Sohail 2026-12-19): PR318, then PR336, then
+PR332, then PR325 pull first when a validation slot frees; everything
+else oldest handover first. order_validation_queue splits the ordered
+queue into active (validation cap 3 minus already-active) and
+queued_cap; excess never spawns a fourth validation lease.
 """
 import argparse, json, re, sys
 
@@ -169,6 +182,92 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
     }
 
 
+RETIRED_OWNERS = {"gemini"}  # retired/removed; never a next owner
+QUEUE_PRIORITY_PRS = (318, 336, 332, 325)  # Sohail 2026-12-19 pull order
+_AGENT_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_HEAD_FULL_RE = re.compile(r"^[0-9a-f]{40}$")
+_ACK_TIME_RE = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2} Asia/Dubai$")
+
+
+def _check_head(head):
+    if not isinstance(head, str) or not _HEAD_FULL_RE.match(head):
+        raise ValueError(f"head must be exact full 40-hex sha, got {head!r}")
+    return head
+
+
+def _check_agent(agent):
+    if not isinstance(agent, str) or not _AGENT_RE.match(agent):
+        raise ValueError(f"agent slug invalid: {agent!r}")
+    if agent in RETIRED_OWNERS:
+        raise ValueError(f"agent {agent} is retired/removed; never assign")
+    return agent
+
+
+def generate_handoff(head, next_owners, issue=None, evidence=None):
+    """Countable HANDOFF body; first line is the exact classify() template."""
+    _check_head(head)
+    owners = list(next_owners or [])
+    if not owners:
+        raise ValueError("next_owners must name at least one validator")
+    if len(set(owners)) != len(owners):
+        raise ValueError(f"next_owners duplicated: {owners}")
+    for owner in owners:
+        _check_agent(owner)
+    lines = [f"HANDOFF head={head} next owners {', '.join(owners)} in parallel. "
+             f"ACK due +{ACK_DUE_MIN}m verdict due +{VERDICT_DUE_MIN}m"]
+    if issue is not None:
+        lines.append(f"Issue #{issue}.")
+    if evidence:
+        lines.append(f"Evidence: {evidence}")
+    lines.append("Merge only on countable VERDICT PASS from every next owner "
+                 "at exact head + required checks green. Live parked, dry-run ON.")
+    return "\n".join(lines)
+
+
+def generate_ack(agent, head, at_dubai):
+    """Countable ACK first line: ACK <agent> <time Asia/Dubai> lease-30m head=<40hex>."""
+    _check_agent(agent); _check_head(head)
+    if not isinstance(at_dubai, str) or not _ACK_TIME_RE.match(at_dubai):
+        raise ValueError(f"at_dubai must be 'YYYY-MM-DD HH:MM Asia/Dubai', got {at_dubai!r}")
+    return f"ACK {agent} {at_dubai} lease-30m head={head}"
+
+
+def generate_verdict(agent, head, verdict, evidence=None):
+    """Countable VERDICT body; verdict is PASS or FAIL only, exact head."""
+    _check_agent(agent); _check_head(head)
+    if verdict not in ("PASS", "FAIL"):
+        raise ValueError(f"verdict must be PASS or FAIL, got {verdict!r}")
+    lines = [f"VERDICT {verdict} {agent} head={head}"]
+    if evidence:
+        lines.append(f"Evidence: {evidence}")
+    return "\n".join(lines)
+
+
+def order_validation_queue(items, active_validation=0,
+                           priority_prs=QUEUE_PRIORITY_PRS):
+    """Deterministic validation pull order under cap 3.
+
+    Explicit priority PRs first in the given order (318, 336, 332, 325),
+    then oldest handover first, PR number as tie-break. Duplicate PR
+    entries collapse to the earliest handover. Returns ordered/active/
+    queued_cap; active never exceeds VALIDATION_CAP - active_validation.
+    """
+    rank = {int(pr): i for i, pr in enumerate(priority_prs or ())}
+    by_pr = {}
+    for item in items or []:
+        pr = int(item["pr"])
+        prev = by_pr.get(pr)
+        if prev is None or (item.get("handoff_at") or 0) < (prev.get("handoff_at") or 0):
+            by_pr[pr] = item
+    ordered = sorted(by_pr.values(),
+                     key=lambda x: (rank.get(int(x["pr"]), len(rank)),
+                                    x.get("handoff_at") or 0, int(x["pr"])))
+    slots = max(0, VALIDATION_CAP - int(active_validation or 0))
+    return {"ordered": ordered, "active": ordered[:slots],
+            "queued_cap": ordered[slots:], "validation_cap": VALIDATION_CAP,
+            "active_validation": int(active_validation or 0)}
+
+
 def _mark(ok):
     return "PASS" if ok else "FAIL"
 
@@ -196,7 +295,15 @@ def proof_table(rows):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--fixture", help="JSON file: {pr,head,validators,comments,now,...}")
+    ap.add_argument("--generate-handoff", action="store_true",
+                    help="print countable HANDOFF body (needs --head --owners)")
+    ap.add_argument("--head"); ap.add_argument("--owners", default="")
+    ap.add_argument("--issue", type=int); ap.add_argument("--evidence")
     a = ap.parse_args(argv)
+    if a.generate_handoff:
+        print(generate_handoff(a.head, [o.strip() for o in a.owners.split(",") if o.strip()],
+                               issue=a.issue, evidence=a.evidence))
+        return 0
     data = json.load(open(a.fixture)) if a.fixture else json.load(sys.stdin)
     out = evaluate(data["pr"], data["head"], data["validators"], data["comments"],
                    data["now"], leases=data.get("leases"), heartbeats=data.get("heartbeats"),
