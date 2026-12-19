@@ -45,7 +45,7 @@ else oldest handover first. order_validation_queue splits the ordered
 queue into active (validation cap 3 minus already-active) and
 queued_cap; excess never spawns a fourth validation lease.
 """
-import argparse, datetime, json, re, sys
+import argparse, datetime, json, math, re, sys
 
 TRUSTED_AUTHORS = {"sohail-adnan"}
 VALIDATION_CAP = 3
@@ -58,8 +58,9 @@ _KIND_RE = re.compile(r"^(HANDOFF|ACK|VERDICT)\b")
 
 
 def _first_line(body):
-    lines = str(body or "").strip().splitlines()
-    return lines[0].strip() if lines else ""
+    # Actual first line only: leading blank lines bury the template.
+    # Normalise leading/trailing spaces, tabs and CR, nothing else.
+    return str(body or "").split("\n", 1)[0].strip(" \t\r")
 
 
 RETIRED_OWNERS = {"gemini"}  # retired/removed; never a next owner
@@ -67,11 +68,14 @@ ACK_CLOCK_TOLERANCE_SEC = 600  # declared ACK time vs GitHub created_at
 
 
 def _is_retired(agent):
-    """True for gemini and variants: gemini2, gemini-*, *-gemini, *-gemini2."""
+    """True if the retired token appears anywhere in the slug.
+
+    gemini, gemini2, google-gemini, x-gemini and suffix variants such as
+    xgemini / gemini-x / x-gemini2 all fail closed.
+    """
     if not isinstance(agent, str):
         return True
-    return any(part.startswith(r) for part in agent.split("-")
-               for r in RETIRED_OWNERS)
+    return any(r in agent for r in RETIRED_OWNERS)
 
 
 def _created_epoch(comment):
@@ -80,7 +84,8 @@ def _created_epoch(comment):
     if isinstance(raw, bool) or raw is None:
         return None
     if isinstance(raw, (int, float)):
-        return float(raw)
+        value = float(raw)
+        return value if math.isfinite(value) else None
     if isinstance(raw, str):
         try:
             dt = datetime.datetime.fromisoformat(raw.replace("Z", "+00:00"))
@@ -90,6 +95,11 @@ def _created_epoch(comment):
             dt = dt.replace(tzinfo=datetime.timezone.utc)
         return dt.timestamp()
     return None
+
+
+def _epoch_value(raw):
+    """Epoch seconds for a numeric or ISO-8601 value, else None (fail closed)."""
+    return _created_epoch({"created_at": raw})
 
 
 def classify(comment, current_head, validators, trusted_authors=None):
@@ -186,26 +196,39 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
     """Handover state + respawn plan for one PR at its exact current head."""
     leases, heartbeats = leases or {}, heartbeats or {}
     prior = set(prior_respawn_keys or ())
-    ordered = sorted(comments, key=lambda c: (c.get("created_at", 0), c.get("id", 0)))
-    classified = [(c, classify(c, current_head, validators, trusted_authors))
-                  for c in ordered]
+    now = _epoch_value(now)
+    if now is None:
+        now = 0.0
+    # Normalize every created_at (epoch or ISO-8601 from the org CLI)
+    # through _created_epoch; unparseable timestamps fail closed and
+    # never count toward handoff/ack/verdict/respawn ages.
+    epochs = {id(c): _created_epoch(c) for c in comments}
+    ordered = sorted(comments, key=lambda c: (epochs[id(c)] is None,
+                                              epochs[id(c)] or 0.0,
+                                              c.get("id", 0)))
+    classified = []
+    for c in ordered:
+        k = classify(c, current_head, validators, trusted_authors)
+        if k["countable"] and epochs[id(c)] is None:
+            k = {**k, "countable": False, "reason": "wrong_format"}
+        classified.append((c, k))
     uncountable = [{"id": k["id"], "kind": k["kind"], "reason": k["reason"]}
                    for _, k in classified if k["kind"] and not k["countable"]]
     handoffs = [(c, k) for c, k in classified if k["kind"] == "handoff" and k["countable"]]
-    handoff_at = handoffs[-1][0].get("created_at") if handoffs else None
+    handoff_at = epochs[id(handoffs[-1][0])] if handoffs else None
     vals = {}
     for agent in validators:
         acks = [c for c, k in classified if k["countable"] and k["kind"] == "ack"
-                and k["agent"] == agent and (handoff_at is None or c.get("created_at", 0) >= handoff_at)]
+                and k["agent"] == agent and (handoff_at is None or epochs[id(c)] >= handoff_at)]
         verdicts = [(c, k) for c, k in classified if k["countable"] and k["kind"] == "verdict"
-                    and k["agent"] == agent and (handoff_at is None or c.get("created_at", 0) >= handoff_at)]
-        ack_at = acks[0].get("created_at") if acks else None
-        verdict_at = verdicts[-1][0].get("created_at") if verdicts else None
+                    and k["agent"] == agent and (handoff_at is None or epochs[id(c)] >= handoff_at)]
+        ack_at = epochs[id(acks[0])] if acks else None
+        verdict_at = epochs[id(verdicts[-1][0])] if verdicts else None
         verdict = verdicts[-1][1]["verdict"] if verdicts else None
         state = ("verdict_pass" if verdict == "PASS" else
                  "verdict_fail" if verdict == "FAIL" else
                  "acked" if ack_at is not None else "unacknowledged")
-        hb = heartbeats.get(agent)
+        hb = _epoch_value(heartbeats.get(agent))
         vals[agent] = {
             "state": state, "ack_at": ack_at, "verdict_at": verdict_at,
             "ack_mins": None if ack_at is None or handoff_at is None else round((ack_at - handoff_at) / 60, 1),
@@ -219,10 +242,13 @@ def evaluate(pr, current_head, validators, comments, now, leases=None,
             candidates.append((agent, "unacknowledged_handover", handoff_at))
         elif v["state"] == "acked":
             lease = leases.get(agent) or {}
+            dropped_at = _epoch_value(lease.get("dropped_at"))
+            lease_until = _epoch_value(lease.get("lease_until"))
             if lease.get("dropped_lease"):
-                candidates.append((agent, "dropped_lease", lease.get("dropped_at") or v["ack_at"]))
-            elif lease.get("lease_until") is not None and lease["lease_until"] <= now:
-                candidates.append((agent, "stale_lease", lease["lease_until"]))
+                candidates.append((agent, "dropped_lease",
+                                   dropped_at if dropped_at is not None else v["ack_at"]))
+            elif lease_until is not None and lease_until <= now:
+                candidates.append((agent, "stale_lease", lease_until))
     respawn, suppressed, queued = [], [], []
     slots = max(0, VALIDATION_CAP - _clamp_active(active_validation))
     for agent, reason, since in candidates:
@@ -328,11 +354,11 @@ def order_validation_queue(items, active_validation=0,
     for item in items or []:
         pr = int(item["pr"])
         prev = by_pr.get(pr)
-        if prev is None or (item.get("handoff_at") or 0) < (prev.get("handoff_at") or 0):
+        if prev is None or (_epoch_value(item.get("handoff_at")) or 0) < (_epoch_value(prev.get("handoff_at")) or 0):
             by_pr[pr] = item
     ordered = sorted(by_pr.values(),
                      key=lambda x: (rank.get(int(x["pr"]), len(rank)),
-                                    x.get("handoff_at") or 0, int(x["pr"])))
+                                    _epoch_value(x.get("handoff_at")) or 0, int(x["pr"])))
     slots = max(0, VALIDATION_CAP - _clamp_active(active_validation))
     return {"ordered": ordered, "active": ordered[:slots],
             "queued_cap": ordered[slots:], "validation_cap": VALIDATION_CAP,
