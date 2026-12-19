@@ -84,3 +84,5 @@ heartbeat 10:34:30 — but the old respawn plan suppressed the drop
 because the initial lease had poisoned the dedupe key. That suppression
 is the defect this section fixes; recovery must come from the respawn
 plan, not only the hook wake.
+
+Fix loop 2026-12-19: parked keys canonicalise variants (267, #267, 0267, 267-focus-cleanup, ALP-53-#267); wake+respawn share one candidate budget = min(ready6, active9 minus active leases), excess queues in wake_queued_cap/respawn_queued_cap; caps.ready.demand reports uncapped candidate demand.
