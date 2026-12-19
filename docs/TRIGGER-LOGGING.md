@@ -49,3 +49,13 @@ silent trigger is visible in the founder view, not buried in logs.
 
 Handover: HANDOFF with next owners qa-playwright + pentest-security +
 defect-hunter, verdicts before merge. live parked, dry-run ON, quota first.
+
+Validation is centralised in `validate_record` and applied identically to
+`record`, every import path (hook payload, cron counts, GitHub workflow
+name) and rows read back from the log: bearer/token-shaped detail
+(including keyword-then-value, known token prefixes and JWT shape),
+future timestamps (beyond 300s clock skew), negative or non-finite
+detection_ms and unvalidated import fields are refused and never stored
+or echoed. Malformed pre-existing rows (for example a valid source with
+a missing timestamp) are skipped on read, so summary/header never crash
+on them. Tests use synthetic secret shapes only.
