@@ -273,6 +273,10 @@
     return svg;
   }
   function rebuild() {
+    // SPEC-012: keep legacy data-chilly-theme in sync with the single
+    // source of truth html[data-theme] (legacy plugins key dark CSS off it).
+    var _theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    if (document.documentElement.getAttribute('data-chilly-theme') !== _theme) document.documentElement.setAttribute('data-chilly-theme', _theme);
     var header = document.querySelector('header.chilly-header') || document.querySelector('header');
     if (!header) return;
     var inner = header.querySelector('.chilly-header__inner') || header;
