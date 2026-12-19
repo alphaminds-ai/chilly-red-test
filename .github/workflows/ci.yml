@@ -61,6 +61,8 @@ jobs:
           fi
       - name: Stage 05 OWASP DevSecOps gate
         run: python3 scripts/security_gate.py
+      - name: SPEC-061 supplier secrets wiring test (names only)
+        run: python3 tests/security/test_supplier_secrets_wiring.py
       - name: Stage 04 asset build check
         run: |
           python3 scripts/check_assets.py
