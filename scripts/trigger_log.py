@@ -14,7 +14,7 @@ the cadence). `header` emits the dashboard-header payload with trigger
 proof plus runner metrics. Zero triggers is reported as count 0 /
 last_trigger_at null / stale true, never hidden or backfilled.
 """
-import argparse, datetime, fcntl, json, os, pathlib, re, sys, time
+import argparse, datetime, fcntl, json, math, os, pathlib, re, sys, time
 
 SOURCES = {  # source -> expected interval seconds (None = event-driven)
     "hook:chilly-idle-watchdog": 60,
@@ -28,21 +28,80 @@ SOURCES = {  # source -> expected interval seconds (None = event-driven)
 }
 RESULTS = {"wake", "silent", "succeeded", "failed", "queued", "running",
            "success", "failure", "cancelled", "unknown"}
-SECRET_RE = re.compile(r"(token|secret|password|passwd|api[_-]?key|authorization|bearer|cookie)\s*[:=]", re.I)
+# Secret-shaped detail is refused in every entry path (record + all
+# imports + pre-existing log rows), not only "keyword=value": bearer
+# credentials, keyword-then-value, known token prefixes, JWT shape and
+# long opaque blobs. Synthetic shapes only in tests; never log a value.
+SECRET_RE = re.compile(
+    r"(token|secret|password|passwd|api[_-]?key|access[_-]?key|"
+    r"authorization|cookie|private[_-]?key)\b\s*[:=]\s*\S+"
+    r"|\bbearer\b\s+\S{4,}"
+    r"|\b(token|secret|password|passwd|api[_-]?key|access[_-]?key|"
+    r"authorization|cookie)\b\s+(?=[A-Za-z0-9_\-+/=]{6,}\b)"
+    r"(?=[A-Za-z0-9_\-+/=]*[0-9_\-])[A-Za-z0-9_\-+/=]+"
+    r"|\b(gh[pousr]_|github_pat_|sk-(proj-)?|xox[baprs]-|AIza)[A-Za-z0-9_\-]{8,}"
+    r"|\bAKIA[0-9A-Z]{16}\b"
+    r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|\beyJ[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+\.[A-Za-z0-9_\-]+"
+    r"|\b[A-Za-z0-9+/=_\-]{40,}\b", re.I)
+MAX_FUTURE_SKEW_SECS = 300
+MAX_DETECTION_MS = 30 * 24 * 3600 * 1000
+
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) \
+        and math.isfinite(v)
+
+def _valid_count(v):
+    """Allowlisted non-negative integer count, or None if unvalidated."""
+    if v is None: return None
+    if isinstance(v, bool) or not isinstance(v, int) or v < 0: return False
+    return v
+
+def validate_record(source, result, at, detection_ms=None, detail="", now=None):
+    """Central validation/sanitisation for record, every import path and
+    rows read back from the log. Returns (record, None) or (None, error);
+    error text never echoes the refused value."""
+    if now is None: now = time.time()
+    if not _is_number(now): return None, "invalid now"
+    if source not in SOURCES: return None, "unknown source"
+    if result not in RESULTS: return None, "unknown result"
+    if not _is_number(at) or int(at) <= 0: return None, "invalid timestamp"
+    if at > now + MAX_FUTURE_SKEW_SECS: return None, "future timestamp refused"
+    if detection_ms is not None:
+        if not _is_number(detection_ms) or detection_ms < 0 \
+                or detection_ms > MAX_DETECTION_MS:
+            return None, "invalid detection_ms"
+        detection_ms = int(detection_ms)
+    if detail is None: detail = ""
+    if not isinstance(detail, str): return None, "invalid detail"
+    detail = "".join(c if c.isprintable() else " " for c in detail).strip()[:120]
+    if detail and SECRET_RE.search(detail):
+        return None, "detail looks secret-bearing; refused"
+    return {"source": source, "result": result, "at": int(at),
+            "detection_ms": detection_ms, "detail": detail}, None
+
+def normalize_row(row, now=None):
+    if not isinstance(row, dict): return None
+    rec, err = validate_record(row.get("source"), row.get("result"),
+                               row.get("at"), row.get("detection_ms"),
+                               row.get("detail", ""), now=now)
+    return rec
 
 def path():
     return pathlib.Path(os.environ.get(
         "CHILLY_TRIGGER_LOG",
         pathlib.Path.home() / "workspace/chilly-factory/trigger-log.jsonl"))
 
-def load():
+def load(now=None):
+    """Rows are re-validated on read: a malformed row (valid source but
+    missing/bad/future timestamp, bad result/detection, secret-shaped
+    detail) is skipped, never crashes or pollutes summary."""
     p = path(); rows = []
     if p.exists():
         for line in p.read_text().splitlines():
-            try:
-                r = json.loads(line)
-                if isinstance(r, dict) and r.get("source") in SOURCES: rows.append(r)
-            except Exception: pass
+            try: rec = normalize_row(json.loads(line), now=now)
+            except Exception: rec = None
+            if rec: rows.append(rec)
     return rows
 
 def append(records):
@@ -57,29 +116,23 @@ def append(records):
                 seen.add((r.get("source"), r.get("at"), r.get("result")))
             except Exception: pass
         added = 0
-        for r in records:
+        for raw in records:
+            r = normalize_row(raw)
+            if not r: continue
             key = (r["source"], r["at"], r["result"])
             if key in seen: continue
             seen.add(key); fh.write(json.dumps(r, sort_keys=True) + "\n"); added += 1
         fh.flush(); os.fsync(fh.fileno())
     return added
 
-def validate(source, result, detail):
-    if source not in SOURCES: return f"unknown source {source}"
-    if result not in RESULTS: return f"unknown result {result}"
-    if detail and SECRET_RE.search(detail): return "detail looks secret-bearing; refused"
-    return None
-
 def record(source, result, at, detection_ms=None, detail=""):
-    err = validate(source, result, detail)
+    rec, err = validate_record(source, result, at, detection_ms, detail)
     if err: print(json.dumps({"error": err})); return 2
-    rec = {"source": source, "result": result, "at": int(at),
-           "detection_ms": int(detection_ms) if detection_ms is not None else None,
-           "detail": (detail or "")[:120]}
     print(json.dumps({"recorded": append([rec]), **rec})); return 0
 
 def summary(now):
-    rows = load(); out = []
+    if not _is_number(now): now = time.time()
+    rows = load(now=now); out = []
     for source in sorted(SOURCES):
         mine = sorted((r for r in rows if r["source"] == source), key=lambda r: r["at"])
         interval = SOURCES[source]
@@ -106,8 +159,10 @@ def runner_metrics(runs_file):
         try:
             d = json.loads(pathlib.Path(runs_file).read_text())
             runs = d.get("runs", d if isinstance(d, list) else [])
+            if not isinstance(runs, list): runs = []
+            runs = [r for r in runs if isinstance(r, dict)]
         except Exception: runs = []
-    durations = [r["durationMs"] for r in runs if isinstance(r.get("durationMs"), (int, float))]
+    durations = [r["durationMs"] for r in runs if _is_number(r.get("durationMs")) and 0 <= r["durationMs"] <= MAX_DETECTION_MS]
     conclusions = [str(r.get("conclusion") or "") for r in runs]
     return {"runs": len(runs),
             "succeeded": conclusions.count("success"),
@@ -125,7 +180,8 @@ def header(now, runs_file):
             "runnerMetrics": runner_metrics(runs_file)}
 
 def parse_ts(value):
-    if isinstance(value, (int, float)): return int(value)
+    if _is_number(value): return int(value)
+    if not isinstance(value, str): return None
     try:
         return int(datetime.datetime.fromisoformat(
             str(value).replace("Z", "+00:00")).timestamp())
@@ -136,37 +192,55 @@ def import_hook_log(file):
     for line in pathlib.Path(file).read_text().splitlines():
         try: e = json.loads(line)
         except Exception: continue
-        at = int(e.get("started_at_ms", 0)) // 1000
-        if not at: continue
-        payload = e.get("payload") or {}
-        recs.append({"source": "hook:chilly-idle-watchdog",
-                     "result": e.get("outcome") if e.get("outcome") in RESULTS else "unknown",
-                     "at": at, "detection_ms": e.get("duration_ms"),
-                     "detail": f"idle={payload.get('idle_count')} wake={len(payload.get('wake') or [])}"})
+        if not isinstance(e, dict): continue
+        started = e.get("started_at_ms")
+        if not _is_number(started): continue
+        payload = e.get("payload") if isinstance(e.get("payload"), dict) else {}
+        idle = _valid_count(payload.get("idle_count"))
+        wake = payload.get("wake")
+        if idle is False or (wake is not None and not isinstance(wake, list)):
+            continue  # unvalidated payload field: refuse, never store raw
+        rec, err = validate_record(
+            "hook:chilly-idle-watchdog",
+            e.get("outcome") if e.get("outcome") in RESULTS else "unknown",
+            int(started) // 1000, e.get("duration_ms"),
+            f"idle={idle} wake={len(wake or [])}")
+        if rec: recs.append(rec)
     print(json.dumps({"imported": append(recs)})); return 0
 
 def import_cron_status(file):
-    d = json.loads(pathlib.Path(file).read_text())
+    try: d = json.loads(pathlib.Path(file).read_text())
+    except Exception: d = None
+    if not isinstance(d, dict):
+        print(json.dumps({"error": "unmappable cron status"})); return 2
     source = f"cron:{d.get('job_id', '')}"
     at = d.get("last_run_at_utc") or d.get("last_success_at_utc")
-    if source not in SOURCES or not at:
-        print(json.dumps({"error": f"unmappable cron status {source}"})); return 2
-    result = d.get("last_status") if d.get("last_status") in RESULTS else "unknown"
-    rec = {"source": source, "result": result, "at": int(at), "detection_ms": None,
-           "detail": f"running={d.get('running_runs')} queued={d.get('queued_runs')}"}
+    running, queued = _valid_count(d.get("running_runs")), _valid_count(d.get("queued_runs"))
+    if running is False or queued is False:
+        print(json.dumps({"error": "unvalidated cron counts refused"})); return 2
+    rec, err = validate_record(
+        source, d.get("last_status") if d.get("last_status") in RESULTS else "unknown",
+        at, None, f"running={running} queued={queued}")
+    if err:
+        print(json.dumps({"error": "unmappable cron status"})); return 2
     print(json.dumps({"imported": append([rec])})); return 0
 
 def import_github_runs(file):
     d = json.loads(pathlib.Path(file).read_text())
-    runs = d.get("runs", d if isinstance(d, list) else []); recs = []
+    runs = d.get("runs", d if isinstance(d, list) else []) if isinstance(d, (dict, list)) else []
+    if not isinstance(runs, list): runs = []
+    recs = []
     for r in runs:
+        if not isinstance(r, dict): continue
         at = parse_ts(r.get("createdAt") or r.get("created_at"))
         if not at: continue
         result = str(r.get("conclusion") or r.get("status") or "unknown").lower()
-        recs.append({"source": "github:workflow-run",
-                     "result": result if result in RESULTS else "unknown",
-                     "at": at, "detection_ms": r.get("durationMs"),
-                     "detail": str(r.get("name") or "")[:60]})
+        name = r.get("name")
+        rec, err = validate_record(
+            "github:workflow-run", result if result in RESULTS else "unknown",
+            at, r.get("durationMs"),
+            name[:60] if isinstance(name, str) else "")
+        if rec: recs.append(rec)
     print(json.dumps({"imported": append(recs)})); return 0
 
 def main():
