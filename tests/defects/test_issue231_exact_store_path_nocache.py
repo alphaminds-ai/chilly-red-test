@@ -46,9 +46,17 @@ for path, want in [
     if matches(path) is not want:
         fails.append(f"match({path}) != {want} with prefixes {prefixes}")
 # Version bump so repair purge clears any cached exact-path entry.
+# At least 1.1.46 (not exact): later bumps (e.g. 1.1.47, issue #111)
+# must not break this contract; header and constant must agree.
 plugin = root / "wp-content/plugins/chilly-premium-ui/chilly-premium-ui.php"
 pt = plugin.read_text() if plugin.exists() else ""
-if "Version:           1.1.46" not in pt or "CPUI_VERSION', '1.1.46'" not in pt:
-    fails.append("plugin version bump to 1.1.46 missing")
+hv = re.search(r"Version:\s+(\d+)\.(\d+)\.(\d+)", pt)
+cv = re.search(r"CPUI_VERSION',\s*'(\d+)\.(\d+)\.(\d+)'", pt)
+if not hv or not cv:
+    fails.append("plugin version header/CPUI_VERSION missing")
+elif hv.groups() != cv.groups():
+    fails.append(f"plugin version header {hv.groups()} != CPUI_VERSION {cv.groups()}")
+elif tuple(map(int, hv.groups())) < (1, 1, 46):
+    fails.append(f"plugin version bump to at least 1.1.46 missing (found {'.'.join(hv.groups())})")
 print("FAIL", fails) if fails else print("issue231 exact store path nocache contracts pass")
 sys.exit(1 if fails else 0)
