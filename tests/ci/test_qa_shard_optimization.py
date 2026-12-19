@@ -77,5 +77,16 @@ check("full-suite-job", "name: Stage 05 full TDD suite (tests/run.py)" in ci)
 check("full-suite-runs", "python3 tests/run.py" in ci and "full-suite-report" in ci)
 check("optimization-test-wired", "tests/ci/test_qa_shard_optimization.py" in ci)
 
+
+# Cell-level parallelism inside each shard (same cells/assertions, pool of 2):
+# sequential cells made warm CI wall 106-114s despite cache hits (gate step
+# 40-68s); two isolated contexts per shard cut wall without dropping coverage.
+check("cell-pool-2", "QA_CELL_CONCURRENCY" in qa and "Math.min(2" in qa)
+check("cell-pool-runner", "async function runCell(scheme,w,p)" in qa)
+check("cell-list-built", "const cells=[]" in qa and "cells.push([scheme,w,p])" in qa)
+check("cell-pool-awaited", "await Promise.all" in qa and "runCell(...cells" in qa)
+
+check("cell-heavy-first", "cells.sort" in qa)
+check("search-parallel", "runSearchJourney" in qa and "Promise.all([runCells(),runSearchJourney()])" in qa.replace(" ",""))
 print("FAIL", fails) if fails else print("qa_shard_optimization pass")
 sys.exit(1 if fails else 0)

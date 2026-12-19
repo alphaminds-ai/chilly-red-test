@@ -52,9 +52,20 @@ function guardEvaluate(page,label){
     new Promise((_,rej)=>setTimeout(()=>rej(new Error('eval-timeout 10s at '+label)),10000))]);
 }
 const schemes=process.env.QA_SCHEME?process.env.QA_SCHEME.split(',').filter(x=>['light','dark'].includes(x)):['light','dark'];
-for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])){
-  checkDeadline(`${scheme} ${w} ${p}`); cellNo++;
-  console.log(`QA cell ${cellNo} ${scheme} ${w} ${p} t=${elapsed()}s`);
+// Same cells/assertions, run through a small pool: sequential cells kept warm
+// CI wall at 106-114s (gate step 40-68s) despite Playwright cache hits.
+// Each cell keeps its own isolated browser context (cart/currency/theme
+// state cannot leak between cells); pool of 2 bounds staging load
+// (4 shards x 2 = 8 concurrent pages max).
+const cells=[];
+for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w===1440?pages:['/'])) cells.push([scheme,w,p]);
+// Heavy cells (390/1440 full page set, interactive sweep) first so the pool
+// packs evenly; light width-only cells fill the tail. Same cell set.
+cells.sort((a,b)=>((b[1]===390||b[1]===1440)?1:0)-((a[1]===390||a[1]===1440)?1:0));
+console.log('QA cells='+cells.length+' concurrency=2');
+async function runCell(scheme,w,p){
+  checkDeadline(`${scheme} ${w} ${p}`); const myCell=++cellNo;
+  console.log(`QA cell ${myCell}/${cells.length} ${scheme} ${w} ${p} t=${elapsed()}s`);
   console.log('QA-COMBO start',scheme,w,p,((Date.now()-gateT0)/1000).toFixed(1)+'s');
   const ctx=await pwBrowser.newContext({viewport:{width:w,height:900},colorScheme:scheme});
   const page=await ctx.newPage(); page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(30000); guardEvaluate(page,scheme+' '+w+' '+p); const bad=[];
@@ -249,7 +260,13 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
   await Promise.race([ctx.close(),new Promise(r=>setTimeout(r,10000))]);
   console.log('QA-COMBO done',scheme,w,p,((Date.now()-gateT0)/1000).toFixed(1)+'s','fails='+fails.length);
 }
+const QA_CELL_CONCURRENCY=Math.min(2,Math.max(1,Number(process.env.QA_CELL_CONCURRENCY||2)));
+async function runCells(){let nextCell=0;
+  await Promise.all(Array.from({length:Math.min(QA_CELL_CONCURRENCY,cells.length)},async()=>{while(nextCell<cells.length){const i=nextCell++;await runCell(...cells[i]);}}));}
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
+// Runs concurrently with the cell pool (own isolated context, same
+// assertions) instead of serially after it on the light-desktop shard.
+async function runSearchJourney(){
 checkDeadline('search-journey');
 for(const [q,expect] of ((schemes.includes('light')&&formFactor!=='mobile')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
   console.log('QA-COMBO start search',q,((Date.now()-gateT0)/1000).toFixed(1)+'s');
@@ -264,7 +281,8 @@ for(const [q,expect] of ((schemes.includes('light')&&formFactor!=='mobile')?[['I
     if(q==='India'&&!(txt.includes('india')||txt.includes('no destinations match')))fails.push('search-journey:India neither-destination-nor-honest-nomatch');
   }catch(e){fails.push('search-journey:'+q+':'+e.message)}
   await ctx.close();
-}
+}}
+await Promise.all([runCells(),runSearchJourney()]);
 await Promise.race([pwBrowser.close(),new Promise(r=>setTimeout(r,10000))]);
 console.log(`QA gate finished in ${elapsed()}s, cells=${cellNo}, fails=${fails.length}`);
 if(fails.length){console.error('QA GATE FAILED\n'+fails.join('\n'));process.exit(1)}
