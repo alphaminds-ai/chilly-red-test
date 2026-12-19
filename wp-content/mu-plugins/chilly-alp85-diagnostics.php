@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly ALP-85 Checkout Diagnostics
  * Description: Staging-only slow Woo request timing/error log outside docroot.
- * Version: 1.2.0
+ * Version: 1.3.0
  */
 
 if (!defined('ABSPATH')) {
@@ -24,9 +24,14 @@ if (!defined('ABSPATH')) {
     }
 
     $log = dirname(ABSPATH) . '/alp85-diagnostics.txt';
-    if (file_exists($log) && filesize($log) > 262144) {
-        return;
-    }
+    // Rotate instead of stopping: a full log must never blind diagnostics
+    // during the next slow/503 incident (2026-12-18 17:34 rotation gap).
+    $rotate = function () use ($log) {
+        if (file_exists($log) && filesize($log) > 262144) {
+            @rename($log, $log . '.1');
+        }
+    };
+    $rotate();
     ini_set('log_errors', '1');
     ini_set('error_log', $log);
     ini_set('display_errors', '0');
@@ -36,10 +41,8 @@ if (!defined('ABSPATH')) {
         $wpdb->save_queries = true;
     }
     $request_id = bin2hex(random_bytes(4));
-    $write = function (array $row) use ($log) {
-        if (file_exists($log) && filesize($log) > 262144) {
-            return;
-        }
+    $write = function (array $row) use ($log, $rotate) {
+        $rotate();
         file_put_contents($log, json_encode($row) . PHP_EOL, FILE_APPEND | LOCK_EX);
     };
     $write([
