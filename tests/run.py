@@ -92,6 +92,8 @@ r=subprocess.run([sys.executable,'tests/agents/test_token_monitoring_entire_fact
 if r.returncode: fails.append('token_monitoring: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue219_session_api_nocache.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue219_223_session_nocache: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue231_exact_store_path_nocache.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue231_exact_store_path_nocache: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue244_universal_header.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue244_universal_header: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue199_guides_index.py'],capture_output=True,text=True)
