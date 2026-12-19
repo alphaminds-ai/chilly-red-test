@@ -1,33 +1,162 @@
-name: Auto-merge green cycle PRs
+name: Auto-merge green agent PRs
 
-# Stage 05 -> 06 pull: cycle PRs (branch agent/coordinator/cycle-*) enable
-# GitHub auto-merge; required checks (CI QA light/dark + Stage01-03 +
-# security/defect slices) must all pass before merge. No PR-head code runs
-# here, no checkout. Live parked: merges to staging main only.
+# SPEC-062 Stage 05 merge gate: auto-merge is enabled ONLY when
+# scripts/pr_merge_gate.py passes for the exact head sha — QA gate,
+# Security checks, Stage 6 defect slice and Stage 05 full suite green,
+# plus trusted HANDOFF / ACK lease-30m heartbeat / VERDICT PASS from
+# qa-playwright, pentest-security, defect-hunter (and labelled slices).
+# Applies to every same-repository agent/* PR, not only cycle branches
+# (PR #309 merged with Stage 05 failing because it was not required).
+# Re-evaluates when verdicts land (issue_comment created/edited/deleted:
+# editing a PASS away or deleting it revokes, AC7) and when CI/Security
+# finish (workflow_run). One per-PR concurrency group across all events
+# serialises enable vs revoke; enabling re-runs the gate and pins
+# --match-head-commit to the evaluated head, failing closed on mismatch. A BLOCKED re-evaluation (later VERDICT FAIL, new
+# push/stale head, added next-owner label, draft, conflict) revokes any
+# auto-merge an earlier PASS enabled (--disable-auto), for a resolved
+# same-repository agent/* PR only; echoing BLOCKED alone would leave
+# GitHub free to merge on required checks alone (PR #309 class).
+# Default-branch code only: the checkout is pinned
+# to main, PR-head code never runs with the write token.
+# Live parked: merges to staging main only, provisioning dry-run ON.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
+  issue_comment: # zizmor: ignore[dangerous-triggers] default-branch code only, no PR-head checkout, gate verifies trusted authors
+    types: [created, edited, deleted]
+  workflow_run: # zizmor: ignore[dangerous-triggers] default-branch code only, no PR-head checkout, persist-credentials false
+    workflows: [CI, Security]
+    types: [completed]
 
 permissions:
   contents: write
   pull-requests: write
+  issues: read
+  checks: read
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number }}
+  # Single per-PR key for every event: a workflow_run enable and an
+  # issue_comment revoke for the same PR can never run concurrently.
+  # Unresolved workflow_runs share one queue (serialised, fail-closed).
+  group: auto-merge-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number || 'unresolved' }}
   cancel-in-progress: false
 
 jobs:
-  enable-auto-merge:
-    name: Enable auto-merge when checks green
-    if: startsWith(github.event.pull_request.head.ref, 'agent/coordinator/cycle-') && github.event.pull_request.head.repo.full_name == github.repository
+  merge-gate:
+    name: Auto-merge gate (SPEC-062)
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request != null &&
+       (github.event.action != 'created' ||
+        contains(github.event.comment.body, 'VERDICT') || contains(github.event.comment.body, 'HANDOFF') || contains(github.event.comment.body, 'ACK '))) ||
+      (github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'agent/'))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: Enable auto-merge (required checks gate the merge)
+      - name: Checkout main (gate script, never PR-head code)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Resolve pull request and evaluate Stage 05 merge gate
+        id: gate
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.pull_requests[0].number }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
-          gh pr merge "$PR_NUMBER" --auto --merge --repo "$GH_REPO" \
-            || echo "auto-merge not enabled (already merged, checks already green handled by merge queue, or protection changed); factory alert owns follow-up"
+          set -u
+          echo "pass=false" >> "$GITHUB_OUTPUT"
+          echo "evaluated_head=" >> "$GITHUB_OUTPUT"
+          echo "resolved_agent=false" >> "$GITHUB_OUTPUT"
+          if [ -z "${PR_NUMBER:-}" ] && [ -n "${HEAD_BRANCH:-}" ]; then
+            PR_NUMBER="$(gh api "repos/$GH_REPO/pulls?state=open&head=${GH_REPO%%/*}:$HEAD_BRANCH" --jq '.[0].number // empty')"
+          fi
+          case "${PR_NUMBER:-}" in ''|*[!0-9]*)
+            echo "Stage 05 merge gate BLOCKED: no pull request resolved for this event; auto-merge not enabled."
+            exit 0 ;;
+          esac
+          echo "pr=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          HEAD_REF="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.ref')"
+          HEAD_REPO="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.repo.full_name')"
+          case "$HEAD_REF" in agent/*) ;; *)
+            echo "Stage 05 merge gate BLOCKED: head branch $HEAD_REF is not agent/*; auto-merge not enabled."
+            exit 0 ;;
+          esac
+          if [ "$HEAD_REPO" != "$GH_REPO" ]; then
+            echo "Stage 05 merge gate BLOCKED: fork pull request; auto-merge not enabled."
+            exit 0
+          fi
+          # Resolved same-repository agent/* PR: from here every BLOCKED
+          # outcome must revoke already-enabled auto-merge (step below).
+          echo "resolved_agent=true" >> "$GITHUB_OUTPUT"
+          if [ ! -f scripts/pr_merge_gate.py ]; then
+            echo "Stage 05 merge gate BLOCKED: gate script not on main yet (bootstrap PR); auto-merge not enabled until it merges with validator verdicts."
+            exit 0
+          fi
+          GATE_OUT="$(python3 scripts/pr_merge_gate.py --repo "$GH_REPO" --pr "$PR_NUMBER")" && GATE_RC=0 || GATE_RC=$?
+          printf '%s\n' "$GATE_OUT"
+          EVALUATED_HEAD="$(printf '%s\n' "$GATE_OUT" | sed -n 's/^evaluated_head=//p' | tail -1)"
+          case "$EVALUATED_HEAD" in *[!0-9a-f]*|'')
+            echo "Stage 05 merge gate BLOCKED: no evaluated head sha from gate; auto-merge not enabled."
+            exit 0 ;;
+          esac
+          if [ "${#EVALUATED_HEAD}" -ne 40 ]; then
+            echo "Stage 05 merge gate BLOCKED: evaluated head is not a full sha; auto-merge not enabled."
+            exit 0
+          fi
+          echo "evaluated_head=$EVALUATED_HEAD" >> "$GITHUB_OUTPUT"
+          if [ "$GATE_RC" -eq 0 ]; then
+            echo "pass=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Stage 05 merge gate BLOCKED (reasons above); auto-merge not enabled and any earlier enablement is revoked below. Dispatcher escalates named blockers."
+          fi
+      - name: Disable auto-merge (gate BLOCKED, revoke)
+        if: >-
+          always() && steps.gate.outputs.resolved_agent == 'true' &&
+          steps.gate.outputs.pass != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        run: |
+          set -eu
+          AUTO_MERGE="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.auto_merge // empty')"
+          if [ -z "$AUTO_MERGE" ]; then
+            echo "Stage 05 merge gate BLOCKED: auto-merge not enabled for PR #$PR_NUMBER; nothing to revoke."
+            exit 0
+          fi
+          echo "Stage 05 merge gate BLOCKED: disabling already-enabled auto-merge for PR #$PR_NUMBER."
+          gh pr merge "$PR_NUMBER" --disable-auto --repo "$GH_REPO"
+          AUTO_MERGE="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.auto_merge // empty')"
+          if [ -n "$AUTO_MERGE" ]; then
+            echo "ERROR: auto-merge still enabled for PR #$PR_NUMBER after --disable-auto; factory alert owns follow-up."
+            exit 1
+          fi
+          echo "Auto-merge revoked for PR #$PR_NUMBER."
+      - name: Enable auto-merge (gate passed)
+        if: steps.gate.outputs.pass == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.gate.outputs.pr }}
+          EVALUATED_HEAD: ${{ steps.gate.outputs.evaluated_head }}
+        run: |
+          set -u
+          # Recheck immediately before enabling: gate must still pass for
+          # exactly the evaluated head, then pin auto-merge to that sha.
+          # Any mismatch or pin rejection fails closed (exit 1, alert);
+          # never fall back to an unpinned enable.
+          RECHECK_OUT="$(python3 scripts/pr_merge_gate.py --repo "$GH_REPO" --pr "$PR_NUMBER")" && RECHECK_RC=0 || RECHECK_RC=$?
+          printf '%s\n' "$RECHECK_OUT"
+          RECHECK_HEAD="$(printf '%s\n' "$RECHECK_OUT" | sed -n 's/^evaluated_head=//p' | tail -1)"
+          if [ "$RECHECK_RC" -ne 0 ] || [ -z "${EVALUATED_HEAD:-}" ] || [ "$RECHECK_HEAD" != "$EVALUATED_HEAD" ]; then
+            echo "ERROR: gate recheck failed or head moved (evaluated=$EVALUATED_HEAD recheck=$RECHECK_HEAD); auto-merge NOT enabled."
+            exit 1
+          fi
+          if ! gh pr merge "$PR_NUMBER" --auto --merge --match-head-commit "$EVALUATED_HEAD" --repo "$GH_REPO"; then
+            echo "ERROR: pinned auto-merge enable rejected for PR #$PR_NUMBER head=$EVALUATED_HEAD; auto-merge NOT enabled unpinned."
+            exit 1
+          fi
+          echo "Auto-merge enabled for PR #$PR_NUMBER pinned to head=$EVALUATED_HEAD."
