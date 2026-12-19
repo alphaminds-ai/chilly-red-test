@@ -455,7 +455,8 @@ def _wf_case(concl, attempt, open_alerts):
     fh.api=fake
     fh.handle_event("workflow_run",{"workflow_run":{"name":"Deploy staging",
         "conclusion":concl,"pull_requests":[],"id":50430479819,
-        "head_branch":"main","run_attempt":attempt}},"o/r")
+        "head_branch":"main","run_attempt":attempt,
+        "created_at":"2026-12-19T02:00:00Z","updated_at":"2026-12-19T02:20:00Z"}},"o/r")
     fh.api=orig
     return calls
 _c=_wf_case("failure",1,[])
@@ -464,13 +465,73 @@ check("300-attempt1-failure-no-alert",
 _c=_wf_case("failure",2,[])
 check("300-attempt2-failure-alerts",
       any(m=="POST" and path.endswith("/issues") for m,path,_ in _c))
-_stale=[{"number":299,"title":"[factory-alert] Deploy staging failed on main"}]
+_stale=[{"number":299,"title":"[factory-alert] Deploy staging failed on main",
+ "created_at":"2026-12-19T02:10:00Z","updated_at":"2026-12-19T02:10:00Z"}]
 _c=_wf_case("success",2,_stale)
 check("300-success-closes-stale-alert",
       any(m=="PATCH" and path.endswith("/issues/299")
           and (pl or {}).get("state")=="closed" for m,path,pl in _c))
 check("300-success-no-new-alert",
       not any(m=="POST" and path.endswith("/issues") for m,path,_ in _c))
+
+# #300 retry1 (pentest 7859364221 + defect 7859365901 FAIL): attempt-1
+# deferral assumed auto-retry always happens, but the retry step
+# swallowed rerun refusal (|| echo "alert stands") = no attempt 2 and
+# no alert, real failure hidden. Refusal must raise the deduped alert.
+def _refused_case(open_alerts):
+    calls=[]
+    def fake(m,path,payload=None):
+        calls.append((m,path,payload))
+        if m=="GET" and "labels=factory-alert" in path: return open_alerts
+        if m=="GET" and "/comments" in path: return []
+        return {"number":999,"id":999}
+    fh.api=fake
+    fn=getattr(fh,"handle_rerun_refused",None)
+    out=fn("o/r","Deploy staging",50430479819,"main") if fn else None
+    fh.api=orig
+    return out,calls
+_out,_c=_refused_case([])
+check("300-rerun-refused-alerts", _out is True and
+      any(m=="POST" and path.endswith("/issues") for m,path,_ in _c))
+_out,_c=_refused_case(_stale)
+check("300-rerun-refused-dedupes-existing", _out is True and
+      not any(m=="POST" and path.endswith("/issues") for m,path,_ in _c) and
+      any(m=="POST" and path.endswith("/issues/299/comments") for m,path,_ in _c))
+_out,_c=_refused_case(None)
+check("300-rerun-refused-unknown-failclosed", _out is False and
+      not any(m=="POST" for m,_,_ in _c))
+check("300-workflow-refusal-not-swallowed",
+      "rerun-refused" in _wf and "alert stands" not in _wf
+      and '|| echo' not in _wf)
+# Secondary (pentest): auto-close PATCH gated on evidence-comment success.
+def _close_case(comments_resp, alert):
+    calls=[]
+    def fake(m,path,payload=None):
+        calls.append((m,path,payload))
+        if m=="GET" and "labels=factory-alert" in path: return [alert]
+        if m=="GET" and "/comments" in path: return comments_resp
+        if m=="GET" and "/commits" in path: return []
+        if m=="GET" and "/actions/runs" in path: return {"workflow_runs":[]}
+        return {"number":999,"id":999}
+    fh.api=fake
+    fh.handle_event("workflow_run",{"workflow_run":{"name":"Deploy staging",
+        "conclusion":"success","pull_requests":[],"id":50430479819,
+        "head_branch":"main","run_attempt":2,
+        "created_at":"2026-12-19T02:00:00Z",
+        "updated_at":"2026-12-19T02:20:00Z"}},"o/r")
+    fh.api=orig
+    return calls
+_c=_close_case(None,_stale[0])
+check("300-success-comment-unknown-no-close",
+      not any(m=="PATCH" for m,_,_ in _c))
+# Secondary (defect): delayed older success must not close an alert
+# opened/updated by a newer failure on same workflow/branch.
+_newer=dict(_stale[0],created_at="2026-12-19T02:30:00Z",
+            updated_at="2026-12-19T02:30:00Z")
+_c=_close_case([],_newer)
+check("300-success-older-than-alert-no-close",
+      not any(m=="PATCH" for m,_,_ in _c) and
+      not any(m=="POST" and path.endswith("/comments") for m,path,_ in _c))
 
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
