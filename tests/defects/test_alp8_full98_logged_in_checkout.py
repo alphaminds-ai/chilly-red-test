@@ -43,6 +43,20 @@ if re.search(r"(password|passwd)\s*[:=]\s*['\"][^'\"]+['\"]", gate, re.I):
     fails.append('hardcoded password literal in qa_gate.mjs')
 if 'place-order' in gate or 'place_order' in gate:
     fails.append('qa_gate must never place an order (dry-run ON)')
+# Pentest (#323): credentials/storage state only to test.blackbyte.net,
+# checked on base and after redirects; PII/authenticated screenshots
+# dropped (never into public-repo artifacts), other shots mask fields.
+_allow = re.search(r"CREDENTIAL_HOST_ALLOWLIST=\[([^\]]*)\]", gate)
+if not _allow or re.findall(r"'([^']+)'", _allow.group(1)) != ['test.blackbyte.net']:
+    fails.append('credential host allowlist must be exactly [test.blackbyte.net]')
+if 'credentialHostAllowed(base)' not in gate or 'credentialHostAllowed(page.url())' not in gate:
+    fails.append('credential host must be checked on base and after redirects')
+if 'SCREENSHOT-DROPPED-PII' not in gate or 'logged-in-checkout-390.png' in gate:
+    fails.append('logged-in/PII screenshots must be dropped, not artifacted')
+if "mask:[page.locator('input,textarea,select')]" not in gate:
+    fails.append('remaining fail screenshots must mask form fields')
+if gate.count('page.screenshot(') != 1:
+    fails.append('only screenshotPiiSafe may call page.screenshot')
 
 print('FAIL', fails) if fails else print('alp8 full98+logged-in PASS (98 cells, env-only creds, no order)')
 sys.exit(1 if fails else 0)
