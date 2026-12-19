@@ -11,6 +11,9 @@ on:
       - 'scripts/**'
       - 'tests/**'
       - '.github/workflows/**'
+      - 'config/supplier-secrets.manifest.json'
+      - 'scripts/supplier_secrets_deploy.py'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -23,6 +26,9 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to staging via FTPS
+    # SPEC-061: secrets deploy only from main of the canonical repository
+    # (push or manual dispatch). Never pull requests, never forks.
+    if: github.repository == 'alphaminds-ai/chilly-red-test' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -60,6 +66,30 @@ jobs:
             **/.git*/**
             **/node_modules/**
             **/*.map
+      - name: SPEC-061 supplier secrets presence check (names only, redacted)
+        env:
+          ESIMACCESS_API_KEY: ${{ secrets.ESIMACCESS_API_KEY }}
+          ESIMACCESS_API_SECRET: ${{ secrets.ESIMACCESS_API_SECRET }}
+          MULTIBYTE_API_TOKEN: ${{ secrets.MULTIBYTE_API_TOKEN }}
+          QUADCELL_API_KEY: ${{ secrets.QUADCELL_API_KEY }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+        run: python3 scripts/supplier_secrets_deploy.py
+      - name: SPEC-061 copy present supplier secrets to private staging config (fail-closed)
+        if: vars.STAGING_SUPPLIER_SECRETS_ENABLED == 'true'
+        env:
+          ESIMACCESS_API_KEY: ${{ secrets.ESIMACCESS_API_KEY }}
+          ESIMACCESS_API_SECRET: ${{ secrets.ESIMACCESS_API_SECRET }}
+          MULTIBYTE_API_TOKEN: ${{ secrets.MULTIBYTE_API_TOKEN }}
+          QUADCELL_API_KEY: ${{ secrets.QUADCELL_API_KEY }}
+          NOWPAYMENTS_API_KEY: ${{ secrets.NOWPAYMENTS_API_KEY }}
+          NOWPAYMENTS_IPN_SECRET: ${{ secrets.NOWPAYMENTS_IPN_SECRET }}
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          STAGING_PRIVATE_CONFIG_DIR: ${{ vars.STAGING_PRIVATE_CONFIG_DIR }}
+          STAGING_SUPPLIER_SECRETS_ENABLED: ${{ vars.STAGING_SUPPLIER_SECRETS_ENABLED }}
+        run: python3 scripts/supplier_secrets_deploy.py --apply
       - name: Purge staging LiteSpeed cache (ALP-67)
         run: |
           # Cache-busted request bypasses LiteSpeed, loads WP, and the
