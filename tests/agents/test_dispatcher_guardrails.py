@@ -11,7 +11,7 @@ except Exception as e:
 HEAD="a"*40; OLD="b"*40; T0=1_000_000
 def c(body,author="sohail-adnan",at=T0,target="pull_request",cid=1):
  return {"id":cid,"body":body,"author":author,"created_at":at,"target_type":target}
-HAND=f"HANDOFF head={HEAD} next owners qa-playwright, pentest-security, defect-hunter in parallel. ACK due +15m verdict due +60m"
+HAND=f"HANDOFF head={HEAD} next owners qa-playwright,pentest-security,defect-hunter in parallel. ACK due +15m verdict due +60m"
 ACK=lambda a,at=T0+600,**kw: c(f"ACK {a} 2026-12-19 09:54 Asia/Dubai lease-30m head={HEAD}",at=at,**kw)
 VER=lambda a,v="PASS",at=T0+1800,**kw: c(f"VERDICT {v} {a} head={HEAD}\nEvidence: fixture",at=at,**kw)
 VALS=["qa-playwright","pentest-security","defect-hunter"]
@@ -62,7 +62,7 @@ ck("stale-lease-respawn",lanes.get("pentest-security",{}).get("reason")=="stale_
 ck("live-lease-no-respawn","defect-hunter" not in lanes,st["respawn"])
 ck("dropped-escalation-30",lanes.get("qa-playwright",{}).get("escalation")=="escalate_coordinator",lanes)
 many=["qa-playwright","pentest-security","defect-hunter","ui-ux-design"]
-hand4=f"HANDOFF head={HEAD} next owners {', '.join(many)} in parallel. ACK due +15m verdict due +60m"
+hand4=f"HANDOFF head={HEAD} next owners {','.join(many)} in parallel. ACK due +15m verdict due +60m"
 st=dg.evaluate(1,HEAD,many,[c(hand4,cid=1)],now=T0+16*60,active_validation=2)
 ck("cap3-respawn",len(st["respawn"])==1 and len(st["respawn_queued_cap"])==3,st)
 st=dg.evaluate(1,HEAD,VALS,[c(HAND,cid=1)],now=T0+16*60,active_validation=3)
@@ -105,7 +105,7 @@ if gen:
  body=gen(HEAD,VALS,issue=334,evidence="fixture evidence")
  k=dg.classify(c(body,cid=31),HEAD,VALS)
  ck("gen-handoff-countable",k["countable"] and k["kind"]=="handoff" and k["next_owners"]==VALS,f"{body} {k}")
- ck("gen-handoff-first-line",body.splitlines()[0]==f"HANDOFF head={HEAD} next owners qa-playwright, pentest-security, defect-hunter in parallel. ACK due +15m verdict due +60m",body)
+ ck("gen-handoff-first-line",body.splitlines()[0]==f"HANDOFF head={HEAD} next owners qa-playwright,pentest-security,defect-hunter in parallel. ACK due +15m verdict due +60m",body)
  for bad in (HEAD[:7],"z"*40,"",None):
   try: gen(bad,VALS); ck(f"gen-rejects-head-{bad!r}",False)
   except ValueError: ck(f"gen-rejects-head-{bad!r}",True)
@@ -136,5 +136,24 @@ if doc2.exists():
  t2=doc2.read_text()
  for s in ("generate_handoff","order_validation_queue","318","no webhook"):
   ck(f"doc2-{s}",s in t2)
+
+# --- validator FAIL regressions (pentest 7863483366, defect 7863483366+) ---
+if gen and order:
+ for neg in (-1,-2,-5,-100):
+  q=order([{"pr":n,"handoff_at":T0+n} for n in range(1,8)],active_validation=neg,priority_prs=())
+  ck(f"queue-negative-active-{neg}",len(q["active"])<=3 and q["active_validation"]>=0,q)
+  st=dg.evaluate(1,HEAD,many,[c(hand4,cid=1)],now=T0+16*60,active_validation=neg)
+  ck(f"evaluate-negative-active-{neg}",len(st["respawn"])<=3,st["respawn"])
+ for badowners in ("qa","qa-playwright",b"qa-playwright",["gemini-reviewer"],["gemini-2"],["gemini-3-1-flash-lite"]):
+  try: gen(HEAD,badowners); ck(f"gen-rejects-{badowners!r}",False)
+  except ValueError: ck(f"gen-rejects-{badowners!r}",True)
+ spaced=f"HANDOFF head={HEAD} next owners qa-playwright, pentest-security in parallel. ACK due +15m verdict due +60m"
+ k=dg.classify(c(spaced,cid=41),HEAD,VALS)
+ ck("classify-spaced-csv-uncountable",not k["countable"],k)
+ dup=f"HANDOFF head={HEAD} next owners qa-playwright,qa-playwright in parallel. ACK due +15m verdict due +60m"
+ ck("classify-duplicate-owners-uncountable",not dg.classify(c(dup,cid=42),HEAD,VALS)["countable"])
+ for badtime in ("2026-99-99 99:99 Asia/Dubai","2026-02-30 25:61 Asia/Dubai"):
+  try: dg.generate_ack("qa-playwright",HEAD,badtime); ck(f"gen-ack-rejects-{badtime}",False)
+  except ValueError: ck(f"gen-ack-rejects-{badtime}",True)
 print("FAIL",fails) if fails else print(f"dispatcher_guardrails ok ({checks} checks)")
 sys.exit(1 if fails else 0)
