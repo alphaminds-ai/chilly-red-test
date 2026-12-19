@@ -131,5 +131,43 @@ state["lanes"]["legal-compliance"]={"last_activity":1000,"status":"idle","issue"
 r,out,_=run(state,"check","--now","2000")
 ck("active9-respawn-queued",out.get("respawn")==[] and any(x["lane"]=="legal-compliance" for x in out.get("respawn_queued_cap",[])),
    {k:out.get(k) for k in ("respawn","respawn_queued_cap","caps")})
+# 8. pentest FAIL: parked lanes never proposed for respawn (dropped/stale/unacked),
+# reported once in parked_suppressed; free-form parked strings rejected on lease
+parked_cases = [
+    ("dropped", {"parked_issues": ["102", "267"], "lanes": {
+        "backend": {"last_activity": 1000, "status": "idle", "issue": "267",
+                    "dropped_lease": True, "dropped_at": 1500}}}),
+    ("unacked", {"parked_issues": ["267"], "lanes": {
+        "qa-playwright": {"last_activity": 1000, "status": "idle", "issue": "267",
+                          "handover_issue": "267", "handover_at": 1000}}}),
+    ("stale", {"parked_issues": ["267"], "lanes": {
+        "backend": {"last_activity": 1000, "status": "working",
+                    "issue": "ALP-53-#267", "lease_until": 1500}}}),
+]
+for name, state in parked_cases:
+    r, out, _ = run(state, "check", "--now", "5000")
+    lanes_suppressed = [x["lane"] for x in out.get("parked_suppressed", [])]
+    ck(f"parked-{name}-no-respawn",
+       out.get("respawn") == [] and out.get("respawn_queued_cap") == []
+       and not out.get("respawn_suppressed_dedupe")
+       and out.get("dropped_leases") == [] and out.get("protected_validators") == []
+       and len(lanes_suppressed) == 1,
+       {k: out.get(k) for k in ("respawn", "respawn_queued_cap", "parked_suppressed")})
+# parked respawn must not consume ready/active candidate budget
+state = {"parked_issues": ["267"], "lanes": {
+    "backend": {"last_activity": 1000, "status": "idle", "issue": "267",
+                "dropped_lease": True, "dropped_at": 1500},
+    "coordinator": {"last_activity": 1000, "status": "idle", "issue": "9",
+                    "dropped_lease": True, "dropped_at": 1500}}}
+r, out, _ = run(state, "check", "--now", "5000")
+ck("parked-respawn-no-budget", [x["lane"] for x in out.get("respawn", [])] == ["coordinator"]
+   and out.get("caps", {}).get("ready", {}).get("demand") == 2, out)
+for variant in ("267.0", "267abc", "267/", "#267.0", "ALP-53-#267abc"):
+    r, out, _ = run({"parked_issues": ["267"], "lanes": {}}, "lease", "backend", variant)
+    ck(f"parked-freeform-{variant}", r.returncode == 2 and "parked" in out.get("error", ""),
+       (variant, r.returncode, out))
+for allowed in ("1267", "2670", "334"):
+    r, out, _ = run({"parked_issues": ["267"], "lanes": {}}, "lease", "backend", allowed)
+    ck(f"parked-allowed-{allowed}", r.returncode == 0, (allowed, r.returncode, out))
 print("FAIL", fails) if fails else print(f"dispatcher_caps ok ({checks} checks)")
 sys.exit(1 if fails else 0)
