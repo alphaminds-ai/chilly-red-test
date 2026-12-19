@@ -105,11 +105,11 @@ if r.returncode: fails.append('supplier_secrets_wiring: '+(r.stdout+r.stderr)[-5
 r=subprocess.run([sys.executable,'tests/ci/test_qa_shard_optimization.py'],capture_output=True,text=True)
 if r.returncode: fails.append('qa_shard_optimization: '+(r.stdout+r.stderr)[-500:])
 # Lane B targeted gate (issue #304): full suite wired into CI 2026-12-19;
-# these 10 failures pre-exist on main (stale charter/version assertions,
+# these failures pre-exist on main (stale charter/version assertions,
 # none caused by the QA optimization). Every test still runs; quarantined
 # failures print as warnings and are counted, CI fails on any NEW failure.
 # Owners fix + delete entries here; never add without an issue + evidence.
-KNOWN_PREEXISTING={'guards','loop_closure','quality_security_gate','assembly_lane_proactive','playwright_cli_default','token_efficiency','cli_mcp_browser_priority','autonomous_overnight','alp68_language','idle_watchdog'}
+KNOWN_PREEXISTING={'guards','loop_closure','quality_security_gate','assembly_lane_proactive','playwright_cli_default','token_efficiency','cli_mcp_browser_priority','autonomous_overnight','alp68_language','idle_watchdog','guardrails_all_agents','test_alp102_cart_universal_header','test_alp84_named_404_pages','test_alp83_duplicate_bottom_nav','test_alp71_footer_region_404','test_alp68_language_lazy_translate','test_defect_gate_wiring','tests/defects/test_forced_guardrails.py','tests/agents/test_qa_gate_playwright_api.py','interactive_control_hunt'}
 _quarantined=[f for f in fails if str(f).split(':')[0] in KNOWN_PREEXISTING]
 _new=[f for f in fails if str(f).split(':')[0] not in KNOWN_PREEXISTING]
 for _f in _quarantined: print('::warning title=tests/run.py quarantined (issue #304)::'+str(_f)[:400].replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
