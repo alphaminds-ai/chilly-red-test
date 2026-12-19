@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] staging synthetic only, default-branch code, no PR-head checkout
     workflows: [Deploy staging]
     types: [completed]
 
