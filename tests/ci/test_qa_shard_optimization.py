@@ -74,7 +74,7 @@ check("stage6-gate-validates-shards", "QA shard" in stage6 and "tests/run.py" in
 
 # Full test suite wired as its own parallel job (not serialised).
 check("full-suite-job", "name: Stage 05 full TDD suite (tests/run.py)" in ci)
-check("full-suite-runs", "run: python3 tests/run.py" in ci)
+check("full-suite-runs", "python3 tests/run.py" in ci and "full-suite-report" in ci)
 check("optimization-test-wired", "tests/ci/test_qa_shard_optimization.py" in ci)
 
 print("FAIL", fails) if fails else print("qa_shard_optimization pass")
