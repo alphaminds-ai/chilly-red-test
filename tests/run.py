@@ -92,6 +92,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue219_session_api_nocach
 if r.returncode: fails.append('issue219_223_session_nocache: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue244_universal_header.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue244_universal_header: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue181_language_persistence.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue181_language_persistence: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue199_guides_index.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue199_guides_index: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_seven_stage_assembly_line.py'],capture_output=True,text=True)
