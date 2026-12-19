@@ -23,7 +23,15 @@ function normalizeQaBase(raw){
 const base=normalizeQaBase(process.env.QA_BASE_URL||process.env.BASE_URL||'');
 const pages=['/','/destinations/','/destination/united-arab-emirates/','/checkout/','/my-account/','/support/'];
 if(!process.env.QA_TEST_USER||!process.env.QA_TEST_PASS) console.log('SKIP-LOGGED-IN: QA_TEST_USER/QA_TEST_PASS not set (throwaway staging account required)');
-const widths=[320,360,390,412,768,1024,1440]; const fails=[];
+// Lane B four-way shards: QA_FORM_FACTOR=mobile|desktop splits the seven
+// widths across parallel CI jobs (768 tablet groups with desktop for load
+// balance: 390/1440 carry the full page set). Unset = all widths (local).
+// Unknown value fails closed: a typo must never silently drop coverage.
+const FORM_WIDTHS={mobile:[320,360,390,412],desktop:[768,1024,1440]};
+const formFactor=(process.env.QA_FORM_FACTOR||'').trim().toLowerCase();
+if(formFactor&&!FORM_WIDTHS[formFactor]){console.error('QA_FORM_FACTOR invalid: '+formFactor+' (expected mobile|desktop)');process.exit(1)}
+const widths=formFactor?FORM_WIDTHS[formFactor]:[320,360,390,412,768,1024,1440]; const fails=[];
+console.log('QA shard scheme='+(process.env.QA_SCHEME||'light,dark')+' form='+(formFactor||'all')+' widths='+widths.join(','));
 // #266: gate must fail fast with evidence, never hang silently to the
 // 20m job timeout (CI 50316780050: zero output for 19m39s, cancelled).
 // Overall deadline + per-cell progress log + bounded Playwright timeouts.
@@ -62,7 +70,7 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
     if(/ERR_ABORTED/.test(err)&&((r.isNavigationRequest()&&r.frame()===page.mainFrame())||['xhr','fetch'].includes(r.resourceType())))return;
     bad.push('failed:'+r.url())});
   page.on('response',r=>{if(r.status()>=400 && !r.url().endsWith('/favicon.ico'))bad.push(r.status()+':'+r.url()); if(r.url().includes('gravatar.com'))bad.push('gravatar:'+r.url())});
-  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.waitForTimeout(1500);navErr=null;break}catch(e){navErr=e;if(/Timeout|eval-timeout/.test(e.message))break}} if(navErr)throw navErr;
+  try{ let navErr; for(let a=0;a<2;a++){try{await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});await page.waitForTimeout(700);navErr=null;break}catch(e){navErr=e;if(/Timeout|eval-timeout/.test(e.message))break}} if(navErr)throw navErr;
     const check=await page.evaluate(()=>({theme:document.documentElement.getAttribute('data-theme'),bg:getComputedStyle(document.body).backgroundColor,overflow:document.documentElement.scrollWidth>innerWidth+1,
       broken:[...document.images].filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.src||i.alt)}));
     if(check.theme!==scheme)bad.push(`data-theme=${check.theme} expected ${scheme}`);
@@ -89,13 +97,13 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
             price:(cards[idx].querySelector('.chilly-card-price')?.textContent||'').trim()};}).catch(()=>null);
         if(!plan)bad.push('plan-card-nondefault-missing');
         else{
-          await page.waitForTimeout(900); // smooth-scroll settle (ALP-59)
+          for(let i=0,prev='';i<6;i++){await page.waitForTimeout(150);const r=await page.evaluate(idx=>{const b=document.querySelectorAll('.chilly-plan-card')[idx].getBoundingClientRect();return Math.round(b.x)+','+Math.round(b.y)},plan.idx).catch(()=>prev);if(r===prev)break;prev=r} // smooth-scroll settle, poll until rect stable (ALP-59)
           const pt=await page.evaluate(idx=>{const c=document.querySelectorAll('.chilly-plan-card')[idx];
             const r=c.getBoundingClientRect(); const x=r.x+r.width/2,y=r.y+r.height/2;
             const hit=document.elementFromPoint(x,y);
             return {x,y,inCard:!!(hit&&hit.closest('.chilly-plan-card')===c)};},plan.idx);
           if(!pt.inCard)bad.push('plan-card-centre-offcard:'+Math.round(pt.x)+','+Math.round(pt.y));
-          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(600);
+          await page.mouse.click(pt.x,pt.y); await page.waitForTimeout(450);
           const after=await page.evaluate(()=>[...document.querySelectorAll('.chilly-plan-card input[name="chilly-plan"]')].map(r=>r.checked));
           if(!after[plan.idx]||after.filter(Boolean).length!==1)
             bad.push('plan-card-nondefault-not-selected:before='+plan.before+' after='+after);
@@ -106,12 +114,12 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
           let url=page.url();
           for(let i=0;i<30&&!/\/(cart|checkout)\//.test(url);i++){await page.waitForTimeout(500);url=page.url();}
           await page.waitForLoadState('load',{timeout:3000}).catch(()=>{});
-          await page.waitForTimeout(1000); url=page.url();
+          await page.waitForTimeout(600); url=page.url();
           if(url===before&&!/\/(cart|checkout)\//.test(url))bad.push('checkout-journey-noop:'+url);
           else{ const priceNum=(plan.price.match(/[\d.]+/)||[])[0]; let txt='';
-            for(let i=0;i<16;i++){ let evalErr=''; txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(e=>{evalErr=e.message;return ''});
+            for(let i=0;i<24;i++){ let evalErr=''; txt=await page.evaluate(()=>document.body.innerText.replace(/\s+/g,' ')).catch(e=>{evalErr=e.message;return ''});
               if(evalErr){bad.push('checkout-evaluate:'+evalErr);break}
-              if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(500); }
+              if(!priceNum||txt.includes(priceNum))break; await page.waitForTimeout(300); }
             if(priceNum&&!txt.includes(priceNum))bad.push('checkout-plan-mismatch:tapped='+plan.name+' '+plan.price); } } } }
     // ALP-72/SPEC-035 guest My Account: unified login form inside main, above footer.
     if(p==='/my-account/'&&(w===390||w===1440)){
@@ -209,14 +217,16 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
         await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel)return;
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.next}).catch(()=>{});
-        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
-        const after=await page.evaluate(()=>document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie).catch(()=>null);
+        let after=null;
+        for(let t=0;t<9;t++){await page.waitForTimeout(200);await page.waitForLoadState('domcontentloaded',{timeout:2000}).catch(()=>{});
+          after=await page.evaluate(()=>document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie).catch(()=>null);
+          if(navCount!==navBefore||after!==info.snap)break;}
         if(navCount===navBefore&&after===info.snap)bad.push('select-no-effect:'+info.label);
         // Restore the original value (e.g. currency back to USD) for later checks.
         await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel||sel.value===val)return;
           sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.value}).catch(()=>{});
-        await page.waitForTimeout(900); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
+        await page.waitForTimeout(450); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
       }
       if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}
       // Toggles/pickers: click must change aria-expanded/class/storage/text
@@ -227,9 +237,9 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
         const controls=[...document.querySelectorAll('a,button,select,input,textarea,[role="button"],[role="tab"],[aria-haspopup]')].filter(vis);
         const list=controls.filter(e=>e.hasAttribute('aria-haspopup')||e.hasAttribute('aria-expanded')||/currency|language|theme|menu/i.test(label(e)+' '+(e.className||'')));
         for(const e of list.slice(0,12)){ const snap=()=>e.getAttribute('aria-expanded')+'|'+e.className+'|'+document.body.className+'|'+JSON.stringify({...localStorage});
-          const b=snap(); try{e.click()}catch{} await sleep(500);
+          const b=snap(); try{e.click()}catch{} await sleep(300);
           if(snap()===b&&!document.querySelector('[role="menu"],.chilly-picker-menu,.open,[aria-expanded="true"]'))out.push('toggle-no-effect:'+label(e));
-          document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(200); }
+          document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); await sleep(100); }
         return out;
       }).catch(e=>['interactive-sweep-error:'+e.message]);
       toggles.forEach(s=>bad.push(s));
@@ -241,12 +251,12 @@ for(const scheme of schemes) for(const w of widths) for(const p of (w===390||w==
 }
 // SPEC-041 search-journey guardrail: exact/alias routes, ambiguous filters.
 checkDeadline('search-journey');
-for(const [q,expect] of (schemes.includes('light')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
+for(const [q,expect] of ((schemes.includes('light')&&formFactor!=='mobile')?[['India',/india|destinations/],['UAE',/united-arab-emirates/],['United',/destinations/]]:[])){
   console.log('QA-COMBO start search',q,((Date.now()-gateT0)/1000).toFixed(1)+'s');
   const ctx=await pwBrowser.newContext({viewport:{width:390,height:844}});
   const page=await ctx.newPage(); guardEvaluate(page,'search '+q);
   try{ await page.goto(base+'/?s='+encodeURIComponent(q),{waitUntil:'domcontentloaded',timeout:30000});
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(800);
     const txt=(await page.evaluate(()=>document.body.innerText)).toLowerCase();
     if(!expect.test(page.url()))fails.push(`search-journey:${q} wrong-url:${page.url()}`);
     if(q==='UAE'&&!txt.includes('united arab emirates'))fails.push('search-journey:UAE destination-not-visible');
