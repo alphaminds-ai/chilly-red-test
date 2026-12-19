@@ -108,5 +108,28 @@ r, out, _ = run(state, "check", "--now", "2000")
 ck("respawn-queued-cap3", [x["lane"] for x in out.get("respawn_queued_cap", [])] == ["ui-ux-design"]
    and out.get("respawn") == [], out)
 
+
+# 7. validator FAIL regressions: parked variants, ready6 respawn, active9 wake
+state={"parked_issues":["267"],"lanes":{}}
+for variant in ("267","#267","0267","267-focus-cleanup","267-focus-cleanup-tracker","#267-focus-cleanup","ALP-53-#267"):
+    r,out,_=run(state,"lease","backend",variant)
+    ck(f"parked-variant-{variant}",r.returncode==2 and "parked" in out.get("error",""),(variant,r.returncode,out))
+dropped={s:{"last_activity":1000,"status":"idle","issue":str(i),"dropped_lease":True,"dropped_at":1500}
+ for i,s in enumerate("coordinator product architect theme-build backend supplier-api cicd-devsecops legal-compliance payments".split())}
+r,out,_=run({"lanes":dropped},"check","--now","2000")
+ck("ready6-respawn-bounded",len(out.get("respawn",[]))<=6 and len(out.get("respawn_queued_cap",[]))>=3,
+   {k:out.get(k) for k in ("respawn","respawn_queued_cap","caps")})
+ck("ready-demand-uncapped",out.get("caps",{}).get("ready",{}).get("demand",0)>=9,out.get("caps"))
+state={"lanes":dict(nine,**{"legal-compliance":{"last_activity":1000,"status":"idle","issue":"9"}})}
+# nine leased lanes are not idle; legal is idle candidate while active=9
+r,out,_=run(state,"check","--now","2000")
+ck("active9-wake-queued",out.get("wake")==[] and any(w["lane"]=="legal-compliance" for w in out.get("wake_queued_cap",[])),
+   {k:out.get(k) for k in ("wake","wake_queued_cap","caps")})
+state={"lanes":dict(nine)}
+# respawn candidate while active full: drop one leased lane status working expired? use dropped legal + nine active
+state["lanes"]["legal-compliance"]={"last_activity":1000,"status":"idle","issue":"9","dropped_lease":True,"dropped_at":1500}
+r,out,_=run(state,"check","--now","2000")
+ck("active9-respawn-queued",out.get("respawn")==[] and any(x["lane"]=="legal-compliance" for x in out.get("respawn_queued_cap",[])),
+   {k:out.get(k) for k in ("respawn","respawn_queued_cap","caps")})
 print("FAIL", fails) if fails else print(f"dispatcher_caps ok ({checks} checks)")
 sys.exit(1 if fails else 0)
