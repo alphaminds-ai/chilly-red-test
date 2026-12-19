@@ -646,7 +646,14 @@
     });
   });
   document.querySelectorAll('footer nav, .chilly-more-drawer__list').forEach(function (nav) {
-    if (nav.querySelector('a[href$="/affiliate/"]')) return;
+    /* Dedupe per drawer/footer container, not per list/nav: the SEO
+       shell drawer already carries Affiliate in its primary list, so
+       a per-list check appended a second link into the secondary
+       (login/cart) list; multiple footer navs duplicated the same
+       way. The secondary list never receives the link. */
+    if (nav.classList && nav.classList.contains('chilly-more-drawer__list--secondary')) return;
+    var container = nav.closest ? nav.closest('#chilly-more-drawer, footer') : null;
+    if ((container || nav).querySelector('a[href$="/affiliate/"]')) return;
     var a = document.createElement('a');
     a.href = '/affiliate/';
     a.textContent = 'Affiliate';
