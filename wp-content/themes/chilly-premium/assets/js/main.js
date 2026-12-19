@@ -301,7 +301,7 @@
 		if (!stored || stored === 'en' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(stored)) return null;
 		var vals = [], re = /(?:^|;\s*)chilly_language=([^;]+)/g, m;
 		/* Malformed percent-encoding (e.g. chilly_language=%) must not
-		   throw URIError and kill syncPickerInitial; keep the raw value,
+		   throw URIError and kill the initial picker sync; keep the raw value,
 		   which simply never matches en/stored. */
 		while ((m = re.exec(cookie || ''))) { try { vals.push(decodeURIComponent(m[1])); } catch (e) { vals.push(m[1]); } }
 		if (vals.indexOf('en') > -1) return null;
