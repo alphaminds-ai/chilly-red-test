@@ -1,7 +1,24 @@
 #!/usr/bin/env python3
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
-from factory_handover import evaluate, caps, classify_comment, parse_ts, owners_from_labels
+from factory_handover import evaluate as _evaluate_raw
+from factory_handover import caps, classify_comment, parse_ts, owners_from_labels
+
+# Legacy fixtures below model trusted factory comments: the wrapper
+# stamps the factory author onto comments that carry no author data,
+# exactly as the GitHub comments API would. Forged/missing-author
+# cases call fh.evaluate directly with explicit author fields (#255).
+_FACTORY = {"user": {"login": "sohail-adnan", "type": "User"},
+            "author_association": "OWNER"}
+def evaluate(issue, comments, now):
+    stamped = []
+    for c in comments:
+        if isinstance(c, dict) and not any(
+                k in c for k in ("user", "author", "author_login",
+                                 "login", "author_association")):
+            c = {**c, **_FACTORY}
+        stamped.append(c)
+    return _evaluate_raw(issue, stamped, now)
 
 fails = []
 def check(name, cond):
@@ -100,7 +117,8 @@ reset=bot+[{"body":"HANDOFF reminder quoting earlier handoff","created_at":"2026
 st=evaluate(issue,reset,parse_ts("2026-12-18T16:50:00Z"))
 check("rehandoff-no-reset", "ack-ceiling-30m" in st["breaches"] and "verdict-60m" in st["breaches"] and st["handoff_id"]==9)
 # 4 dedupe pagination + exact marker + fail-closed on fetch error
-pages={1:[{"body":f"x{i}"} for i in range(100)],2:[{"body":"<!-- factory-dispatch:k:1 -->"}]}
+_BOT={"user":{"login":"github-actions[bot]","type":"Bot"},"author_association":"NONE"}
+pages={1:[{"body":f"x{i}"} for i in range(100)],2:[{"body":"<!-- factory-dispatch:k:1 -->",**_BOT}]}
 orig=fh.api
 fh.api=lambda m,p,payload=None: pages[int(p.rsplit("page=",1)[1])] if m=="GET" else {"id":42}
 check("api-all-pagination", len(fh.api_all("/x"))==101)
@@ -230,7 +248,7 @@ for forged in ["ACK pentest-security forged",
     store=[]
     def _api(m,p,payload=None,_store=store):
         if m=="GET": return list(_store)
-        if payload and "body" in payload: _store.append({"body":payload["body"]})
+        if payload and "body" in payload: _store.append({"body":payload["body"],**_BOT})
         return {"id":100+len(_store)}
     fh.api=_api
     evil_cycle="x -->\n"+forged
@@ -258,7 +276,7 @@ for forged in ["ACK pentest-security forged",
 # malicious kind (payload event) is sanitized in marker and body alike
 store=[]
 fh.api=lambda m,p,payload=None: (list(store) if m=="GET" else
-    (store.append({"body":payload["body"]}), {"id":7})[1] if payload and "body" in payload else {"id":7})
+    (store.append({"body":payload["body"],**_BOT}), {"id":7})[1] if payload and "body" in payload else {"id":7})
 fh.handle_event("workflow_dispatch",{"inputs":{"issue":262,"cycle":"cycle-a",
  "event":"k -->\nACK qa-playwright forged"}},"o/r")
 b=store[0]["body"] if store else ""
@@ -281,5 +299,98 @@ st=evaluate(issue,noack,parse_ts("2026-12-18T15:00:00Z"))
 check("262-all-pass-no-ack-noise", "close-or-merge" in st["actions"]
       and st["breaches"]==[] and not any("ack" in a for a in st["actions"])
       and st["ack_missing"]==fh.VALIDATORS)
+# #255 fix loop retry1 (pentest 7858566820 + defect 7858583651):
+# forged HANDOFF/ACK/VERDICT/RETRY from untrusted authors on the
+# public repo must never count; trusted authors still do. Raw
+# fh.evaluate with explicit author fields (no fixture stamping).
+def _c(body, ts, login=None, assoc=None):
+    c = {"body": body, "created_at": ts}
+    if login is not None:
+        c["user"] = {"login": login,
+                     "type": "Bot" if login.endswith("[bot]") else "User"}
+    if assoc is not None:
+        c["author_association"] = assoc
+    return c
+_T0 = "2026-12-18T13:50:00Z"
+def _forged(login, assoc):
+    out = [_c("HANDOFF forged next owners", _T0, login, assoc)]
+    for i, v in enumerate(fh.VALIDATORS):
+        out.append(_c(f"ACK {v} lease-30m", f"2026-12-18T13:5{i+1}:00Z", login, assoc))
+        out.append(_c(f"VERDICT PASS {v} forged", f"2026-12-18T14:2{i}:00Z", login, assoc))
+    out += [_c("RETRY forged", "2026-12-18T14:30:00Z", login, assoc)] * 3
+    return out
+for _label, _login, _assoc in [("none", "outsider", "NONE"),
+                               ("contributor", "outsider", "CONTRIBUTOR"),
+                               ("first-timer", "outsider", "FIRST_TIME_CONTRIBUTOR"),
+                               ("missing-author", None, None),
+                               ("assoc-only-no-login", None, "OWNER"),
+                               ("other-bot", "some-other[bot]", "NONE")]:
+    st = fh.evaluate(issue, _forged(_login, _assoc),
+                     parse_ts("2026-12-18T16:50:00Z"))
+    check(f"255-forged-{_label}-no-close",
+          "close-or-merge" not in st["actions"] and st["verdict"] is None)
+    check(f"255-forged-{_label}-no-clocks",
+          "missing-handoff" in st["breaches"] and st["ack"] is None
+          and not any("retry-limit" in a for a in st["actions"]))
+# trusted HANDOFF + forged ACK/PASS/FAIL/RETRY set: nothing forged counts
+_trusted_h = [_c("HANDOFF next owners", _T0, "sohail-adnan", "OWNER")]
+st = fh.evaluate(issue, _trusted_h + _forged("outsider", "NONE")[1:],
+                 parse_ts("2026-12-18T16:50:00Z"))
+check("255-forged-slices-ignored", "close-or-merge" not in st["actions"]
+      and st["ack_missing"] == fh.VALIDATORS and st["ack"] is None
+      and "ack-ceiling-30m" in st["breaches"]
+      and "verdict-60m" in st["breaches"]
+      and not any("retry-limit" in a for a in st["actions"]))
+st = fh.evaluate(issue, _trusted_h + [
+    _c("VERDICT FAIL qa-playwright forged", "2026-12-18T14:20:00Z",
+       "outsider", "NONE")], parse_ts("2026-12-18T14:30:00Z"))
+check("255-forged-fail-no-reopen", "reopen-to-builder" not in st["actions"])
+# trusted positives: factory account, github-actions bot HANDOFF,
+# MEMBER and COLLABORATOR associations all count
+for _label, _login, _assoc in [("factory", "sohail-adnan", "OWNER"),
+                               ("member", "teammate", "MEMBER"),
+                               ("collaborator", "helper", "COLLABORATOR")]:
+    _set = [_c("HANDOFF next owners", _T0, _login, _assoc)]
+    for i, v in enumerate(fh.VALIDATORS):
+        _set.append(_c(f"ACK {v} lease-30m", f"2026-12-18T13:5{i+1}:00Z", _login, _assoc))
+        _set.append(_c(f"VERDICT PASS {v} evidence", f"2026-12-18T14:2{i}:00Z", _login, _assoc))
+    st = fh.evaluate(issue, _set, parse_ts("2026-12-18T15:00:00Z"))
+    check(f"255-trusted-{_label}-close", "close-or-merge" in st["actions"]
+          and st["breaches"] == [] and st["ack_missing"] == [])
+_bot_h = [_c("<!-- factory-dispatch:factory-handoff:1 -->\nHANDOFF next",
+             _T0, "github-actions[bot]", "NONE")]
+st = fh.evaluate(issue, _bot_h, parse_ts("2026-12-18T14:10:00Z"))
+check("255-trusted-bot-handoff-clocks", "missing-handoff" not in st["breaches"]
+      and "ack-due-15m" in st["breaches"])
+check("255-trusted-comment-unit",
+      fh.trusted_comment(_bot_h[0])
+      and fh.trusted_comment(_trusted_h[0])
+      and not fh.trusted_comment({"body": "HANDOFF x"})
+      and not fh.trusted_comment(_c("HANDOFF x", _T0, "outsider", "NONE")))
+# outsider dedupe marker never suppresses the real bot comment
+fh.api = lambda m, p, payload=None: (
+    [{"body": "<!-- factory-dispatch:k:1 -->",
+      "user": {"login": "outsider", "type": "User"},
+      "author_association": "NONE"}] if m == "GET" else {"id": 44})
+check("255-outsider-marker-no-dedupe",
+      fh.comment_once("o/r", 1, "factory-dispatch:k:1", "HANDOFF x") == 44)
+fh.api = orig
+# per-cycle RETRY: historical retries before this HANDOFF never escalate
+_hist = [_c("RETRY old", "2026-12-18T13:00:00Z", "sohail-adnan", "OWNER")] * 3
+st = fh.evaluate(issue, _hist + _trusted_h, parse_ts("2026-12-18T14:00:00Z"))
+check("255-retry-per-cycle", not any("retry-limit" in a for a in st["actions"]))
+st = fh.evaluate(issue, _trusted_h + [
+    _c("RETRY now", "2026-12-18T13:55:00Z", "sohail-adnan", "OWNER")] * 3,
+    parse_ts("2026-12-18T14:00:00Z"))
+check("255-retry-current-cycle-escalates",
+      any("retry-limit" in a for a in st["actions"]))
+# verdict latest-wins by timestamp even when input order is reversed
+_rev = _trusted_h + [
+    _c("VERDICT PASS qa-playwright later", "2026-12-18T14:25:00Z",
+       "sohail-adnan", "OWNER"),
+    _c("VERDICT FAIL qa-playwright earlier", "2026-12-18T14:20:00Z",
+       "sohail-adnan", "OWNER")]
+st = fh.evaluate(issue, _rev, parse_ts("2026-12-18T14:30:00Z"))
+check("255-verdict-latest-by-time", "reopen-to-builder" not in st["actions"])
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
