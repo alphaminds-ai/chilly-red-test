@@ -152,5 +152,71 @@ with tempfile.TemporaryDirectory() as td:
  out=json.loads(r.stdout) if r.stdout.strip().startswith("{") else {}
  if r.returncode!=0 or not backups or backups[0].read_text()!="{corrupt json!!" or not out.get("corrupt_backup"):
   fails.append(f"watchdog corrupt-heartbeat: rc={r.returncode} backups={backups} out={out} err={r.stderr[-200:]}")
+# Watchdog stall audit 2026-12-19: caps active9/build3/validation3/ready6/
+# design2/staging2, ack15m/verdict1h, dashboard<10m, quota, runner queue,
+# alert fingerprint dedup + stale/false alert close (#300/PR301 recovery).
+NOW=100000
+def stall(state):
+ checks_inc=1
+ r,out,_=run_wd(state,("check","--now",str(NOW)))
+ return r,out
+# caps: queue counts over cap breach; unknown queues reported, not invented
+checks+=1; r,out=stall({"queues":{"active":10,"ready":7,"design":3,"staging":3},"lanes":{}})
+if out.get("caps")!={"active":9,"build":3,"validation":3,"ready":6,"design":2,"staging":2} or set(out.get("cap_breaches",{}))!={"active","ready","design","staging"}:
+ fails.append(f"stall caps {out.get('caps')} {out.get('cap_breaches')}")
+checks+=1; r,out=stall({"lanes":{"backend":{"last_activity":NOW-10,"status":"idle"}}})
+if out.get("queue_counts",{}).get("ready") is not None or out.get("cap_breaches"):
+ fails.append(f"stall unknown-queues invented {out.get('queue_counts')} {out.get('cap_breaches')}")
+# ack 15m / verdict 1h breaches + expired working lease = escalation, deduped
+checks+=1; r,out=stall({"lanes":{
+ "backend":{"last_activity":NOW-2000,"status":"working","issue":"10","handoff_at":NOW-1000},
+ "qa-playwright":{"last_activity":NOW-5000,"status":"working","issue":"11","handoff_at":NOW-4000,"ack_at":NOW-3900},
+ "theme-build":{"last_activity":NOW-2000,"status":"working","issue":"12","lease_until":NOW-100,"ack_at":NOW-1900}}})
+kinds=sorted(e["kind"] for e in out.get("escalations",[]))
+fps=[e["fingerprint"] for e in out.get("escalations",[])]
+if kinds!=["ack_breach","expired_lease","verdict_breach"] or len(fps)!=len(set(fps)):
+ fails.append(f"stall ack/verdict/expired {out.get('escalations')}")
+# lease stamps ack/verdict dues (ack due handoff+15m, verdict handoff+1h)
+checks+=1
+with tempfile.TemporaryDirectory() as td:
+ st=pathlib.Path(td)/"heartbeat.json"; st.write_text(json.dumps({"lanes":{}}))
+ env=dict(os.environ,CHILLY_HEARTBEAT=str(st))
+ r=subprocess.run([sys.executable,str(root/"scripts/idle_watchdog.py"),"lease","backend","10","--handoff-at",str(NOW-600)],capture_output=True,text=True,env=env)
+ lane=json.loads(st.read_text())["lanes"]["backend"] if r.returncode==0 else {}
+ if r.returncode!=0 or lane.get("ack_due")!=NOW-600+900 or lane.get("verdict_due")!=NOW-600+3600 or not lane.get("ack_at"):
+  fails.append(f"stall lease dues rc={r.returncode} {lane} {r.stdout} {r.stderr}")
+# dashboard freshness <10m: stale and unknown both flagged, fresh not
+checks+=1; r,out=stall({"dashboard_updated_at":NOW-601,"lanes":{}})
+if out.get("dashboard",{}).get("stale") is not True or "dashboard_stale" not in [e["kind"] for e in out.get("escalations",[])]:
+ fails.append(f"stall dashboard stale {out.get('dashboard')} {out.get('escalations')}")
+checks+=1; r,out=stall({"dashboard_updated_at":NOW-60,"lanes":{}})
+if out.get("dashboard",{}).get("stale") is not False: fails.append(f"stall dashboard fresh {out.get('dashboard')}")
+# quota hard-stop / low remaining blocks spawn (wake), alert below 1000
+checks+=1; r,out=stall({"github_quota":{"remaining":400,"limit":5000,"hard_stop_until":NOW+600},
+ "lanes":{"backend":{"last_activity":NOW-1000,"status":"idle"}}})
+if out.get("wake") or not out.get("spawn_blocked") or out.get("quota",{}).get("alert") is not True:
+ fails.append(f"stall quota block {out.get('wake')} {out.get('spawn_blocked')} {out.get('quota')}")
+checks+=1; r,out=stall({"github_quota":{"remaining":4800,"limit":5000,"budgets":{"writes_per_hour":{"used":401,"limit":400}}},"lanes":{}})
+if "quota_budget" not in [e["kind"] for e in out.get("escalations",[])]: fails.append(f"stall quota budget {out.get('escalations')}")
+# runner queue: hosted ubuntu-latest only; queued >15m stalls
+checks+=1; r,out=stall({"runner_queue":{"queued":2,"oldest_queued_at":NOW-1000,"runs_on":"self-hosted"},"lanes":{}})
+rk=sorted(e["kind"] for e in out.get("escalations",[]))
+if rk!=["runner_not_hosted","runner_queue_stall"]: fails.append(f"stall runner {out.get('escalations')}")
+checks+=1; r,out=stall({"runner_queue":{"queued":1,"oldest_queued_at":NOW-60,"runs_on":"ubuntu-latest"},"lanes":{}})
+if out.get("escalations"): fails.append(f"stall runner fresh {out.get('escalations')}")
+# alert dedup fingerprint + stale close + false alert (success run, #300)
+checks+=1; r,out=stall({"dashboard_updated_at":NOW-601,"lanes":{},"alerts":[
+ {"id":1,"kind":"dashboard_stale","lane":"","issue":"","status":"open"},
+ {"id":2,"kind":"dashboard_stale","lane":"","issue":"","status":"open"},
+ {"id":3,"kind":"deploy_failed","lane":"cicd-devsecops","issue":"300","status":"open","run_conclusion":"success"},
+ {"id":4,"kind":"ack_breach","lane":"backend","issue":"10","status":"open"}]})
+# dashboard stale here -> dashboard_stale is live, so id1 kept, id2 dup close;
+# id3 false alert close; id4 condition gone -> stale close
+close={c["id"]:c["reason"] for c in out.get("alerts_to_close",[])}
+if close!={2:"duplicate",3:"false_alert_success",4:"stale_recovered"}:
+ fails.append(f"stall alert close {close} {out.get('alerts_to_close')}")
+for p in ("docs/IDLE-AGENT-WATCHDOG.md",):
+ for s in ("active9","ack 15m","verdict 1h","dashboard freshness","quota","ubuntu-latest","fingerprint","stale alert"):
+  has(p,s)
 print("FAIL",fails) if fails else print(f"idle_watchdog ok ({checks} checks, 21 charters)")
 sys.exit(1 if fails else 0)
