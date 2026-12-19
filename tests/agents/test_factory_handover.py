@@ -439,5 +439,38 @@ check("laneA-chain-storm-guard",
 check("laneA-chain-runs-unknown-fail-closed",
       _chain_case(False, False, None) == [])
 
+# #300 false factory-alert: attempt-1 failure is auto-retried by
+# factory-dispatch ("alert path owns second failure"), so it must not
+# open an alert; attempt>=2 failure must; a later success must
+# auto-close the matching stale factory-alert (run 50430479819/#299).
+def _wf_case(concl, attempt, open_alerts):
+    calls=[]
+    def fake(m,path,payload=None):
+        calls.append((m,path,payload))
+        if m=="GET" and "labels=factory-alert" in path: return open_alerts
+        if m=="GET" and "/comments" in path: return []
+        if m=="GET" and "/commits" in path: return []
+        if m=="GET" and "/actions/runs" in path: return {"workflow_runs":[]}
+        return {"number":999,"id":999}
+    fh.api=fake
+    fh.handle_event("workflow_run",{"workflow_run":{"name":"Deploy staging",
+        "conclusion":concl,"pull_requests":[],"id":50430479819,
+        "head_branch":"main","run_attempt":attempt}},"o/r")
+    fh.api=orig
+    return calls
+_c=_wf_case("failure",1,[])
+check("300-attempt1-failure-no-alert",
+      not any(m=="POST" and path.endswith("/issues") for m,path,_ in _c))
+_c=_wf_case("failure",2,[])
+check("300-attempt2-failure-alerts",
+      any(m=="POST" and path.endswith("/issues") for m,path,_ in _c))
+_stale=[{"number":299,"title":"[factory-alert] Deploy staging failed on main"}]
+_c=_wf_case("success",2,_stale)
+check("300-success-closes-stale-alert",
+      any(m=="PATCH" and path.endswith("/issues/299")
+          and (pl or {}).get("state")=="closed" for m,path,pl in _c))
+check("300-success-no-new-alert",
+      not any(m=="POST" and path.endswith("/issues") for m,path,_ in _c))
+
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
