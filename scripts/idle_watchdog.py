@@ -107,16 +107,21 @@ def parked_issues(d):
  if isinstance(raw,(str,int)): raw=[raw]
  return sorted({str(x).strip().lstrip("#") for x in raw if str(x).strip()})
 def _parked_keys(value):
- raw=str(value or "").strip(); keys={raw.lstrip("#")} if raw else set()
- m=re.search(r"#(\d+)$",raw) or re.match(r"#(\d+)-",raw)
- if m: keys.add(m.group(1))
+ # Canonical issue keys: '267', '#267', '0267', '267-focus-cleanup',
+ # '#267-focus-cleanup', 'ALP-53-#267' all carry parked issue 267.
+ raw=str(value or "").strip().lower(); keys={raw.lstrip("#")} if raw else set()
+ for m in re.finditer(r"#?0*(\d+)(?:[-_]|$)",raw):
+  keys.add(str(int(m.group(1))))
  return keys
-def is_parked(value,parked): return bool(_parked_keys(value) & set(parked))
+def is_parked(value,parked):
+ parked_keys=set()
+ for item in parked or (): parked_keys |= _parked_keys(item)
+ return bool(_parked_keys(value) & parked_keys)
 def caps_report(lanes,now,ready_used=0):
  out={"active":{"used":sum(1 for v in lanes.values() if v.get("lease_until",0)>now),"cap":CAPS["active"]}}
  for name,members in STATIONS.items():
   out[name]={"used":sum(1 for slug,v in lanes.items() if slug in members and v.get("lease_until",0)>now),"cap":CAPS[name]}
- out["ready"]={"used":min(CAPS["ready"],ready_used),"cap":CAPS["ready"]}
+ out["ready"]={"used":min(CAPS["ready"],ready_used),"cap":CAPS["ready"],"demand":ready_used}
  return out
 def path():
  return pathlib.Path(os.environ.get("CHILLY_HEARTBEAT",pathlib.Path.home()/"workspace/chilly-factory/heartbeat.json"))
@@ -177,6 +182,13 @@ def check(now):
  dropped=[slug for slug,v in lanes.items() if v.get("dropped_lease")]
  protected=protected_validators(lanes)
  respawn,respawn_suppressed,respawn_queued=respawn_plan(lanes,now)
+ # ready6 + active9 bound ALL candidates (wake+respawn); excess queues.
+ candidate_budget=max(0,min(CAPS["ready"],CAPS["active"]-active_leases))
+ ready_demand=len(respawn)
+ if len(respawn)>candidate_budget:
+  cap_name="active" if CAPS["active"]-active_leases<CAPS["ready"] else "ready"
+  respawn_queued+=[{**x,"queued_cap":True,"cap":cap_name} for x in respawn[candidate_budget:]]
+  respawn=respawn[:candidate_budget]
  for slug,v in lanes.items():
   age=now-v.get("last_activity",0)
   if age>60 and v.get("lease_until",0)<=now and is_parked(v.get("issue"),parked):
@@ -200,13 +212,15 @@ def check(now):
  other=other_candidates[:max(0,3-nonval_leases)]  # SPEC-055: validation cap separate; validation leases must not shrink other-lane cap
  queued+=[{**w,"queued_cap":True,"cap":"other"} for w in other_candidates[len(other):]]
  wake=sorted(val+other,key=lambda w:(PRIORITY.get(w["lane"],9),-w["idle_secs"]))
- ready_slots=max(0,CAPS["ready"]-len(respawn))  # ready6 covers wake+respawn candidates
- queued+=[{**w,"queued_cap":True,"cap":"ready"} for w in wake[ready_slots:]]
+ ready_demand+=len(wake)+len(queued)
+ ready_slots=max(0,candidate_budget-len(respawn))
+ cap_name="active" if CAPS["active"]-active_leases<CAPS["ready"] else "ready"
+ queued+=[{**w,"queued_cap":True,"cap":cap_name} for w in wake[ready_slots:]]
  wake=wake[:ready_slots]
  return {"now":now,"idle_count":len(idle),"idle":sorted(idle),"wake":wake,
          "active_leases":active_leases,"wip_build":wip,"dropped_leases":dropped,
          "focus_mode":focus,"focus_paused":paused,"paused_count":len(paused),
-         "caps":caps_report(lanes,now,len(wake)+len(respawn)),
+         "caps":caps_report(lanes,now,ready_demand),
          "parked_issues":parked,"parked_suppressed":sorted(parked_suppressed,key=lambda x:x["lane"]),
          "wake_queued_cap":queued,
          "protected_validators":protected,"respawn":respawn,
