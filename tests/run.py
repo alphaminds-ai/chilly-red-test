@@ -34,6 +34,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_issue108_support_chatbot_in
 if r.returncode: fails.append('issue108_support_chatbot_intents: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/backend/test_login_code_ajax_json.py'],capture_output=True,text=True)
 if r.returncode: fails.append('login_code_ajax_json: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/backend/test_mail_identity_t_int_c06_x03.py'],capture_output=True,text=True)
+if r.returncode: fails.append('mail_identity_t_int_c06_x03: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_quality_security_gate.py'],capture_output=True,text=True)
 if r.returncode: fails.append('quality_security_gate: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_assembly_lane_proactive.py'],capture_output=True,text=True)
