@@ -64,7 +64,7 @@ wf = pathlib.Path(__file__).resolve().parents[2] / ".github/workflows/factory-di
 if wf.exists():
     t = wf.read_text()
     for token in ["issues:", "issue_comment:", "pull_request:", "workflow_run:",
-                  "check_run:", "repository_dispatch:", "workflow_dispatch:",
+                  "repository_dispatch:", "workflow_dispatch:",
                   "factory-handoff", "factory-alert", "cancel-in-progress"]:
         check(f"workflow-{token}", token in t)
 iw = pathlib.Path(__file__).resolve().parents[2] / "scripts/idle_watchdog.py"
@@ -392,5 +392,52 @@ _rev = _trusted_h + [
        "sohail-adnan", "OWNER")]
 st = fh.evaluate(issue, _rev, parse_ts("2026-12-18T14:30:00Z"))
 check("255-verdict-latest-by-time", "reopen-to-builder" not in st["actions"])
+
+# Lane A #250/#255 regression: allowlist restored + chain dedup/idempotent.
+# Static workflow guards (storm triggers/concurrency/CI gate wiring).
+_wf = (pathlib.Path(__file__).resolve().parents[2]
+       / ".github/workflows/factory-dispatch.yml").read_text()
+check("laneA-no-check-run-trigger", "\n  check_run:" not in _wf)
+check("laneA-shared-chain-group", "|| 'chain' }}" in _wf)
+check("laneA-no-cancel-in-progress", "cancel-in-progress: false" in _wf)
+_ci = (pathlib.Path(__file__).resolve().parents[2]
+       / ".github/workflows/ci.yml").read_text()
+check("laneA-ci-runs-handover-test",
+      "python3 tests/agents/test_factory_handover.py" in _ci)
+check("laneA-trusted-comment-exists", callable(getattr(fh, "trusted_comment", None)))
+import datetime as _dt
+def _chain_case(tag_exists, release_exists, runs):
+    calls = []
+    def fake(m, path, payload=None):
+        calls.append((m, path))
+        if m == "GET" and "/commits?" in path:
+            return [{"sha": "abc123", "commit": {"message":
+                     "Merge pull request #290 from x/agent/coordinator/cycle-06-caps"}}]
+        if m == "GET" and "/actions/runs" in path:
+            return {"workflow_runs": runs} if runs is not None else None
+        if m == "GET" and "/git/ref/tags/" in path:
+            return {"ref": "refs/tags/v0.1.6"} if tag_exists else None
+        if m == "GET" and "/releases/tags/" in path:
+            return {"tag_name": "v0.1.6"} if release_exists else None
+        return {}
+    fh.api = fake
+    fh.chain_cycle_stage06("o/r")
+    fh.api = orig
+    return [p for m, p in calls if m == "POST"]
+_now = _dt.datetime.now(_dt.timezone.utc).isoformat()
+_active = [{"path": ".github/workflows/" + w, "head_branch": "main",
+            "status": "in_progress", "created_at": _now}
+           for w in ("release.yml", "deploy.yml", "ci.yml", "security.yml")]
+check("laneA-chain-complete-noop", _chain_case(True, True, []) == [])
+_p = _chain_case(True, False, [])
+check("laneA-chain-release-recovery",
+      any("release.yml/dispatches" in x for x in _p)
+      and not any(x.endswith("/git/refs") for x in _p))
+_p = _chain_case(False, False, _active)
+check("laneA-chain-storm-guard",
+      _p == ["/repos/o/r/git/refs"])
+check("laneA-chain-runs-unknown-fail-closed",
+      _chain_case(False, False, None) == [])
+
 print("FAIL " + ",".join(fails) if fails else "PASS factory_handover")
 sys.exit(1 if fails else 0)
