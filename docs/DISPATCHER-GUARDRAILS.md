@@ -15,7 +15,7 @@ A comment counts only when all hold; otherwise it is reported in
 - Trusted author only (`untrusted_author`); agents post as the repo owner
   account, a fork/random author can never ACK or verdict a slice.
 - First line is the exact template with the exact full 40-hex head:
-  - `HANDOFF head=<40hex> next owners qa-playwright, pentest-security, defect-hunter in parallel. ACK due +15m verdict due +60m`
+  - `HANDOFF head=<40hex> next owners qa-playwright,pentest-security,defect-hunter in parallel. ACK due +15m verdict due +60m`
   - `ACK <agent> <YYYY-MM-DD HH:MM Asia/Dubai> lease-30m head=<40hex>`
   - `VERDICT PASS|FAIL <agent> head=<40hex>`
   Abbreviated head, `head <sha>` without `=`, or head on a later line is
@@ -62,6 +62,49 @@ trivially when nothing needs respawn). `proof_table()` renders:
 Heartbeat proof needs a lease/heartbeat timestamp per validator, not just
 `lease-30m` text in the ACK; missing evidence is FAIL, never assumed PASS.
 Live parked, dry-run ON. Gemini retired/removed, never a validator.
+
+## Countable HANDOFF generator + validation queue order (2026-12-19)
+
+Sohail decision: keep current triggers (sixty-second watchdog hook +
+five-minute dispatcher poll), no webhook bridge for Chilly. Bottlenecks
+are fixed in code instead of adding a receiver.
+
+- Finishers never hand-type markers: `generate_handoff(head, owners,
+  issue, evidence)` in `scripts/dispatcher_guardrails.py` emits the exact
+  countable first line and refuses abbreviated/non-hex heads and
+  empty/duplicate/retired owners (Gemini retired). `generate_ack` and
+  `generate_verdict` do the same for ACK/VERDICT. CLI:
+  `dispatcher_guardrails.py --generate-handoff --head <40hex>
+  --owners qa-playwright,pentest-security,defect-hunter --issue N`.
+- `order_validation_queue(items, active_validation)` is the single pull
+  order when a validation slot frees: PR 318 first, then 336, then 332,
+  then 325 (Sohail 2026-12-19), then oldest handover first. It splits
+  active (validation cap 3 minus already active) from `queued_cap`;
+  excess queues with one comment per PR/head, never a fourth lease.
+- Protected validators keep their handover: lease to another issue is
+  rejected by `idle_watchdog.py`, same-issue lease is the respawn path,
+  respawn dedupe key is pr+agent+head+level (guardrails) /
+  lane+issue+level+drop-epoch (watchdog, PR 336 caps slice).
+
+Fix loop 2026-12-19: negative active_validation clamps to 0 (cap 3 absolute in evaluate and order_validation_queue); string/bytes next_owners rejected; gemini-prefixed retired variants rejected; HANDOFF csv is unspaced (generator and classifier agree, spaced or duplicate owners uncountable); ACK timestamps must be real calendar times.
+
+Fix loop 2026-12-19 (pentest FAIL 7864013650): classify counts nothing
+when validators is empty; HANDOFF next owners must be known validators and
+non-retired; retired variants containing a gemini component (gemini2,
+google-gemini, x-gemini) are rejected by classify and all generators;
+unknown active_validation (None, bool, NaN, infinity, garbage) clamps to
+cap 3 with zero slots and never crashes or widens; ACK declared time must
+be within ten minutes of comment created_at (epoch or ISO-8601), missing
+created_at is uncountable.
+
+Retry-3 hardening (pentest 7864097891, defect 7864106074): non-finite or
+unparseable `created_at` fails closed; any slug containing the retired
+token (including `xgemini` suffix variants) never counts or generates;
+the template must be on the actual first line (leading blank lines bury
+it, spaces/tabs/CR normalisation only); `evaluate()` normalises epoch
+and ISO-8601 `created_at` through `_created_epoch` for sorting,
+handoff/ack/verdict times and respawn ages, failing closed on
+unparseable timestamps.
 
 ## Dispatcher caps — excess queues, never spawns over cap (#334)
 
