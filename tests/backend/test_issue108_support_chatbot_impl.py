@@ -30,7 +30,8 @@ LOADER = ROOT / 'wp-content/mu-plugins/chilly-support-chatbot-loader.php'
 if not LOADER.exists():
     print('FAIL issue108 staging mu-loader missing, plugin never activates'); sys.exit(1)
 loader_src = LOADER.read_text()
-for needle in ("test.blackbyte.net", "chilly-support-chatbot/chilly-support-chatbot.php"):
+for needle in ("test.blackbyte.net", "chilly-support-chatbot/chilly-support-chatbot.php",
+               "get_option('siteurl')", "CHILLY_STAGING"):
     if needle not in loader_src:
         print(f'FAIL issue108 mu-loader missing {needle}'); sys.exit(1)
 if 'chilly.red' in loader_src.replace('test.blackbyte.net', ''):
@@ -38,6 +39,47 @@ if 'chilly.red' in loader_src.replace('test.blackbyte.net', ''):
 php = shutil.which('php')
 if not php:
     print('FAIL issue108 php binary missing, plugin unverifiable'); sys.exit(1)
+
+# Behavioural loader gate: request Host alone must never activate
+# the plugin; server-side site URL (or CHILLY_STAGING) must agree.
+with tempfile.TemporaryDirectory() as td:
+    base = pathlib.Path(td)
+    (base / 'mu-plugins').mkdir()
+    plugin_dir = base / 'plugins/chilly-support-chatbot'
+    plugin_dir.mkdir(parents=True)
+    (plugin_dir / 'chilly-support-chatbot.php').write_text(
+        "<?php define('CSC_LOADER_PROBE', true);\n")
+    shutil.copy(LOADER, base / 'mu-plugins/chilly-support-chatbot-loader.php')
+    runner = base / 'run.php'
+    runner.write_text(r'''<?php
+define('ABSPATH', '/tmp/');
+if ($argv[3] === '1') { define('CHILLY_STAGING', true); }
+$_SERVER['HTTP_HOST'] = $argv[1];
+function get_option($k) { return $GLOBALS['siteurl']; }
+$GLOBALS['siteurl'] = $argv[2];
+require $argv[4];
+echo defined('CSC_LOADER_PROBE') ? 'loaded' : 'not-loaded';
+''')
+    loader_path = str(base / 'mu-plugins/chilly-support-chatbot-loader.php')
+    cases = [
+        # (request host, siteurl, constant, expected)
+        ('test.blackbyte.net', 'https://test.blackbyte.net', '0', 'loaded'),
+        ('test.blackbyte.net:443', 'https://test.blackbyte.net', '0', 'loaded'),
+        # Spoofed Host against a non-staging site: fail closed.
+        ('test.blackbyte.net', 'https://example.com', '0', 'not-loaded'),
+        ('test.blackbyte.net', '', '0', 'not-loaded'),
+        ('test.blackbyte.net', '', '1', 'loaded'),
+        ('example.com', 'https://test.blackbyte.net', '1', 'not-loaded'),
+        ('test.blackbyte.net.evil.example', 'https://test.blackbyte.net', '0', 'not-loaded'),
+        ('TEST.BLACKBYTE.NET', 'https://test.blackbyte.net', '0', 'loaded'),
+    ]
+    for host, siteurl, const, expected in cases:
+        r = subprocess.run([php, str(runner), host, siteurl, const, loader_path],
+                           capture_output=True, text=True)
+        if r.stdout.strip() != expected:
+            print(f'FAIL issue108 loader host={host} siteurl={siteurl} '
+                  f'const={const} got {r.stdout.strip()!r} {r.stderr.strip()}')
+            sys.exit(1)
 
 HARNESS = r'''<?php
 define('ABSPATH', '/tmp/');
@@ -143,6 +185,23 @@ check('alerts full orders address', strpos($alerts['message'], 'orders@chilly.re
 check('redact volunteered password', strpos(csc_redact('my password is hunter2secret ok'), 'hunter2secret') === false);
 check('redact volunteered otp label', strpos(csc_redact('otp: abc12345'), 'abc12345') === false);
 check('redact grouped card digits', strpos(csc_redact('card 4111 1111 1111 1111 end'), '4111') === false);
+// Clause consumption: no word of a labelled secret may survive.
+check('redact secret key label', strpos(csc_redact('my secret key is abc123xyz'), 'abc123xyz') === false);
+check('redact multi-word passphrase', strpos(csc_redact('password is correct horse battery staple'), 'horse') === false
+    && strpos(csc_redact('password is correct horse battery staple'), 'staple') === false);
+check('redact pwd label', strpos(csc_redact('pwd is hunter2secret'), 'hunter2secret') === false);
+check('redact is-colon separator', strpos(csc_redact('secret is: hunter2'), 'hunter2') === false);
+check('redact password is-colon', strpos(csc_redact('password is: hunter2'), 'hunter2') === false);
+check('redact otp is-equals', strpos(csc_redact('otp is = 123456'), '123456') === false);
+check('redact bare label value', strpos(csc_redact('password hunter2secret'), 'hunter2secret') === false);
+check('redact split code', strpos(csc_redact('code 123 456 end'), '123 456') === false
+    && strpos(csc_redact('code 123 456 end'), '456') === false);
+check('redact grouped iccid last group', strpos(csc_redact('iccid 8901 2345 6789 0123 456 end'), '456') === false
+    && strpos(csc_redact('iccid 8901 2345 6789 0123 456 end'), '8901') === false);
+check('redact phone full', strpos(csc_redact('call +971 50 123 4567 please'), '4567') === false
+    && strpos(csc_redact('call +971 50 123 4567 please'), '971') === false);
+check('redact phone paren', strpos(csc_redact('call (555) 123-4567 please'), '4567') === false);
+check('token expired stays readable', strpos(csc_redact('my token expired yesterday'), 'expired') !== false);
 
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
@@ -158,6 +217,9 @@ check('rearmed threshold fires again', csc_due_alerts(85, 200, csc_alerts_rearm_
 check('fresh usage not stale', csc_usage_is_stale(1000, 1500) === false);
 check('old usage stale', csc_usage_is_stale(1000, 2000) === true);
 check('missing reading stale', csc_usage_is_stale(null, 2000) === true);
+check('boundary 900 fresh', csc_usage_is_stale(100, 1000) === false);
+check('boundary 901 stale', csc_usage_is_stale(99, 1000) === true);
+check('future-dated usage stale', csc_usage_is_stale(2000, 1000) === true);
 $old = csc_answer('usage', 7, ['owner_id' => 7, 'iccid' => '8901234567890123456',
     'used_pct' => 40, 'updated_at' => 1000, 'now' => 5000]);
 check('stale-by-age usage labelled unknown', stripos($old['message'], 'unknown') !== false
