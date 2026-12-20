@@ -54,6 +54,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue111_all_destinations_p
 if r.returncode: fails.append('issue111: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue215_affiliate_landing.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue215: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue216_reseller_landing.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue216: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_cli_mcp_browser_priority.py'],capture_output=True,text=True)
 if r.returncode: fails.append('cli_mcp_browser_priority: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_autonomous_overnight.py'],capture_output=True,text=True)
