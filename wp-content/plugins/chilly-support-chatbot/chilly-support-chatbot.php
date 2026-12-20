@@ -99,20 +99,11 @@ function csc_redact($text) {
         . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
         . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
         . '|pins?|phrases?|assertions?|signatures?|sig|hmac|sessions?|auths?'
-        . '|cookies?|bearers?|authorizations?|[a-z0-9]*[a-z]?srfs?|nonces?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
-        . '|fingerprints?)'
-        // Concatenated lowercase spelling of the same suffixed
-        // labels ("noncevalue", "csrfvalue", "anticsrfvalue",
-        // "tokenhash"): no separator and no camelCase boundary,
-        // so neither family above matches. Same base family and
-        // same tails, never a new enumerated list; "keys?" is
-        // excluded so the generic data term "keyvalue pairs"
-        // stays readable prose.
-        . '|(?:(?:[a-z0-9]+[-_.])*(?:my|app)?)(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
-        . '|credentials?|codes?|passphrases?|passcodes?|otps?'
-        . '|pins?|phrases?|signatures?|sig|hmac|sessions?|auths?'
-        . '|cookies?|bearers?|authorizations?|[a-z0-9]*[a-z]?srfs?|nonces?)(?:values?|hash(?:es)?|ids?|digests?'
-        . '|fingerprints?)'
+        . '|cookies?|bearers?|authorizations?|[a-z0-9]*[a-z]?srfs?|nonces?'
+        . '|(?:card[-_. ]?)?(?:cvv|cvc)2?|totps?|psk|seeds?|mnemonics?'
+        . '|keystores?|truststores?|keyfiles?|salts?|hash(?:es)?|verifiers?'
+        . '|responses?|answers?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|fingerprints?|data|text|string|material|content)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
@@ -122,10 +113,15 @@ function csc_redact($text) {
         . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?|assertions?|nonces?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
         . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Nonces?|Challenges?|Verifiers?|Answers?|Questions?|Responses?|Hash|Value|Id|Digest|Fingerprint|Keystores?|Truststores?|Keyfiles?'
-        . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
+        . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?|Data|Text|String|Material|Content))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
         . '|(?:bearer|csrf|xsrf)tokens?|(?:[a-z0-9]+)?middlewaretokens?'
+        . '|(?:nonce|csrf|xsrf|password|passwd|secret|token|credential'
+        . '|assertion|signature|session|auth|cookie|bearer|salt|hash'
+        . '|challenge|verifier|answer|response|seed|mnemonic|keystore'
+        . '|totp|cvv|cvc|psk|sig|hmac)'
+        . '(?:values?|hash(?:es)?|ids?|digests?|fingerprints?|data|text|string|material|content)'
         . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|nonces?|dsn|vault|kubeconfig|sessions?|bearers?)'
         . '|(?:db|user|admin|account|login|wifi|my)'
@@ -150,6 +146,12 @@ function csc_redact($text) {
     // "connection string help", "vault door") stays readable.
     $container = '(?:dsn|connection[-_ ]?strings?|conn[-_]?str'
         . '|kubeconfig|service[-_ ]?accounts?|vault)';
+    // Standalone strong bases in config form only (colon/equals/
+    // quoted/XML/define): "salt: X", "<hash>X</hash>" redact,
+    // while prose ("hash browns", "the response is slow",
+    // "pass the salt") stays readable.
+    $config_only = '(?:salts?|hash(?:es)?|challenges?|verifiers?'
+        . '|answers?|responses?|sig)';
     // Pasted auth material redacts regardless of label adjacency:
     // Authorization credentials under any scheme (Digest carries
     // several parameters, so consume the rest of the line), bare
@@ -202,7 +204,7 @@ function csc_redact($text) {
     // DB_PASSWORD=): any *_PASSWORD/*_SECRET/*_TOKEN name.
     $text = preg_replace(
         '/\b((?:SSHPASS|PGPASSWORD'
-        . '|[A-Z][A-Z0-9_]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY|AUTH|CREDENTIALS?(?:_JSON)?|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE|KUBECONFIG|DSN|VAULT|SESSION|BEARER)'
+        . '|[A-Z][A-Z0-9_]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY|AUTH|CREDENTIALS?(?:_JSON)?|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE|KUBECONFIG|DSN|VAULT|SESSION|BEARER|SALT|HASH|VERIFIER|ANSWER|RESPONSE|SIG|CVV|CVC|TOTP|PSK|MNEMONIC)'
         . '|[A-Z][A-Z0-9]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|CREDENTIALS?|AUTH|KEY|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE|DSN|VAULT|KUBECONFIG|SESSION|BEARER)|KUBECONFIG)'
         . '\s*=\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/',
         '$1[redacted]', $text);
@@ -349,7 +351,7 @@ function csc_redact($text) {
         '#(\bhttps?://[^\s/]+(?:/[^\s/]+)*?/(?:password[-_]?reset'
         . '|reset[-_]?password|reset|verify|verification|confirm'
         . '|activate|activation|magic[-_]?link|magic|hook|invite'
-        . '|auths?|tokens?|api[-_]?key|access[-_]?token|credentials?|secrets?|sessions?|passwords?|reset[-_]?tokens?)/)'
+        . '|auths?|tokens?|api[-_]?key|access[-_]?token|credentials?|secrets?|sessions?|passwords?|reset[-_]?tokens?|otps?|codes?|callback|oauth|recovery(?:[-_]?codes?)?|otp[-_]?codes?)/)'
         . '(?!(?:login|logout|help|docs|documentation|page|index)\b)[^\s/?\#]+#i',
         '$1[redacted]', $text);
     // Telegram bot tokens: numeric bot id, colon, AA-prefixed key.
@@ -389,7 +391,7 @@ function csc_redact($text) {
     // PHP config canonical forms: define('DB_PASSWORD', 'x') and
     // $cfg['blowfish_secret'] = 'x' put a comma/bracket between the
     // quoted label and the quoted value, breaking label adjacency.
-    $config_label = '(?:' . $label . '|' . $container . ')';
+    $config_label = '(?:' . $label . '|' . $container . '|' . $config_only . ')';
     foreach (["'", '"'] as $lq) {
         foreach (["'", '"'] as $vq) {
             $text = preg_replace(
@@ -504,7 +506,7 @@ function csc_redact($text) {
     // namespace prefix ("<wsse:Password>", "<saml:Assertion>").
     $text = preg_replace(
         '/<((?:[A-Za-z][A-Za-z0-9_.-]*:)?_*(?:' . $label
-        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $container . '))'
+        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $container . '|' . $config_only . '))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
@@ -514,7 +516,7 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
+        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $container . '|' . $config_only . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
     // Bare session/auth/csrf/xsrf/nonce labels, and joined labels
@@ -524,7 +526,7 @@ function csc_redact($text) {
     // enabled", "nonce protection is enabled")
     // stays readable. Quoted forms above.
     $text = preg_replace(
-        '/\b(_*(?:session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?))["\']?\s*[:=]\s*'
+        '/\b(_*(?:session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $config_only . '))["\']?\s*[:=]\s*'
         . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
@@ -548,6 +550,14 @@ function csc_redact($text) {
         . '(?!(?:planting|the|this|that|it|me|us|along|through|over'
         . '|phrase|phrases|words?|is|are|was|to|for|a|an|my|your'
         . '|help|please|message|salt|along)\b)'
+        . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
+    // Bare joined anti-csrf labels ("anti_csrf X", "anticsrf X")
+    // are volunteered values; prose continuations stay readable.
+    $text = preg_replace(
+        '/\b(_*(?:anti[-_.]?|[a-z0-9]+[-_.])[a-z]?srfs?)\s+'
+        . '(?!(?:protection|is|are|was|enabled|disabled|missing|value'
+        . '|token|check|validation|header|cookie|form|page|help)\b)'
         . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // Bare strong label: adjacency is a volunteered secret whatever
