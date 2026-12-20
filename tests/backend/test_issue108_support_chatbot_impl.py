@@ -1002,6 +1002,29 @@ check('redact xml xsrf element', strpos(csc_redact('<xsrf>abcdefghij</xsrf>'), '
 check('csrf protection prose still readable', strpos(csc_redact('csrf protection is enabled on the form'), 'protection') !== false);
 check('csrf value missing prose still readable', strpos(csc_redact('the csrf value is missing from the form'), 'missing') !== false);
 
+// Defect FAIL 7885970394: nonce labels absent from every family.
+check('redact nonce_value label', strpos(csc_redact('nonce_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact nonce_hash bare', strpos(csc_redact('nonce_hash abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore nonce_value bare', strpos(csc_redact('_nonce_value abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted nonce_value JSON', strpos(csc_redact('{"nonce_value":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"nonce_value":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml nonce_value element', strpos(csc_redact('<nonce_value>abcdefghij</nonce_value>'), 'abcdefghij') === false);
+check('redact nonce_digest label', strpos(csc_redact('nonce_digest=abcdefghij end'), 'abcdefghij') === false);
+check('redact nonce_fingerprint label', strpos(csc_redact('nonce_fingerprint: abcdefghij end'), 'abcdefghij') === false);
+check('redact nonces_value label', strpos(csc_redact('nonces_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed my_nonce_value label', strpos(csc_redact('my_nonce_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact camel nonceValue label', strpos(csc_redact('nonceValue: abcdefghij end'), 'abcdefghij') === false);
+check('redact joined wp_nonce label', strpos(csc_redact('wp_nonce: abcdefghij end'), 'abcdefghij') === false);
+check('redact nonce config separator', strpos(csc_redact('nonce: abcdefghij end'), 'abcdefghij') === false);
+check('redact nonce config equals', strpos(csc_redact('nonce=abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore nonce config', strpos(csc_redact('_nonce: abcdefghij end'), 'abcdefghij') === false);
+check('redact nonce is separator', strpos(csc_redact('nonce is abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted nonce JSON', strpos(csc_redact('{"nonce":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"nonce":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml nonce element', strpos(csc_redact('<nonce>abcdefghij</nonce>'), 'abcdefghij') === false);
+check('nonce protection prose still readable', strpos(csc_redact('nonce protection is enabled on the form'), 'protection') !== false);
+check('nonce value missing prose still readable', strpos(csc_redact('the nonce value is missing from the form'), 'missing') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
