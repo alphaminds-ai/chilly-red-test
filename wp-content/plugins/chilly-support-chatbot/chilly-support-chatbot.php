@@ -66,10 +66,10 @@ function csc_redact($text) {
     // weak labels ("token expired") stay readable. Concatenated
     // lowercase forms ("secretkey", "privatekey", "apikey") redact
     // via enumerated prefixes, never a bare suffix match.
-    $strong = '(?:password|passphrase|passcode|passwd|pwd'
-        . '|api[-_ ]?key|secret(?:[-_ ]key)?|private[-_ ]key'
-        . '|access_token|one_time_code|activation_code'
-        . '|verification_code|security_code|auth_code'
+    $strong = '(?:passwords?|passphrases?|passcodes?|passwd|pwd'
+        . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
+        . '|access_tokens?|one_time_codes?|activation_codes?'
+        . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
         . '(?:keys?|secrets?|tokens?|password|passwd|code|pwd'
         . '|passphrase|passcode|otp|credentials?|pin|phrase)'
