@@ -49,16 +49,27 @@ function csc_redact($text) {
     // Labelled secrets first. With a separator ("password is X",
     // "secret is: X", "api key = X") consume the rest of the clause,
     // so multi-word passphrases cannot leak past the first token.
-    $label = '(?:password|passphrase|passcode|pwd|otp|one[- ]time code'
-        . '|activation code|verification code|security code|auth code'
-        . '|api[- ]?key|secret(?:\s+key)?|private key|access token|token)';
+    // A period inside the value ("correct.horse staple") is part of
+    // the clause; only a period starting a new sentence ends it.
+    $clause = '(?:[^\n.;!?]|\.(?=\S))+';
+    $strong = '(?:password|passphrase|passcode|pwd'
+        . '|api[- ]?key|secret(?:\s+key)?|private key)';
+    $weak = '(?:otp|one[- ]time code|activation code'
+        . '|verification code|security code|auth code'
+        . '|access token|token)';
+    $label = '(?:' . $strong . '|' . $weak . ')';
     $text = preg_replace(
-        '/\b(' . $label . ')\b(?:\s*(?:is|:|=|-)\s*)+[^\n.;!?]+/i',
+        '/\b(' . $label . ')\b(?:\s*(?:is|:|=|-)\s*)+' . $clause . '/i',
         '$1 [redacted]', $text);
-    // Bare "label value" only when the value looks like a secret
+    // Bare strong label: adjacency is a volunteered secret whatever
+    // it contains ("password correcthorse"), so consume the clause.
+    $text = preg_replace(
+        '/\b(' . $strong . ')\s+' . $clause . '/i',
+        '$1 [redacted]', $text);
+    // Bare weak label only when the value looks like a secret
     // (contains a digit), so "token expired" stays readable.
     $text = preg_replace(
-        '/\b(' . $label . ')\s+(?=\S*\d)\S+/i', '$1 [redacted]', $text);
+        '/\b(' . $weak . ')\s+(?=\S*\d)\S+/i', '$1 [redacted]', $text);
     $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
     // Phone numbers and grouped long identifiers (card, ICCID) in
     // full, including the last group; then split one-time codes.
