@@ -91,7 +91,7 @@ function csc_redact($text) {
         . '|backup[- ]codes?'
         . '|(?:signing|encryption|access|ssh)[- ]keys?'
         . '|(?:seed|recovery)[- ]phrases?'
-        . '|pass[-_.\/ ](?:phrases?|words?)|seed[- ]words?'
+        . '|pass[-_.\/~|+ ](?:phrases?|words?)|seed[- ]words?'
         . '|recovery[- ]codes?|recovery[- ]seeds?|mnemonics?'
         . '|security[- ]answers?'
         . '|_?(?:[a-z0-9]+[._-])?session[-_.]?ids?|sessionids?'
@@ -106,7 +106,7 @@ function csc_redact($text) {
         . '|access_tokens?|one_time_codes?|activation_codes?'
         . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
-        . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?|assertions?|challenges?|(?:cvv|cvc)2?|keystores?|truststores?|keyfiles?|salts?'
+        . '(?:keys?|secrets?|tokens?|passwords?|passwds?|pass|codes?|pwds?|assertions?|challenges?|(?:cvv|cvc)2?|keystores?|truststores?|keyfiles?|salts?'
         . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?|assertions?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
         . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Challenges?|Verifiers?|Answers?|Questions?|Responses?|Hash|Value|Id|Digest|Fingerprint|Keystores?|Truststores?|Keyfiles?'
@@ -115,7 +115,7 @@ function csc_redact($text) {
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
         . '|(?:bearer|csrf|xsrf)tokens?'
         . '|(?:otp|verification|auth|security|activation)codes?'
-        . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?)'
+        . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|dsn|vault|kubeconfig|sessions?|bearers?)'
         . '|(?:db|user|admin|account|login|wifi|my)'
         . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?'
         . '|codes?|pins?|phrases?))';
@@ -157,6 +157,12 @@ function csc_redact($text) {
     $text = preg_replace(
         '/(\$ANSIBLE_VAULT;[^\n]*)(?:\n[0-9a-fA-F]{16,})+/',
         "$1\n[redacted]", $text);
+    // PuTTY private key files: Private-Lines body and Private-MAC.
+    $text = preg_replace(
+        '/(Private-Lines:\s*\d+\n)(?:(?![A-Za-z-]+:)[A-Za-z0-9+\/=]+\n?)+/i',
+        "$1[redacted]\n", $text);
+    $text = preg_replace(
+        '/(Private-MAC:\s*)\S+/i', '$1[redacted]', $text);
     // Authorization: consume rest of line unconditionally, any
     // scheme charset (dotted/plus schemes included).
     // Leading underscores are part of the pasted header name
@@ -166,6 +172,8 @@ function csc_redact($text) {
     // exactly like the label patterns.
     $text = preg_replace(
         '/\b(_*Authorization\s*:\s*)[^\n]+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(_*WWW-Authenticate\s*:\s*)[^\n]+/i', '$1[redacted]', $text);
     $text = preg_replace(
         '/\b(_*X-Auth(?:-[A-Za-z]+)*\s*:\s*)[^\n]+/i',
         '$1[redacted]', $text);
@@ -182,8 +190,8 @@ function csc_redact($text) {
     // DB_PASSWORD=): any *_PASSWORD/*_SECRET/*_TOKEN name.
     $text = preg_replace(
         '/\b((?:SSHPASS|PGPASSWORD'
-        . '|[A-Z][A-Z0-9_]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY|AUTH|CREDENTIALS?(?:_JSON)?|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE|KUBECONFIG)'
-        . '|[A-Z][A-Z0-9]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|CREDENTIALS?|AUTH|KEY|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE)|KUBECONFIG)'
+        . '|[A-Z][A-Z0-9_]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY|AUTH|CREDENTIALS?(?:_JSON)?|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE|KUBECONFIG|DSN|VAULT|SESSION|BEARER)'
+        . '|[A-Z][A-Z0-9]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|CREDENTIALS?|AUTH|KEY|ASSERTION|CODE|PIN|OTP|SEED|CHALLENGE|VERIFIER|KEYSTORE|DSN|VAULT|KUBECONFIG|SESSION|BEARER)|KUBECONFIG)'
         . '\s*=\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/',
         '$1[redacted]', $text);
     // Bare Basic credentials: plain user:password, or base64
@@ -231,6 +239,9 @@ function csc_redact($text) {
     $text = preg_replace(
         '/(\bcurl\b[^\n]*?\s(?:-u\s*|--user(?:\s+|=))[^\s:]+:)[^\s]+/i',
         '$1[redacted]', $text);
+    $text = preg_replace(
+        '/(\s--user(?:\s+|=)[^\s:]+:)[^\s]+/i',
+        '$1[redacted]', $text);
     // URL userinfo password (any scheme: https, postgres, mysql):
     // scheme://user:password@host keeps scheme/user/host readable.
     $text = preg_replace(
@@ -258,6 +269,9 @@ function csc_redact($text) {
             }
             return $m[1] . $m[2] . $m[3] . ($m[4] ?? '') . '[redacted]';
         }, $text);
+    $text = preg_replace(
+        '/\b(htpasswd\s+)(?![-\s])(?=\S*\d|\S{8,}\b)\S+/i',
+        '$1[redacted]', $text);
     $text = preg_replace_callback(
         '/\b(htpasswd\s+)((?:-[a-z]+\s+)?)(\S+\s+)(\S+)/i',
         function ($m) {
@@ -323,7 +337,7 @@ function csc_redact($text) {
         '#(\bhttps?://[^\s/]+(?:/[^\s/]+)*?/(?:password[-_]?reset'
         . '|reset[-_]?password|reset|verify|verification|confirm'
         . '|activate|activation|magic[-_]?link|magic|hook|invite'
-        . '|auth|token|api[-_]?key|access[-_]?token|credentials?|secrets?|session)/)'
+        . '|auths?|tokens?|api[-_]?key|access[-_]?token|credentials?|secrets?|sessions?|passwords?|reset[-_]?tokens?)/)'
         . '(?!(?:login|logout|help|docs|documentation|page|index)\b)[^\s/?\#]+#i',
         '$1[redacted]', $text);
     // Telegram bot tokens: numeric bot id, colon, AA-prefixed key.
@@ -350,7 +364,8 @@ function csc_redact($text) {
         . '|sq0[a-z]{3}-[A-Za-z0-9_-]{10,}'
         . '|(?:re|pcsk|sbp|nfp|sntrys|phx)_[A-Za-z0-9_-]{10,}'
         . '|AT[AC]TT[A-Za-z0-9_-]{10,}|CFPAT-[A-Za-z0-9_-]{10,}'
-        . '|hv[bsr]\.[A-Za-z0-9_-]{10,})\b/',
+        . '|hv[bsr]\.[A-Za-z0-9_-]{10,}|pscale_tkn_[A-Za-z0-9_-]{10,}'
+        . '|csk-[A-Za-z0-9_-]{10,}|fw_[A-Za-z0-9_-]{10,}|mfa\.[A-Za-z0-9_-]{10,})\b/',
         '[redacted]', $text);
     // Password-hash material redacts by shape, no label needed:
     // bcrypt, sha512crypt/sha256crypt/md5crypt, argon2 PHC strings.
@@ -362,22 +377,35 @@ function csc_redact($text) {
     // PHP config canonical forms: define('DB_PASSWORD', 'x') and
     // $cfg['blowfish_secret'] = 'x' put a comma/bracket between the
     // quoted label and the quoted value, breaking label adjacency.
+    $config_label = '(?:' . $label . '|' . $container . ')';
+    foreach (["'", '"'] as $lq) {
+        foreach (["'", '"'] as $vq) {
+            $text = preg_replace(
+                '/(\bdefine\s*\(\s*' . $lq . '_*(?:' . $config_label . ')'
+                . $lq . '\s*,\s*' . $vq . ')'
+                . '(?:\\\\.|[^' . $vq . '])*(' . $vq . ')/i',
+                '$1[redacted]$2', $text);
+            $text = preg_replace(
+                '/(\[\s*' . $lq . '_*(?:' . $config_label . ')'
+                . $lq . '\s*\]\s*=\s*' . $vq . ')'
+                . '(?:\\\\.|[^' . $vq . '])*(' . $vq . ')/i',
+                '$1[redacted]$2', $text);
+        }
+    }
+    // PHP variable assignment with a secret-bearing name
+    // ($db_pass, $salt, $authKey): value quoted or bare.
     $text = preg_replace(
-        '/(\bdefine\s*\(\s*\'_*(?:' . $label . ')\'\s*,\s*\')'
-        . '(?:\\\\.|[^\'])*(\')/i',
-        '$1[redacted]$2', $text);
+        '/(\$(?:salt|pass|password|secret|token|dsn|vault)\s*=\s*)'
+        . '(?:"(?:\\\\.|[^"])*"|\'(?:\\\\.|[^\'])*\'|[^\s;]+)/i',
+        '$1[redacted]', $text);
     $text = preg_replace(
-        '/(\bdefine\s*\(\s*"_*(?:' . $label . ')"\s*,\s*")'
-        . '(?:\\\\.|[^"])*(")/i',
-        '$1[redacted]$2', $text);
-    $text = preg_replace(
-        '/(\[\s*\'_*(?:' . $label . ')\'\s*\]\s*=\s*\')'
-        . '(?:\\\\.|[^\'])*(\')/i',
-        '$1[redacted]$2', $text);
-    $text = preg_replace(
-        '/(\[\s*"_*(?:' . $label . ')"\s*\]\s*=\s*")'
-        . '(?:\\\\.|[^"])*(")/i',
-        '$1[redacted]$2', $text);
+        '/(\$[A-Za-z_][A-Za-z0-9_]*'
+        . '(?:(?i:_(?:pass|password|passwd|secret|token|key|salt|auth|credential|dsn|vault)(?:_|$))'
+        . '|(?-i:(?:Pass|Password|Secret|Token|Key|Salt|Auth)(?:[A-Z]|$))'
+        . '|(?i:^(?:pass|password|salt|secret|token|dsn|vault)$))'
+        . '[A-Za-z0-9_]*\s*=\s*)'
+        . '(?:"(?:\\\\.|[^"])*"|\'(?:\\\\.|[^\'])*\'|[^\s;]+)/',
+        '$1[redacted]', $text);
     // Credential-container labels, separator form only.
     $text = preg_replace(
         '/\b(_*' . $container . '\s*[:=]\s*)'
