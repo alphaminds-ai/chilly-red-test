@@ -96,7 +96,7 @@ function csc_redact($text) {
         . '|client[-_.]?assertions?|xsrf[-_ ]?tokens?'
         . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?'
         . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
-        . '|pins?|phrases?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|pins?|phrases?|assertions?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
         . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
@@ -104,7 +104,7 @@ function csc_redact($text) {
         . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
         . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
-        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?)'
+        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?|assertions?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
         . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Verifiers?|Answers?|Responses?|Hash|Value|Id|Digest|Fingerprint'
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
@@ -150,13 +150,18 @@ function csc_redact($text) {
         "$1\n[redacted]", $text);
     // Authorization: consume rest of line unconditionally, any
     // scheme charset (dotted/plus schemes included).
+    // Leading underscores are part of the pasted header name
+    // ("_authorization:", "_cookie:", "_bearer:"): the word
+    // boundary cannot match between "_" and the name, so every
+    // header pattern below allows optional leading underscores,
+    // exactly like the label patterns.
     $text = preg_replace(
-        '/\b(Authorization\s*:\s*)[^\n]+/i', '$1[redacted]', $text);
+        '/\b(_*Authorization\s*:\s*)[^\n]+/i', '$1[redacted]', $text);
     $text = preg_replace(
-        '/\b(X-Auth(?:-[A-Za-z]+)*\s*:\s*)[^\n]+/i',
+        '/\b(_*X-Auth(?:-[A-Za-z]+)*\s*:\s*)[^\n]+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
-        '/\b((?:Authorization|X-Auth(?:-[A-Za-z]+)*)\s*=\s*)[^&\n;,}]+/i',
+        '/\b((_*(?:Authorization|X-Auth(?:-[A-Za-z]+)*))\s*=\s*)[^&\n;,}]+/i',
         '$1[redacted]', $text);
     // Signature-family assignment labels (equals/colon/quoted);
     // bare prose ("signature is missing") stays readable.
@@ -225,9 +230,9 @@ function csc_redact($text) {
         '/(\bsshpass\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
-        '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
+        '/\b(_*Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
     $text = preg_replace(
-        '/\b(Bearer\s+)(?=\S*\d|[\w-]{4,}\b)\S+/i',
+        '/\b(_*Bearer\s+)(?=\S*\d|[\w-]{4,}\b)\S+/i',
         '$1[redacted]', $text);
     // JWT (3 segments) and JWE (5 segments) share the eyJ header.
     $text = preg_replace(
@@ -275,7 +280,7 @@ function csc_redact($text) {
         . '|sq0[a-z]{3}-[A-Za-z0-9_-]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
-        '/\b((?:Set-)?Cookie2?(?:\s*:\s*|\s+))([^\n]*)/i',
+        '/\b(_*(?:Set-)?Cookie2?(?:\s*:\s*|\s+))([^\n]*)/i',
         function ($m) {
             // Quoted cookie values consumed whole, spaces included.
             $out = preg_replace(
@@ -307,13 +312,13 @@ function csc_redact($text) {
     // with separator (session_id, sessionId, ASP.NET_SessionId).
     $text = preg_replace(
         '/\b((?:[A-Za-z0-9]+[._-])?session[-_.]?id)'
-        . '(?:\s*[:=]\s*|\s+)(?:"[^"]*"|[^;\s&]+)/i',
+        . '(?:\s*[:=]\s*|\s+)(?:"[^"]*"|[^;\s&,}"\']+)/i',
         '$1 [redacted]', $text);
     $text = preg_replace(
         '/\b((?:PHPSESSID|JSESSIONID|connect\.sid|sid'
         . '|wordpress_(?:logged_in|sec)_[A-Za-z0-9]+'
         . '|session(?:id)?)\s*=\s*)'
-        . '(?:"(?:\\\\.|[^"])*"|[^;\s&]+)/i',
+        . '(?:"(?:\\\\.|[^"])*"|[^;\s&,}"\']+)/i',
         '$1[redacted]', $text);
     // XML config elements carry the value between tags, where
     // label/separator patterns miss it. Element names derive from
@@ -332,7 +337,7 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(_*(?:(?:authorization|signature|sig|hmac|sid|session|auth)|' . $label . '))\1(\s*[:=]\s*)(["\'])'
+        '/(["\'])(_*(?:(?:authorization|cookie|bearer|signature|sig|hmac|sid|session|auth)|' . $label . '))\1(\s*[:=]\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
     // Bare session/auth labels redact only in config form
