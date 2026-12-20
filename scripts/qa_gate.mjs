@@ -221,7 +221,17 @@ async function runCell(scheme,w,p){
           const sel=[...document.querySelectorAll('select')].filter(vis)[idx];
           if(!sel||sel.options.length<2)return null;
           const label=(sel.getAttribute('aria-label')||sel.name||sel.id||sel.className||'select').trim().slice(0,60);
-          return {label,value:sel.value,next:sel.options[sel.selectedIndex===1?0:1].value,
+          // Issue #382: the device-checker lock select's effect depends
+          // on its model sibling input. Exercise it as a user would --
+          // model first, then lock -- instead of exempting the select
+          // from the no-effect check. Model is cleared on restore.
+          const box=sel.closest('[data-cpui-device-check]');
+          let modelFilled=false;
+          if(box){const model=box.querySelector('.cpui-device-model');
+            if(model&&!model.value){model.value='iPhone 15';modelFilled=true;
+              model.dispatchEvent(new Event('input',{bubbles:true}));
+              model.dispatchEvent(new Event('change',{bubbles:true}));}}
+          return {label,value:sel.value,modelFilled,next:sel.options[sel.selectedIndex===1?0:1].value,
             snap:document.body.innerText.slice(0,4000)+'|'+JSON.stringify({...localStorage})+'|'+document.cookie}},i).catch(()=>null);
         if(!info)continue;
         const navBefore=navCount;
@@ -234,9 +244,11 @@ async function runCell(scheme,w,p){
           if(navCount!==navBefore||after!==info.snap)break;}
         if(navCount===navBefore&&after===info.snap)bad.push('select-no-effect:'+info.label);
         // Restore the original value (e.g. currency back to USD) for later checks.
-        await page.evaluate(({idx,val})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
-          const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel||sel.value===val)return;
-          sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))},{idx:i,val:info.value}).catch(()=>{});
+        await page.evaluate(({idx,val,modelFilled})=>{const vis=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+          const sel=[...document.querySelectorAll('select')].filter(vis)[idx]; if(!sel)return;
+          if(sel.value!==val){sel.value=val; sel.dispatchEvent(new Event('input',{bubbles:true})); sel.dispatchEvent(new Event('change',{bubbles:true}))}
+          if(modelFilled){const box=sel.closest('[data-cpui-device-check]');const model=box&&box.querySelector('.cpui-device-model');
+            if(model){model.value='';model.dispatchEvent(new Event('input',{bubbles:true}));model.dispatchEvent(new Event('change',{bubbles:true}))}}},{idx:i,val:info.value,modelFilled:info.modelFilled}).catch(()=>{});
         await page.waitForTimeout(450); await page.waitForLoadState('domcontentloaded',{timeout:5000}).catch(()=>{});
       }
       if(new URL(page.url()).pathname!==p&&p!=='/checkout/'){await page.goto(base+p,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>{});await page.waitForTimeout(800)}

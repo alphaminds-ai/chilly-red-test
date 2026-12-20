@@ -11,6 +11,10 @@ checks = {
  'bounded-evaluate': 'setDefaultTimeout(15000)' in qa,
  'step-timeout': 'timeout-minutes: 15' in ci.split('Run QA gate')[0].split('qa:')[-1] or "QA_DEADLINE_MS: '720000'" in ci,
  'required-job-name-kept': 'name: QA gate (Playwright)' in ci,
+ # Issue #382: device-checker lock select effect depends on the model
+ # sibling input; probe must set a model first (user journey), not
+ # exempt the select from the no-effect check.
+ 'device-checker-model-context': 'data-cpui-device-check' in qa and 'cpui-device-model' in qa and 'select-no-effect' in qa,
 }
 bad = [k for k,v in checks.items() if not v]
 print('qa_gate_timeout', 'FAIL '+','.join(bad) if bad else f'ok ({len(checks)} checks)')

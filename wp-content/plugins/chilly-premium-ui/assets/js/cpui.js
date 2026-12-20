@@ -628,6 +628,14 @@
      selected = no gate, checkout works as before. */
   function cpuiDeviceCheck(model, lock) {
     var m = String(model || '').toLowerCase().trim();
+    // Issue #382: the lock answer alone must have an effect. A
+    // carrier-locked phone cannot use another carrier's eSIM whatever
+    // the model, and confirming unlocked without a model prompts for
+    // the model instead of silently doing nothing (QA
+    // select-no-effect). Unsure with no model stays silent: that is
+    // the initial state and checkout must remain ungated.
+    if (!m && lock === 'locked') return { status: 'not-compatible', message: 'Not compatible yet: a carrier-locked phone cannot use another carrier\u2019s eSIM. Ask your carrier to unlock it first, then check again.' };
+    if (!m && lock === 'unlocked') return { status: 'incomplete', message: 'Enter your device model above to finish the check. Carrier-unlocked is only half of it: the model must also support eSIM.' };
     if (!m) return { status: 'none', message: '' };
     var base = 'unknown';
     var num;
