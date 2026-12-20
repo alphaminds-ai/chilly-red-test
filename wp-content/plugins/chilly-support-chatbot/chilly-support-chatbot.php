@@ -136,7 +136,7 @@ function csc_redact($text) {
         '$1[redacted]', $text);
     // curl -u/--user user:password.
     $text = preg_replace(
-        '/(\bcurl\b[^\n]*?\s(?:-u|--user)(?:\s+|=)[^\s:]+:)[^\s]+/i',
+        '/(\bcurl\b[^\n]*?\s(?:-u\s*|--user(?:\s+|=))[^\s:]+:)[^\s]+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
         '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
@@ -147,7 +147,7 @@ function csc_redact($text) {
         '/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
         '[redacted]', $text);
     $text = preg_replace(
-        '/\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}'
+        '/\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|gh[opusr]_[A-Za-z0-9]{20,}'
         . '|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}'
         . '|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}'
         . '|glpat-[A-Za-z0-9_-]{10,}|AIza[A-Za-z0-9_-]{10,}'
@@ -155,14 +155,15 @@ function csc_redact($text) {
         . '|npm_[A-Za-z0-9]{10,}|pypi-[A-Za-z0-9_-]{10,}'
         . '|dapi[A-Za-z0-9]{10,}|hf_[A-Za-z0-9]{10,}'
         . '|r8_[A-Za-z0-9]{10,}|dop_v1_[A-Za-z0-9]{10,}'
-        . '|xai-[A-Za-z0-9_-]{10,})\b/',
+        . '|xai-[A-Za-z0-9_-]{10,}|sk_(?:live|test)_[A-Za-z0-9]{10,}'
+        . '|whsec_[A-Za-z0-9]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
         '/\b((?:Set-)?Cookie\s*:?\s+)([^\n]*)/i',
         function ($m) {
             // Quoted cookie values consumed whole, spaces included.
             return $m[1] . preg_replace(
-                '/([A-Za-z0-9_.\-]+=)(?:"(?:\\\\.|[^"])*"'
+                '/([A-Za-z0-9_.\-]+\s*=\s*)(?:"(?:\\\\.|[^"])*"'
                 . "|'(?:\\\\.|[^'])*'|[^;\s]+)/",
                 '$1[redacted]', $m[2]);
         }, $text);
@@ -183,9 +184,10 @@ function csc_redact($text) {
     $text = preg_replace(
         '/<((?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
         . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?'
-        . '|auth[-_]?tokens?)'
+        . '|auth[-_]?tokens?|session[-_.]?ids?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Tokens?|Secrets?|Keys?|Passwords?|Credentials?)))'
+        . '(?:Tokens?|Secrets?|Keys?|Passwords?|Credentials?))'
+        . '|(?-i:sessionIds?))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
