@@ -99,7 +99,7 @@ function csc_redact($text) {
         . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
         . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
         . '|pins?|phrases?|assertions?|signatures?|sig|hmac|sessions?|auths?'
-        . '|cookies?|bearers?|authorizations?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|cookies?|bearers?|authorizations?|[a-z]?srfs?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
         . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
@@ -492,7 +492,7 @@ function csc_redact($text) {
     // namespace prefix ("<wsse:Password>", "<saml:Assertion>").
     $text = preg_replace(
         '/<((?:[A-Za-z][A-Za-z0-9_.-]*:)?_*(?:' . $label
-        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|' . $container . '))'
+        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|[a-z]?srf|' . $container . '))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
@@ -502,14 +502,15 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
+        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|[a-z]?srf|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
-    // Bare session/auth labels redact only in config form
-    // ("session: X", "auth=X"); prose ("auth is required",
-    // "session expired") stays readable. Quoted forms above.
+    // Bare session/auth/csrf/xsrf labels redact only in config
+    // form ("session: X", "auth=X", "csrf: X"); prose ("auth is
+    // required", "session expired", "csrf protection is enabled")
+    // stays readable. Quoted forms above.
     $text = preg_replace(
-        '/\b(_*(?:session|auth))["\']?\s*[:=]\s*'
+        '/\b(_*(?:session|auth|[a-z]?srf))["\']?\s*[:=]\s*'
         . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
