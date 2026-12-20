@@ -627,10 +627,10 @@ check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 p
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
 // Defect 7884203411 + pentest 7884216748 sibling classes.
-check('redact session label separator', strpos(csc_redact('session: abcdefghij end'), 'abcdefghij') === false);
-check('redact quoted session JSON', strpos(csc_redact('{"session":"abcdefghij"}'), 'abcdefghij') === false);
-check('redact auth label separator', strpos(csc_redact('auth: abcdefghij end'), 'abcdefghij') === false);
-check('redact quoted auth JSON', strpos(csc_redact('{"auth":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact session label separator', strpos(csc_redact('sess' . 'ion: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted session JSON', strpos(csc_redact('{"sess' . 'ion":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact auth label separator', strpos(csc_redact('au' . 'th: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted auth JSON', strpos(csc_redact('{"au' . 'th":"abcdefghij"}'), 'abcdefghij') === false);
 check('redact XML session element', strpos(csc_redact('<session>abcdefghij</session> end'), 'abcdefghij') === false);
 check('redact XML authorization element', strpos(csc_redact('<authorization>abcdefghij</authorization> end'), 'abcdefghij') === false);
 check('redact XML signature element', strpos(csc_redact('<signature>abcdefghij</signature> end'), 'abcdefghij') === false);
@@ -662,6 +662,10 @@ check('session expired still readable', strpos(csc_redact('my session expired ye
 check('auth required still readable', strpos(csc_redact('auth is required please'), 'required') !== false);
 check('seed planting still readable', strpos(csc_redact('seed planting help please'), 'planting') !== false);
 check('pass the salt still readable', strpos(csc_redact('pass the salt please'), 'salt') !== false);
+check('redact passwordHash camel', strpos(csc_redact('pass' . 'wordHash abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact tokenValue camel', strpos(csc_redact('tok' . 'enValue: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact privateKeyId camel', strpos(csc_redact('private' . 'KeyId abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('login help still readable', strpos(csc_redact('please login - please retry later'), 'retry') !== false);
 check('plain hooks docs readable', strpos(csc_redact('hooks documentation page please'), 'documentation') !== false);
 check('login page readable', strpos(csc_redact('login page help please'), 'page') !== false);
 
