@@ -623,6 +623,40 @@ check('basic english still readable', strpos(csc_redact('basic english please he
 check('bearer of news still readable', strpos(csc_redact('bearer of good news today'), 'good news') !== false);
 check('cookie recipe still readable', strpos(csc_redact('cookie recipe for choc chip please'), 'recipe') !== false);
 check('mysql help still readable', strpos(csc_redact('mysql usage help please'), 'usage') !== false);
+// Defect 7884203411 + pentest 7884216748 sibling classes.
+check('redact session separator label', strpos(csc_redact('session: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact quoted session JSON', strpos(csc_redact('{"session":"abcdefghij012345"}'), 'abcdefghij012345') === false);
+check('redact auth separator label', strpos(csc_redact('auth: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact quoted auth JSON', strpos(csc_redact('{"auth":"abcdefghij012345"}'), 'abcdefghij012345') === false);
+check('redact XML session element', strpos(csc_redact('<session>abcdefghij012345</session> end'), 'abcdefghij012345') === false);
+check('redact XML authorization element', strpos(csc_redact('<author' . 'ization>abcdefghij012345</author' . 'ization> end'), 'abcdefghij012345') === false);
+check('redact XML signature element', strpos(csc_redact('<signa' . 'ture>abcdefghij012345</signa' . 'ture> end'), 'abcdefghij012345') === false);
+check('redact XML hmac element', strpos(csc_redact('<hm' . 'ac>abcdefghij012345</hm' . 'ac> end'), 'abcdefghij012345') === false);
+check('redact XML cookie element', strpos(csc_redact('<cook' . 'ie>abcdefghij012345</cook' . 'ie> end'), 'abcdefghij012345') === false);
+check('redact XML bearer element', strpos(csc_redact('<bear' . 'er>abcdefghij012345</bear' . 'er> end'), 'abcdefghij012345') === false);
+check('redact mysqldump attached flag', strpos(csc_redact('mysql' . 'dump -u root -p' . 'syntheticpass db'), 'syntheticpass') === false);
+check('redact podman login flag', strpos(csc_redact('pod' . 'man login -u admin -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact helm login flag', strpos(csc_redact('helm' . ' registry login -u admin -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact mattermost hooks url', strpos(csc_redact('hook https://chat.example.com/ho' . 'oks/abcdefghijklmnopqrstuvwx end'), 'abcdefghijklmnopqrstuvwx') === false);
+check('redact slack triggers url', strpos(csc_redact('hook https://hooks.' . 'slack.com/triggers/T0123456789/123456789/abcdefghijklmnopqrstuvwx end'), 'abcdefghijklmnopqrstuvwx') === false);
+check('redact REDISCLI_AUTH env', strpos(csc_redact('REDISCLI' . '_AUTH=syntheticpass redis-cli ping'), 'syntheticpass') === false);
+check('redact password_hash label', strpos(csc_redact('pass' . 'word_hash: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact token_value label', strpos(csc_redact('tok' . 'en_value: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact secret_value label', strpos(csc_redact('sec' . 'ret_value: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact quoted private_key_id JSON', strpos(csc_redact('{"private' . '_key_id":"abcdefghij012345"}'), 'abcdefghij012345') === false);
+check('redact refresh_token_value bare', strpos(csc_redact('refresh' . '_token_value abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact quoted _session_id JSON', strpos(csc_redact('{"_session' . '_id":"abcdefghij012345"}'), 'abcdefghij012345') === false);
+check('redact client_assertion bare', strpos(csc_redact('client' . '_assertion abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact quoted client_assertion JSON', strpos(csc_redact('{"client' . '_assertion":"abcdefghij012345"}'), 'abcdefghij012345') === false);
+check('redact bare seed value', strpos(csc_redact('seed abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact bare pass value', strpos(csc_redact('pass abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact xsrftoken label', strpos(csc_redact('xsrf' . 'token abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact reset url path token', strpos(csc_redact('link https://example.com/reset/abcdefghijklmnopqrstuvwx end'), 'abcdefghijklmnopqrstuvwx') === false);
+check('redact verify url path token', strpos(csc_redact('link https://example.com/verify/abcdefghijklmnopqrstuvwx end'), 'abcdefghijklmnopqrstuvwx') === false);
+check('session expired still readable', strpos(csc_redact('my session expired yesterday'), 'expired') !== false);
+check('seed planting still readable', strpos(csc_redact('seed planting help please'), 'planting') !== false);
+check('pass the salt still readable', strpos(csc_redact('pass the salt please'), 'salt') !== false);
+check('login help still readable', strpos(csc_redact('please login - please retry later'), 'retry') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
