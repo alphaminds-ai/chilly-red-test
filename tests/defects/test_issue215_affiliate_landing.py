@@ -99,9 +99,11 @@ counts = affiliate_counts_per_container()
 print('affiliate link counts per container:', counts)
 checks = {
  'landing module exists': bool(landing),
- 'guest intercept before legacy redirect': "add_action( 'template_redirect', 'cpui_affiliate_guest_landing', 0 )" in landing,
+ 'guest intercept before legacy redirect': "add_action( 'template_redirect', 'cpui_affiliate_guest_landing', -9999 )" in landing,
+ 'wp_redirect login-wall intercept': "add_filter( 'wp_redirect', 'cpui_affiliate_intercept_login_wall', -9999 )" in landing and 'my-account/affiliate' in landing,
+ 'soon init waits for DOM': 'DOMContentLoaded' in js and 'cpuiAffiliateSoonInit' in js,
  'guests only': 'is_user_logged_in()' in landing,
- 'exact affiliate path': "'affiliate' !== $path" in landing,
+ 'exact affiliate path': "'affiliate' === $path" in landing,
  'terms 10pct commission': '10% commission' in landing,
  'terms 10pct coupon': '10% coupon' in landing,
  'terms 30-day attribution': '30-day' in landing,

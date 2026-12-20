@@ -42,27 +42,65 @@ function cpui_affiliate_landing_html() {
 	return ob_get_clean();
 }
 
-/**
- * Guests on the exact /affiliate/ path see the landing, not the login
- * wall. Priority 0 runs before the legacy redirect (default priority);
- * signed-in users and every other path are untouched.
- */
-add_action( 'template_redirect', 'cpui_affiliate_guest_landing', 0 );
-function cpui_affiliate_guest_landing() {
+/** True only for a guest on the exact /affiliate/ path. */
+function cpui_is_guest_affiliate_path() {
 	if ( is_admin() || is_user_logged_in() ) {
-		return;
+		return false;
 	}
 	$path = isset( $_SERVER['REQUEST_URI'] )
 		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
 		: '';
-	if ( 'affiliate' !== $path ) {
-		return;
-	}
+	return 'affiliate' === $path;
+}
+
+/** Render the guest landing and stop; never redirects to the login wall. */
+function cpui_affiliate_render_landing() {
 	status_header( 200 );
-	get_header();
-	echo '<main id="main" class="cpui-affiliate-main">';
-	echo cpui_affiliate_landing_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder.
-	echo '</main>';
-	get_footer();
+	nocache_headers();
+	if ( did_action( 'init' ) && function_exists( 'get_header' ) ) {
+		get_header();
+		echo '<main id="main" class="cpui-affiliate-main">';
+		echo cpui_affiliate_landing_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder.
+		echo '</main>';
+		get_footer();
+	} else {
+		// Legacy redirect fired before init/theme setup: minimal
+		// standalone document with the same escaped landing markup.
+		echo '<!DOCTYPE html><html><head><meta charset="utf-8">';
+		echo '<meta name="viewport" content="width=device-width, initial-scale=1">';
+		echo '<title>' . esc_html__( 'Affiliate program', 'chilly-premium-ui' ) . '</title></head><body>';
+		echo '<main id="main" class="cpui-affiliate-main">';
+		echo cpui_affiliate_landing_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in builder.
+		echo '</main></body></html>';
+	}
 	exit;
+}
+
+/**
+ * Guests on the exact /affiliate/ path see the landing, not the login
+ * wall. Round 2 (2026-12-20 staging repro): template_redirect priority
+ * 0 never won — the legacy 301 to /my-account/affiliate/ still fired
+ * (POST/no-cache too, so not LiteSpeed cache; PR #349 assets deployed).
+ * Legacy handlers emit before template_redirect (see guards.php ALP-86),
+ * so intercept the redirect itself via wp_redirect, with an earliest
+ * template_redirect as fallback. Signed-in users and every other
+ * path/redirect are untouched.
+ */
+add_filter( 'wp_redirect', 'cpui_affiliate_intercept_login_wall', -9999 );
+function cpui_affiliate_intercept_login_wall( $location ) {
+	if ( ! cpui_is_guest_affiliate_path() ) {
+		return $location;
+	}
+	$target = trim( (string) parse_url( (string) $location, PHP_URL_PATH ), '/' );
+	if ( 'my-account/affiliate' === $target ) {
+		cpui_affiliate_render_landing();
+	}
+	return $location;
+}
+
+add_action( 'template_redirect', 'cpui_affiliate_guest_landing', -9999 );
+function cpui_affiliate_guest_landing() {
+	if ( cpui_is_guest_affiliate_path() ) {
+		cpui_affiliate_render_landing();
+	}
 }

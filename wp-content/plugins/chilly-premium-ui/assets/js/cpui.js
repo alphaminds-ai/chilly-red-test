@@ -625,7 +625,12 @@
      handler (coming-soon message) is unreachable: dummy/no-effect.
      Re-enable as aria-disabled explainers: click shows the message
      in the login panel's live region (created if absent), text only.
-     Also link Affiliate from footer/drawer where the theme omits it. */
+     Also link Affiliate from footer/drawer where the theme omits it.
+     Round 2 (2026-12-20 staging repro): cpui.js is printed in <head>
+     with no defer, so a top-level query runs before the login panel
+     exists and the buttons stay disabled. Wait for DOMContentLoaded
+     (or run now if the DOM is already parsed). */
+  function cpuiAffiliateSoonInit() {
   document.querySelectorAll('[data-csl-soon]').forEach(function (btn) {
     btn.disabled = false;
     btn.setAttribute('aria-disabled', 'true');
@@ -666,4 +671,10 @@
       nav.appendChild(a);
     }
   });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', cpuiAffiliateSoonInit);
+  } else {
+    cpuiAffiliateSoonInit();
+  }
 })();
