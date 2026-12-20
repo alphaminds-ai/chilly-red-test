@@ -229,6 +229,18 @@ $final = identity($raw);
 check('login final From accounts', values($final, 'From') === ['Chilly Accounts <accounts@chilly.red>']);
 check('login final Reply-To support', values($final, 'Reply-To') === ['support@chilly.red']);
 check('login final tag stripped', values($final, 'X-Chilly-Mail-Type') === []);
+// WP core then filters the parsed From through wp_mail_from: the
+// accounts identity must survive (Gmail resend arrived support@).
+check('core wp_mail_from keeps accounts',
+    Chilly_Mail_Identity::default_from('accounts@chilly.red') === 'accounts@chilly.red');
+check('core wp_mail_from_name keeps accounts name',
+    Chilly_Mail_Identity::default_from_name('Chilly Accounts') === 'Chilly Accounts');
+identity(['X-Chilly-Mail-Type: orders']);
+check('core wp_mail_from keeps orders role',
+    Chilly_Mail_Identity::default_from('orders@chilly.red') === 'orders@chilly.red');
+identity(['From: Person <person@example.com>']);
+check('core wp_mail_from fails closed personal',
+    Chilly_Mail_Identity::default_from('person@example.com') === 'support@chilly.red');
 
 
 // --- Issue #105 SMTP wiring: accounts-type only, private-config pass ---
@@ -242,6 +254,13 @@ class FakeMailer {
 }
 function mailer_for($headers, $from, $name) {
     identity($headers);
+    // WP core sequence (issue #105 Gmail FAIL 2026-12-20): wp_mail()
+    // parses the From header, then applies wp_mail_from /
+    // wp_mail_from_name filters to the parsed values before
+    // phpmailer_init. Simulate exactly that; bypassing it hid the bug
+    // where default_from() unconditionally returned support@.
+    $from = Chilly_Mail_Identity::default_from($from);
+    $name = Chilly_Mail_Identity::default_from_name($name);
     $m = new FakeMailer(); $m->From = $from; $m->FromName = $name;
     $cbs = $GLOBALS['hooks']['phpmailer_init'] ?? [];
     check('phpmailer_init hook registered', $cbs !== []);
@@ -273,9 +292,13 @@ if ($with_pass) {
         'accounts@chilly.red', 'Chilly Accounts');
     check('untagged accounts From uses SMTP', $m3->Mailer === 'smtp'
         && $m3->Sender === 'accounts@chilly.red');
-    // Accounts identity but From mismatch at transport time: no wiring.
-    $m4 = mailer_for(['X-Chilly-Mail-Type: accounts'],
-        'support@chilly.red', 'Chilly Support');
+    // Defence in depth: bypassing the core From filters, an accounts
+    // identity whose transport From is not accounts@ is not wired.
+    identity(['X-Chilly-Mail-Type: accounts']);
+    $m4 = new FakeMailer(); $m4->From = 'support@chilly.red';
+    foreach ($GLOBALS['hooks']['phpmailer_init'] ?? [] as $cb) {
+        call_user_func($cb, $m4);
+    }
     check('From mismatch not wired', $m4->Mailer === 'mail'
         && $m4->Sender === 'xdev@blackbyte.net');
 } else {
