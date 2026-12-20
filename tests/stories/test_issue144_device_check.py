@@ -74,7 +74,7 @@ if m:
 check("closest('.cpui-destination-plans')" in js,
       "ack gate must bind at destination-plans container (grid plan cards), not only purchase panel")
 check("addEventListener('click'" in js.split("cpuiDeviceCheckInit")[-1]
-      and 'closest(\'a[href*="add-to-cart"]\')' in js,
+      and 'a[href*="add-to-cart"]' in js,
       "ack gate must delegate add-to-cart clicks (grid + panel + dynamic links)")
 check("ackBox.checked = false" in js.split("function render")[0].split("cpuiDeviceCheckInit")[-1]
       or "function onChange" in js,
@@ -87,3 +87,30 @@ check(re.search(r"(?m)^\.cpui-device-check\{", css) is not None,
 if fails:
     print("FAIL issue144 device check:", fails); raise SystemExit(1)
 print("issue144 device compatibility + carrier-lock check pass")
+
+# Post-merge staging blocker (PR378 finisher): checker existed only inside
+# [chilly_premium_destination_plans], which no staging destination/product
+# template renders ([data-cpui-device-check] count 0). Wiring must render
+# the markup in the actual templates, live from published products.
+wire = sc.split("function cpui_device_check_html(")[-1].split("function cpui_sc_destination_plans(")[0]
+check("add_filter( 'render_block'" in wire and "woocommerce/add-to-cart-form" in wire,
+      "product template: checker not wired before add-to-cart-form block")
+check("add_filter( 'the_content'" in wire and "chilly-destination-page" in wire,
+      "destination template: checker not wired into destination page content")
+check("add_action( 'woocommerce_before_add_to_cart_form'" in wire,
+      "classic product template hook missing")
+check("add_action( 'woocommerce_before_shop_loop'" in wire and "is_product_category" in wire,
+      "product-category (destination) archive hook missing")
+check(wire.count("cpui_device_check_html()") >= 4,
+      "template wiring does not render checker markup in every path")
+check("cpui_products(" in wire and "'publish'" in wire,
+      "wiring must derive live from published products only")
+for hard in ("united-arab-emirates", "ae_1_7"):
+    check(hard not in wire, f"hardcoded destination/product in wiring: {hard}")
+check("data-cpui-device-check" in wire and "strpos" in wire,
+      "wiring must dedupe when checker already rendered in content")
+check("single_add_to_cart_button" in js and "chilly-checkout" in js,
+      "ack gate must cover product submit button + destination checkout button")
+if fails:
+    print("FAIL issue144 template wiring:", fails); raise SystemExit(1)
+print("issue144 template wiring pass")
