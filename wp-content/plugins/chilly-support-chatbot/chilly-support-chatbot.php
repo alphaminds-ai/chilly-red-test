@@ -51,7 +51,11 @@ function csc_redact($text) {
     // so multi-word passphrases cannot leak past the first token.
     // A period inside the value ("correct.horse staple") is part of
     // the clause; only a period starting a new sentence ends it.
-    $clause = '(?:[^\n.;!?]|\.(?=\S))+';
+    // Semicolons and exclamation marks inside a volunteered value
+    // ("abc; def", "abc! def") are part of the clause, never a stop
+    // that leaks the remainder; only a sentence-ending period or a
+    // newline ends it.
+    $clause = '(?:[^\n.]|\.(?=\S))+';
     // Underscore/hyphen joins are config-line labels ("api_key abc...",
     // "client_secret abc...", "access-token abc..."): any joined label
     // ending in key/secret/token/password/passwd/code always redacts,
@@ -66,7 +70,13 @@ function csc_redact($text) {
     // weak labels ("token expired") stay readable. Concatenated
     // lowercase forms ("secretkey", "privatekey", "apikey") redact
     // via enumerated prefixes, never a bare suffix match.
-    $strong = '(?:passwords?|passphrases?|passcodes?|passwd|pwd'
+    // Every suffix in every spelling family (standalone, joined,
+    // camelCase, concatenated) is plural-tolerant: a trailing "s"
+    // never escapes redaction ("client_passwords", "userCodes",
+    // "secretkeys"). Standalone "credentials" is strong, so a bare
+    // volunteered value always redacts.
+    $strong = '(?:passwords?|passphrases?|passcodes?|passwds?|pwds?'
+        . '|credentials?'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
         . '|verification_codes?|security_codes?|auth_codes?'
@@ -82,17 +92,24 @@ function csc_redact($text) {
         . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:db|user|admin|account|login|wifi|my)'
         . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?))';
+    // Weak labels redact with a separator or quoted (config form),
+    // and bare only when the value looks like a secret (digit or a
+    // long token), so "keys to the office", "tokens expired" and
+    // "pin this message" stay readable.
     $weak = '(?:otps?|one[- ]time[- ]codes?|activation[- ]codes?'
         . '|verification[- ]codes?|security[- ]codes?|auth[- ]codes?'
         . '|access[- ]tokens?|auth[- ]tokens?|tokens?|codes?|keys?'
-        . '|(?:my |login |user )?credentials?|pin)';
+        . '|pins?)';
     $label = '(?:' . $strong . '|' . $weak . ')';
     // Quoted config labels are the canonical pasted form
     // ("client_secret": "x", 'api_key': 'x'): the quote breaks
     // label/separator adjacency, so redact the quoted value in
     // place first, keeping the surrounding structure readable.
+    // An escaped quote inside the quoted value ("abc\"def") is part
+    // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(' . $label . ')\1(\s*[:=]\s*)(["\'])(?:(?!\4).)*\4/i',
+        '/(["\'])(' . $label . ')\1(\s*[:=]\s*)(["\'])'
+        . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
     $text = preg_replace(
         '/\b(' . $label . ')\b["\']?'
@@ -106,10 +123,13 @@ function csc_redact($text) {
         . $clause . '/i',
         '$1 [redacted]', $text);
     // Bare weak label only when the value looks like a secret
-    // (contains a digit), so "token expired" stays readable.
+    // (contains a digit, or is a long token), so "token expired"
+    // and "keys to the office" stay readable; then consume the
+    // clause so a multi-word value cannot leak past its first token.
     $text = preg_replace(
-        '/\\b(' . $weak . ')["\']?\\s+(?=\\S*\\d)'
-        . '(?!\\s*["\']?\\[redacted\\])' . $clause . '/i',
+        '/\b(' . $weak . ')["\']?\s+'
+        . '(?=\S*\d|[\w-]{8,}\b)(?!\s*["\']?\[redacted\])'
+        . $clause . '/i',
         '$1 [redacted]', $text);
     $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
     // Phone numbers and grouped long identifiers (card, ICCID) in
