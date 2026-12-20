@@ -265,6 +265,11 @@ check('redact quoted myOtp JSON', strpos(csc_redact('{"myOtp": "abcdefghij"}'), 
 check('redact quoted label unquoted value', strpos(csc_redact('"password": correcthorse'), 'correcthorse') === false);
 check('redact bare quoted label', strpos(csc_redact('"api_key" abcdefghij'), 'abcdefghij') === false);
 check('quoted plan field kept', strpos(csc_redact('{"api_key": "abcdefghij", "plan": "basic"}'), 'basic') !== false);
+check('redact bare plural passwords', strpos(csc_redact('passwords abcdefghij'), 'abcdefghij') === false);
+check('redact plural passwords separator', strpos(csc_redact('passwords: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted plural passwords JSON', strpos(csc_redact('{"passwords":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare plural passphrases', strpos(csc_redact('passphrases abcdefghij'), 'abcdefghij') === false);
+check('redact bare plural api keys', strpos(csc_redact('api keys abcdefghij'), 'abcdefghij') === false);
 check('quoted monkey stays readable', strpos(csc_redact('"monkey": "business as usual"'), 'business') !== false);
 check('redact user_pwd bare', strpos(csc_redact('user_pwd abcdefghij'), 'abcdefghij') === false);
 check('redact user_pwd separator', strpos(csc_redact('user_pwd: abcdefghij'), 'abcdefghij') === false);
