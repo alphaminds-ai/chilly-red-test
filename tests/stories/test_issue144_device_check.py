@@ -157,3 +157,20 @@ check("closest('.cpui-destination-plans')" not in init
 if fails:
     print("FAIL issue144 document gate:", fails); raise SystemExit(1)
 print("issue144 document-level gate pass")
+
+# Post-merge staging blocker 7885010359: /destination/<slug>/ is served by a
+# shared generated page whose post_name is NOT the destination slug, so a
+# post_name-only slug check always fails (checker count 0 on staging).
+# Destination must be derived from the request path segment after
+# /destination/ and/or published chilly-plan product IDs in the content,
+# validated live against published products only, nothing hardcoded.
+check("REQUEST_URI" in wire and "'destination'" in wire,
+      "destination slug not derived from request path (shared generated page post_name mismatch)")
+check("chilly-plan" in wire and "get_post_status" in wire,
+      "destination content published-product IDs not validated as fallback")
+check("cpui_device_check_destination_has_published( $slug )" not in wire
+      or "cpui_device_check_destination_candidates" in wire,
+      "destination guard still relies on page post_name slug only")
+if fails:
+    print("FAIL issue144 destination slug mapping:", fails); raise SystemExit(1)
+print("issue144 destination slug mapping pass")
