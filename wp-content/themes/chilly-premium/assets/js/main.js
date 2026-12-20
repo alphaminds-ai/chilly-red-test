@@ -165,9 +165,18 @@
 		var flag = LANG_FLAGS[String(code || 'en').toLowerCase()];
 		if (img && flag) img.src = img.src.replace(/\/[a-z]{2}\.svg(\?.*)?$/, '/' + flag + '.svg');
 	}
+	/* Issue #181 fix slice 2026-12-20: language labels are canonical
+	   native names by code. Legacy-select text may already be Google
+	   Translated (English item read back as "Español", one item garbled),
+	   so never trust it for known codes. Unknown codes keep their label. */
+	function chillyLanguageLabel(value, fallbackLabel) {
+		var pairs = PICKERS.language.fallback;
+		for (var i = 0; i < pairs.length; i++) { if (pairs[i][0] === value) return pairs[i][1]; }
+		return fallbackLabel;
+	}
 	function pickerOptions(kind) {
 		var cfg = PICKERS[kind], sel = document.querySelector(cfg.select);
-		if (sel && sel.options.length) return { sel: sel, opts: Array.prototype.map.call(sel.options, function (o) { return { value: o.value, label: o.textContent.trim() }; }) };
+		if (sel && sel.options.length) return { sel: sel, opts: Array.prototype.map.call(sel.options, function (o) { return { value: o.value, label: kind === 'language' ? chillyLanguageLabel(o.value, o.textContent.trim()) : o.textContent.trim() }; }) };
 		return { sel: null, opts: cfg.fallback.map(function (v) { return Array.isArray(v) ? { value: v[0], label: v[1] } : { value: v, label: v }; }) };
 	}
 	function closePickers() {
@@ -266,7 +275,11 @@
 		if (kind === 'language') loadGoogleTranslate();
 		if (kind === 'language') loadChillyTranslate();
 		var data = pickerOptions(kind), menu = document.createElement('div');
-		menu.className = 'chilly-picker-menu'; menu.setAttribute('role', 'menu');
+		/* Issue #181: picker labels are native language names / currency
+		   codes; Google Translate must never re-translate the menu itself
+		   (English item became "Español" in Spanish UI, 0/4 combos). */
+		menu.className = 'chilly-picker-menu notranslate'; menu.setAttribute('role', 'menu');
+		menu.setAttribute('translate', 'no');
 		menu.setAttribute('aria-label', kind === 'currency' ? 'Choose currency' : 'Choose language');
 		var current = data.sel ? data.sel.value : (function () { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } })();
 		/* ALP-98 round 2: picker aria-checked = actual page language,
