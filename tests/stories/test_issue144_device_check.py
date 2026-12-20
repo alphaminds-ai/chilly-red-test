@@ -20,7 +20,7 @@ def check(c, m):
 check("function cpui_device_check_html(" in sc, "renderer missing")
 check("add_shortcode( 'chilly_premium_device_check'" in sc, "shortcode missing")
 panel = sc.split("function cpui_sc_destination_plans(")[-1].split("add_shortcode( 'chilly_premium_destination_plans'")[0]
-check("echo cpui_device_check_html()" in panel,
+check("cpui_sc_device_check()" in panel or "echo cpui_device_check_html()" in panel,
       "purchase panel (pre-payment) does not render checker")
 for token in ("data-cpui-device-check", "cpui-device-model", "cpui-device-lock",
               "cpui-device-result", "cpui-device-ack", 'aria-live="polite"',
@@ -114,3 +114,29 @@ check("single_add_to_cart_button" in js and "chilly-checkout" in js,
 if fails:
     print("FAIL issue144 template wiring:", fails); raise SystemExit(1)
 print("issue144 template wiring pass")
+
+# QA FAIL 7884366036 + defect-hunter FAIL 7884323464 regressions (PR379).
+# 1. Once-per-request: destination-plans purchase panel must dedupe like
+#    every other path, so mixed template+shortcode renders count=1.
+check("cpui_device_check_already_rendered" in panel or "cpui_sc_device_check()" in panel,
+      "destination-plans panel bypasses once-per-request dedupe (mixed path yields 2 checkers)")
+check("echo cpui_device_check_html();" not in panel.replace(" ", ""),
+      "destination-plans panel unconditionally echoes checker")
+# Every checker render site outside the renderer itself must be guarded:
+# the only bare cpui_device_check_html() calls allowed are behind
+# cpui_device_check_already_rendered() / cpui_sc_device_check().
+for m in re.finditer(r"echo cpui_device_check_html\(\)", sc):
+    ctx = sc[sc.rfind("\nfunction ", 0, m.start()):m.start()]
+    check("already_rendered" in ctx, f"unguarded checker echo at offset {m.start()}")
+# 2. Ack gate must cover form submit without click (Enter in quantity),
+#    scoped to purchase forms only, same warn+ack condition.
+init = js.split("function cpuiDeviceCheckInit")[-1].split("cpuiDeviceCheckInit();")[0]
+check("addEventListener('submit'" in init,
+      "ack gate is click-only: form submit (Enter in quantity) bypasses ack")
+check("single_add_to_cart_button" in init and "chilly-checkout" in init,
+      "submit gate must scope to purchase forms (add-to-cart / checkout), not unrelated forms")
+check(init.count("ackBox.checked") >= 1 and "not-compatible" in init and "unknown" in init,
+      "submit gate must reuse warn (not-compatible/unknown) + unchecked-ack condition")
+if fails:
+    print("FAIL issue144 dedupe/submit-gate:", fails); raise SystemExit(1)
+print("issue144 dedupe + submit gate pass")
