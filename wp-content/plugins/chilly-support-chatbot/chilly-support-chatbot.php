@@ -40,16 +40,188 @@ function csc_mask_id($id) {
     return strlen($id) <= 4 ? '****' : '****' . substr($id, -4);
 }
 
-/** Redact long identifiers, emails and one-time codes from transcripts. */
+/**
+ * Redact volunteered secrets, long identifiers, emails and one-time
+ * codes from transcripts before any summary is stored or emailed.
+ */
 function csc_redact($text) {
-    $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', (string) $text);
+    $text = (string) $text;
+    // Labelled secrets first. With a separator ("password is X",
+    // "secret is: X", "api key = X") consume the rest of the clause,
+    // so multi-word passphrases cannot leak past the first token.
+    // A period inside the value ("correct.horse staple") is part of
+    // the clause; only a period starting a new sentence ends it.
+    // Semicolons and exclamation marks inside a volunteered value
+    // ("abc; def", "abc! def") are part of the clause, never a stop
+    // that leaks the remainder; only a sentence-ending period or a
+    // newline ends it.
+    $clause = '(?:[^\n.]|\.(?=\S))+';
+    // Underscore/hyphen joins are config-line labels ("api_key abc...",
+    // "client_secret abc...", "access-token abc..."): any joined label
+    // ending in key/secret/token/password/passwd/code always redacts,
+    // including weak-label joined forms, while spaced weak labels keep
+    // the digit rule below. The join requirement keeps plain words
+    // that merely end in those letters ("monkey") readable.
+    // CamelCase joins are the same config labels in JSON spelling
+    // ("clientSecret", "accessToken", "sessionKey"): a case-boundary
+    // joined label ending Key/Secret/Token/Password/Passwd/Code
+    // always redacts. That alternative is case-sensitive ((?-i:...))
+    // so plain words ending in those letters ("monkey") and spaced
+    // weak labels ("token expired") stay readable. Concatenated
+    // lowercase forms ("secretkey", "privatekey", "apikey") redact
+    // via enumerated prefixes, never a bare suffix match.
+    // Every suffix in every spelling family (standalone, joined,
+    // camelCase, concatenated) is plural-tolerant: a trailing "s"
+    // never escapes redaction ("client_passwords", "userCodes",
+    // "secretkeys"). Standalone "credentials" is strong, so a bare
+    // volunteered value always redacts.
+    $strong = '(?:passwords?|passphrases?|passcodes?|passwds?|pwds?'
+        . '|pins|phrases|credentials?'
+        . '|(?:refresh|session|csrf|id)[- ]tokens?'
+        . '|backup[- ]codes?'
+        . '|(?:signing|encryption|access|ssh)[- ]keys?'
+        . '|(?:seed|recovery)[- ]phrases?'
+        . '|pass[- ](?:phrases?|words?)|seed[- ]words?'
+        . '|recovery[- ]codes?'
+        . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
+        . '|access_tokens?|one_time_codes?|activation_codes?'
+        . '|verification_codes?|security_codes?|auth_codes?'
+        . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
+        . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
+        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?)'
+        . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?'
+        . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
+        . '|(?:secret|private|api|client|access|auth|refresh|session'
+        . '|master|encryption|signing)(?:keys?|secrets?|tokens?)'
+        . '|(?:bearer|csrf)tokens?'
+        . '|(?:otp|verification|auth|security|activation)codes?'
+        . '|(?:db|user|admin|account|login|wifi|my)'
+        . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?'
+        . '|codes?|pins?|phrases?))';
+    // Weak labels redact with a separator or quoted (config form),
+    // and bare only when the value looks like a secret (digit or a
+    // long token), so "keys to the office", "tokens expired",
+    // "pin this message" and "the phrase of the day is hello" stay
+    // readable. Singular "phrase" is weak for the bare form while
+    // plural "phrases" stays strong above.
+    $weak = '(?:otps?|one[- ]time[- ]codes?|activation[- ]codes?'
+        . '|verification[- ]codes?|security[- ]codes?|auth[- ]codes?'
+        . '|access[- ]tokens?|auth[- ]tokens?|tokens?|codes?|keys?'
+        . '|pins?|phrase)';
+    // Separator-only strong labels: "phrase is X" / "mnemonic is X"
+    // redact, while bare prose ("phrase of the day") stays readable.
+    $strong_sep = '(?:phrase|mnemonics?)';
+    $label = '(?:' . $strong . '|' . $strong_sep . '|' . $weak . ')';
+    // Pasted auth material redacts regardless of label adjacency:
+    // Authorization credentials under any scheme (Digest carries
+    // several parameters, so consume the rest of the line), bare
+    // Bearer values, bare JWTs, provider token prefixes, and
+    // cookie values. Any Cookie/Set-Cookie name=value pair
+    // redacts: session cookie names vary by stack (PHPSESSID,
+    // wordpress_logged_in_*, connect.sid), so a name allowlist
+    // always misses one. Known session-cookie names also redact
+    // bare, outside a Cookie header.
+    $text = preg_replace(
+        '/\b(Authorization\s*:\s*[A-Za-z][A-Za-z0-9_-]*\s+)[^\n]+/i',
+        '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Authorization\s*:\s*)\S+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Bearer\s+)(?=\S*\d|[\w-]{8,}\b)\S+/i',
+        '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
+        '[redacted]', $text);
+    $text = preg_replace(
+        '/\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}'
+        . '|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}'
+        . '|xox[baprs]-[A-Za-z0-9-]{10,})\b/',
+        '[redacted]', $text);
+    $text = preg_replace_callback(
+        '/\b((?:Set-)?Cookie\s*:\s*)([^\n]*)/i',
+        function ($m) {
+            return $m[1] . preg_replace(
+                '/([A-Za-z0-9_.\-]+=)[^;\s]+/', '$1[redacted]', $m[2]);
+        }, $text);
+    $text = preg_replace(
+        '/\b((?:PHPSESSID|JSESSIONID|connect\.sid|sid'
+        . '|wordpress_(?:logged_in|sec)_[A-Za-z0-9]+'
+        . '|session(?:id)?)\s*=\s*)[^;\s&]+/i',
+        '$1[redacted]', $text);
+    // XML config elements ("<password>X</password>") carry the
+    // value between tags, where label/separator patterns miss it.
+    $text = preg_replace(
+        '/<((?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
+        . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?))'
+        . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
+        '<$1>[redacted]</$1>', $text);
+    // Quoted config labels are the canonical pasted form
+    // ("client_secret": "x", 'api_key': 'x'): the quote breaks
+    // label/separator adjacency, so redact the quoted value in
+    // place first, keeping the surrounding structure readable.
+    // An escaped quote inside the quoted value ("abc\"def") is part
+    // of the value, never its end, so the remainder cannot leak.
+    $text = preg_replace(
+        '/(["\'])(' . $label . ')\1(\s*[:=]\s*)(["\'])'
+        . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
+        '$1$2$1$3$4[redacted]$4', $text);
+    // "are" is a separator for strong labels only ("recovery codes
+    // are X", "seed words are X"); weak labels keep prose readable
+    // ("tokens are expired").
+    $text = preg_replace(
+        '/\b(' . $strong . '|' . $strong_sep . ')\b["\']?'
+        . '(?:\s*["\']?\s*(?:are|is|:|=|-)\s*["\']?\s*)+'
+        . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
+    $text = preg_replace(
+        '/\b(' . $label . ')\b["\']?'
+        . '(?:\s*["\']?\s*(?:is|:|=|-)\s*["\']?\s*)+'
+        . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
+    // Bare strong label: adjacency is a volunteered secret whatever
+    // it contains ("password correcthorse"), so consume the clause.
+    $text = preg_replace(
+        '/\b(' . $strong . ')["\']?\s+(?!\s*["\']?\[redacted\])'
+        . $clause . '/i',
+        '$1 [redacted]', $text);
+    // Bare weak label only when the value looks like a secret
+    // (contains a digit, or is a long token), so "token expired"
+    // and "keys to the office" stay readable; then consume the
+    // clause so a multi-word value cannot leak past its first token.
+    $text = preg_replace(
+        '/\b(' . $weak . ')["\']?\s+'
+        . '(?=\S*\d|[\w-]{8,}\b)(?!\s*["\']?\[redacted\])'
+        . $clause . '/i',
+        '$1 [redacted]', $text);
+    $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
+    // Phone numbers and grouped long identifiers (card, ICCID) in
+    // full, including the last group; then split one-time codes.
+    $text = preg_replace('/\(?\b\d{3}\)?[ -]\d{3}[ -]\d{4}\b/',
+        '[identifier redacted]', $text);
+    $text = preg_replace('/(?<!\d)\+?(?:\d[ -]?){9,}\d(?!\d)/',
+        '[identifier redacted]', $text);
+    $text = preg_replace('/\b\d{4}(?:[ -]\d{4})+\b/', '[identifier redacted]', $text);
+    $text = preg_replace('/\b\d{3}[ -]\d{3}\b/', '[code redacted]', $text);
     $text = preg_replace('/\b\d{13,}\b/', '[identifier redacted]', $text);
-    $text = preg_replace('/\b\d{4,8}\b/', '[code redacted]', $text);
+    $text = preg_replace('/\b\d{4,8}\b(?![-]\d)/', '[code redacted]', $text);
     return $text;
 }
 
+/**
+ * Alert opt-out applies only when it was set by the eSIM owner
+ * themselves; another account's opt-out never silences the owner.
+ */
+function csc_alert_optout_applies($optout_user_id, $owner_id) {
+    return $optout_user_id && $owner_id
+        && (int) $optout_user_id === (int) $owner_id;
+}
+
 /** One alert per threshold (80/95/100%), expiry 48h/24h, deduped. */
-function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent) {
+function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent, $opted_out = false) {
+    if ($opted_out) { return []; }
     $due = [];
     foreach ([80, 95, 100] as $threshold) {
         if ($used_pct !== null && $used_pct >= $threshold) {
@@ -59,6 +231,40 @@ function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent) {
     if ($hours_to_expiry !== null && $hours_to_expiry <= 48) { $due[] = 'expiry_48h'; }
     if ($hours_to_expiry !== null && $hours_to_expiry <= 24) { $due[] = 'expiry_24h'; }
     return array_values(array_diff($due, (array) $already_sent));
+}
+
+/**
+ * After a top-up the usage thresholds re-arm for the new allowance;
+ * expiry alerts already sent stay sent for this validity period.
+ */
+function csc_alerts_rearm_after_topup($already_sent) {
+    return array_values(array_filter((array) $already_sent, function ($a) {
+        return strpos((string) $a, 'usage_') !== 0;
+    }));
+}
+
+/**
+ * Usage is stale when the last supplier reading is older than the
+ * threshold (default 15 minutes, UTC epoch seconds) or missing.
+ */
+function csc_usage_is_stale($updated_at, $now, $threshold_seconds = 900) {
+    if (!$updated_at || !$now) { return true; }
+    $age = (int) $now - (int) $updated_at;
+    // A future-dated reading is bogus, never fresh.
+    return $age < 0 || $age > (int) $threshold_seconds;
+}
+
+/**
+ * A top-up confirmation is valid only while its quote is unexpired
+ * and its idempotency key is present and never used before, so a
+ * retried confirmation cannot double-charge or double-provision.
+ */
+function csc_confirmation_valid($quote_expires_at, $now, $idempotency_key, $seen_keys) {
+    if (!$quote_expires_at || !$now || (int) $now >= (int) $quote_expires_at) {
+        return false;
+    }
+    if (!is_string($idempotency_key) || $idempotency_key === '') { return false; }
+    return !in_array($idempotency_key, (array) $seen_keys, true);
 }
 
 /** Compatible top-up only for the same plan family (T-API-C09). */
@@ -119,11 +325,16 @@ function csc_answer($intent, $user_id, $esim = []) {
                 . 'never paste them into chat). Enable data roaming for the eSIM '
                 . 'line, select it for mobile data, then restart. Do not delete '
                 . 'the eSIM profile to retry; deleting can require a paid reissue. '
+                . 'If the profile already shows as installed, do not scan the QR '
+                . 'again. A carrier-locked phone cannot use another eSIM until '
+                . 'the carrier unlocks it. '
                 . 'Still no service? Ask for a human with your device model, OS '
                 . 'version and destination country.'];
         case 'usage':
-            if (!isset($esim['used_pct']) || $esim['used_pct'] === null
-                || !empty($esim['stale'])) {
+            $stale = !empty($esim['stale'])
+                || (isset($esim['updated_at'])
+                    && csc_usage_is_stale($esim['updated_at'], $esim['now'] ?? time()));
+            if (!isset($esim['used_pct']) || $esim['used_pct'] === null || $stale) {
                 return ['ok' => true, 'handoff' => false, 'message' =>
                     "Usage for eSIM $masked is currently unknown or stale, so I "
                     . 'will not guess a balance. Please check your dashboard for '
@@ -139,8 +350,9 @@ function csc_answer($intent, $user_id, $esim = []) {
             return ['ok' => true, 'handoff' => false, 'message' =>
                 'Usage alerts fire once per threshold at 80%, 95% and 100% of '
                 . 'the high-speed allowance, plus expiry alerts 48h and 24h '
-                . 'before validity ends, from the orders@ role identity. You can '
-                . 'manage alert channels in your dashboard.'];
+                . 'before validity ends, from '
+                . apply_filters('csc_orders_role_address', 'orders@chilly.red')
+                . '. You can manage alert channels in your dashboard.'];
         case 'topup':
             $compatible = csc_topup_compatible(
                 $esim['plan_family'] ?? '', $esim['topup_family'] ?? '');

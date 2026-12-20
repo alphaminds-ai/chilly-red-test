@@ -24,9 +24,62 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / 'wp-content/plugins/chilly-support-chatbot/chilly-support-chatbot.php'
 if not PLUGIN.exists():
     print('FAIL issue108 chilly-support-chatbot plugin missing'); sys.exit(1)
+# The FTPS deploy never activates plugins; a staging-host-gated
+# must-use loader is what makes the merged plugin reachable.
+LOADER = ROOT / 'wp-content/mu-plugins/chilly-support-chatbot-loader.php'
+if not LOADER.exists():
+    print('FAIL issue108 staging mu-loader missing, plugin never activates'); sys.exit(1)
+loader_src = LOADER.read_text()
+for needle in ("test.blackbyte.net", "chilly-support-chatbot/chilly-support-chatbot.php",
+               "get_option('siteurl')", "CHILLY_STAGING"):
+    if needle not in loader_src:
+        print(f'FAIL issue108 mu-loader missing {needle}'); sys.exit(1)
+if 'chilly.red' in loader_src.replace('test.blackbyte.net', ''):
+    print('FAIL issue108 mu-loader must not load on live host'); sys.exit(1)
 php = shutil.which('php')
 if not php:
     print('FAIL issue108 php binary missing, plugin unverifiable'); sys.exit(1)
+
+# Behavioural loader gate: request Host alone must never activate
+# the plugin; server-side site URL (or CHILLY_STAGING) must agree.
+with tempfile.TemporaryDirectory() as td:
+    base = pathlib.Path(td)
+    (base / 'mu-plugins').mkdir()
+    plugin_dir = base / 'plugins/chilly-support-chatbot'
+    plugin_dir.mkdir(parents=True)
+    (plugin_dir / 'chilly-support-chatbot.php').write_text(
+        "<?php define('CSC_LOADER_PROBE', true);\n")
+    shutil.copy(LOADER, base / 'mu-plugins/chilly-support-chatbot-loader.php')
+    runner = base / 'run.php'
+    runner.write_text(r'''<?php
+define('ABSPATH', '/tmp/');
+if ($argv[3] === '1') { define('CHILLY_STAGING', true); }
+$_SERVER['HTTP_HOST'] = $argv[1];
+function get_option($k) { return $GLOBALS['siteurl']; }
+$GLOBALS['siteurl'] = $argv[2];
+require $argv[4];
+echo defined('CSC_LOADER_PROBE') ? 'loaded' : 'not-loaded';
+''')
+    loader_path = str(base / 'mu-plugins/chilly-support-chatbot-loader.php')
+    cases = [
+        # (request host, siteurl, constant, expected)
+        ('test.blackbyte.net', 'https://test.blackbyte.net', '0', 'loaded'),
+        ('test.blackbyte.net:443', 'https://test.blackbyte.net', '0', 'loaded'),
+        # Spoofed Host against a non-staging site: fail closed.
+        ('test.blackbyte.net', 'https://example.com', '0', 'not-loaded'),
+        ('test.blackbyte.net', '', '0', 'not-loaded'),
+        ('test.blackbyte.net', '', '1', 'loaded'),
+        ('example.com', 'https://test.blackbyte.net', '1', 'not-loaded'),
+        ('test.blackbyte.net.evil.example', 'https://test.blackbyte.net', '0', 'not-loaded'),
+        ('TEST.BLACKBYTE.NET', 'https://test.blackbyte.net', '0', 'loaded'),
+    ]
+    for host, siteurl, const, expected in cases:
+        r = subprocess.run([php, str(runner), host, siteurl, const, loader_path],
+                           capture_output=True, text=True)
+        if r.stdout.strip() != expected:
+            print(f'FAIL issue108 loader host={host} siteurl={siteurl} '
+                  f'const={const} got {r.stdout.strip()!r} {r.stderr.strip()}')
+            sys.exit(1)
 
 HARNESS = r'''<?php
 define('ABSPATH', '/tmp/');
@@ -123,6 +176,356 @@ foreach (['install', 'usage', 'alerts', 'topup', 'handoff'] as $intent) {
 check('rest route registered', !empty($GLOBALS['routes'])
     && $GLOBALS['routes'][0][0] === 'chilly/v1'
     && isset($GLOBALS['routes'][0][2]['permission_callback']));
+
+// Full role addresses, never bare support@/orders@.
+$alerts = csc_answer('alerts', 7, []);
+check('alerts full orders address', strpos($alerts['message'], 'orders@chilly.red') !== false);
+
+// Volunteered secrets redacted before any summary is stored/emailed.
+check('redact volunteered password', strpos(csc_redact('my password is hunter2secret ok'), 'hunter2secret') === false);
+check('redact volunteered otp label', strpos(csc_redact('otp: abc12345'), 'abc12345') === false);
+check('redact grouped card digits', strpos(csc_redact('card 4111 1111 1111 1111 end'), '4111') === false);
+// Clause consumption: no word of a labelled secret may survive.
+check('redact secret key label', strpos(csc_redact('my secret key is abc123xyz'), 'abc123xyz') === false);
+check('redact multi-word passphrase', strpos(csc_redact('password is correct horse battery staple'), 'horse') === false
+    && strpos(csc_redact('password is correct horse battery staple'), 'staple') === false);
+check('redact pwd label', strpos(csc_redact('pwd is hunter2secret'), 'hunter2secret') === false);
+check('redact is-colon separator', strpos(csc_redact('secret is: hunter2'), 'hunter2') === false);
+check('redact password is-colon', strpos(csc_redact('password is: hunter2'), 'hunter2') === false);
+check('redact otp is-equals', strpos(csc_redact('otp is = 123456'), '123456') === false);
+check('redact bare label value', strpos(csc_redact('password hunter2secret'), 'hunter2secret') === false);
+check('redact split code', strpos(csc_redact('code 123 456 end'), '123 456') === false
+    && strpos(csc_redact('code 123 456 end'), '456') === false);
+check('redact grouped iccid last group', strpos(csc_redact('iccid 8901 2345 6789 0123 456 end'), '456') === false
+    && strpos(csc_redact('iccid 8901 2345 6789 0123 456 end'), '8901') === false);
+check('redact phone full', strpos(csc_redact('call +971 50 123 4567 please'), '4567') === false
+    && strpos(csc_redact('call +971 50 123 4567 please'), '971') === false);
+check('redact phone paren', strpos(csc_redact('call (555) 123-4567 please'), '4567') === false);
+check('token expired stays readable', strpos(csc_redact('my token expired yesterday'), 'expired') !== false);
+// Bare strong label: adjacency is a secret even with no digit in it.
+check('redact bare strong no-digit', strpos(csc_redact('password correcthorse'), 'correcthorse') === false);
+check('redact bare passphrase no-digit', strpos(csc_redact('passphrase correct horse battery'), 'horse') === false
+    && strpos(csc_redact('passphrase correct horse battery'), 'battery') === false);
+check('redact bare pwd no-digit', strpos(csc_redact('pwd correcthorse'), 'correcthorse') === false);
+check('redact bare secret key no-digit', strpos(csc_redact('secret key correcthorse'), 'correcthorse') === false);
+check('redact bare api key no-digit', strpos(csc_redact('api key correcthorse'), 'correcthorse') === false);
+// Period inside the value is part of the secret, not a sentence end.
+check('redact period in value', strpos(csc_redact('password is correct.horse staple'), 'horse') === false
+    && strpos(csc_redact('password is correct.horse staple'), 'staple') === false);
+check('sentence after secret kept', strpos(csc_redact('password is correct.horse staple. My eSIM stopped'), 'staple') === false
+    && strpos(csc_redact('password is correct.horse staple. My eSIM stopped'), 'eSIM stopped') !== false);
+check('redact api_key bare', strpos(csc_redact('api_key abcdefghij'), 'abcdefghij') === false);
+check('redact api_key separator', strpos(csc_redact('api_key is abcdefghij'), 'abcdefghij') === false);
+check('redact secret_key bare', strpos(csc_redact('secret_key abcdefghij'), 'abcdefghij') === false);
+check('redact secret_key separator', strpos(csc_redact('secret_key is abcdefghij'), 'abcdefghij') === false);
+check('redact access_token bare', strpos(csc_redact('access_token abcdefghij'), 'abcdefghij') === false);
+check('redact access_token separator', strpos(csc_redact('access_token = abcdefghij'), 'abcdefghij') === false);
+check('redact private_key bare', strpos(csc_redact('private_key abcdefghij'), 'abcdefghij') === false);
+check('redact private_key separator', strpos(csc_redact('private_key: abcdefghij'), 'abcdefghij') === false);
+check('redact passwd bare', strpos(csc_redact('passwd abcdefghij'), 'abcdefghij') === false);
+check('redact passwd separator', strpos(csc_redact('passwd is abcdefghij'), 'abcdefghij') === false);
+check('redact verification_code bare', strpos(csc_redact('verification_code abcdefghij'), 'abcdefghij') === false);
+check('redact verification_code separator', strpos(csc_redact('verification_code is abcdefghij'), 'abcdefghij') === false);
+check('redact auth_code bare', strpos(csc_redact('auth_code abcdefghij'), 'abcdefghij') === false);
+check('redact one_time_code separator', strpos(csc_redact('one_time_code: abcdefghij'), 'abcdefghij') === false);
+check('redact client_secret bare', strpos(csc_redact('client_secret abcdefghij'), 'abcdefghij') === false);
+check('redact client_secret separator', strpos(csc_redact('client_secret is abcdefghij'), 'abcdefghij') === false);
+check('redact auth_token bare', strpos(csc_redact('auth_token abcdefghij'), 'abcdefghij') === false);
+check('redact auth_token separator', strpos(csc_redact('auth_token: abcdefghij'), 'abcdefghij') === false);
+check('redact refresh_token bare', strpos(csc_redact('refresh_token abcdefghij'), 'abcdefghij') === false);
+check('redact refresh_token separator', strpos(csc_redact('refresh_token=abcdefghij'), 'abcdefghij') === false);
+check('redact access-token bare', strpos(csc_redact('access-token abcdefghij'), 'abcdefghij') === false);
+check('redact access-token separator', strpos(csc_redact('access-token is abcdefghij'), 'abcdefghij') === false);
+check('redact generic joined key label', strpos(csc_redact('session_key abcdefghij'), 'abcdefghij') === false);
+check('redact generic joined password label', strpos(csc_redact('db-password abcdefghij'), 'abcdefghij') === false);
+check('redact clientSecret bare', strpos(csc_redact('clientSecret abcdefghij'), 'abcdefghij') === false);
+check('redact clientSecret separator', strpos(csc_redact('clientSecret: abcdefghij'), 'abcdefghij') === false);
+check('redact accessToken bare', strpos(csc_redact('accessToken abcdefghij'), 'abcdefghij') === false);
+check('redact accessToken separator', strpos(csc_redact('accessToken=abcdefghij'), 'abcdefghij') === false);
+check('redact authToken bare', strpos(csc_redact('authToken abcdefghij'), 'abcdefghij') === false);
+check('redact authToken separator', strpos(csc_redact('authToken: abcdefghij'), 'abcdefghij') === false);
+check('redact secretkey bare', strpos(csc_redact('secretkey abcdefghij'), 'abcdefghij') === false);
+check('redact secretkey separator', strpos(csc_redact('secretkey: abcdefghij'), 'abcdefghij') === false);
+check('redact privatekey bare', strpos(csc_redact('privatekey abcdefghij'), 'abcdefghij') === false);
+check('redact privatekey separator', strpos(csc_redact('privatekey=abcdefghij'), 'abcdefghij') === false);
+check('redact apikey bare', strpos(csc_redact('apikey abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase key label', strpos(csc_redact('sessionKey abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase password label', strpos(csc_redact('dbPassword abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase code label', strpos(csc_redact('otpCode abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase passwd label', strpos(csc_redact('userPasswd abcdefghij'), 'abcdefghij') === false);
+check('redact double-quoted JSON clientSecret', strpos(csc_redact('"clientSecret": "abcdefghij"'), 'abcdefghij') === false);
+check('redact braced JSON apiKey', strpos(csc_redact('{"apiKey":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact single-quoted accessToken', strpos(csc_redact("'accessToken': 'abcdefghij'"), 'abcdefghij') === false);
+check('redact single-quoted accessToken equals', strpos(csc_redact("'accessToken' = 'abcdefghij'"), 'abcdefghij') === false);
+check('redact quoted api_key JSON', strpos(csc_redact('{"api_key": "abcdefghij", "plan": "basic"}'), 'abcdefghij') === false);
+check('redact quoted password JSON', strpos(csc_redact('{"password":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted weak token JSON digit', strpos(csc_redact('{"token":"abc12345"}'), 'abc12345') === false);
+check('redact quoted user_pwd JSON', strpos(csc_redact('{"user_pwd": "abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted myOtp JSON', strpos(csc_redact('{"myOtp": "abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted label unquoted value', strpos(csc_redact('"password": correcthorse'), 'correcthorse') === false);
+check('redact bare quoted label', strpos(csc_redact('"api_key" abcdefghij'), 'abcdefghij') === false);
+check('quoted plan field kept', strpos(csc_redact('{"api_key": "abcdefghij", "plan": "basic"}'), 'basic') !== false);
+check('redact bare plural passwords', strpos(csc_redact('passwords abcdefghij'), 'abcdefghij') === false);
+check('redact plural passwords separator', strpos(csc_redact('passwords: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted plural passwords JSON', strpos(csc_redact('{"passwords":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare plural passphrases', strpos(csc_redact('passphrases abcdefghij'), 'abcdefghij') === false);
+check('redact bare plural api keys', strpos(csc_redact('api keys abcdefghij'), 'abcdefghij') === false);
+check('quoted monkey stays readable', strpos(csc_redact('"monkey": "business as usual"'), 'business') !== false);
+check('redact user_pwd bare', strpos(csc_redact('user_pwd abcdefghij'), 'abcdefghij') === false);
+check('redact user_pwd separator', strpos(csc_redact('user_pwd: abcdefghij'), 'abcdefghij') === false);
+check('redact db_pwd bare', strpos(csc_redact('db_pwd abcdefghij'), 'abcdefghij') === false);
+check('redact db_pwd separator', strpos(csc_redact('db_pwd: abcdefghij'), 'abcdefghij') === false);
+check('redact userPwd bare', strpos(csc_redact('userPwd abcdefghij'), 'abcdefghij') === false);
+check('redact userPwd separator', strpos(csc_redact('userPwd: abcdefghij'), 'abcdefghij') === false);
+check('redact dbPwd bare', strpos(csc_redact('dbPwd abcdefghij'), 'abcdefghij') === false);
+check('redact dbPwd separator', strpos(csc_redact('dbPwd: abcdefghij'), 'abcdefghij') === false);
+check('redact userpwd bare', strpos(csc_redact('userpwd abcdefghij'), 'abcdefghij') === false);
+check('redact userpwd separator', strpos(csc_redact('userpwd: abcdefghij'), 'abcdefghij') === false);
+check('redact myPassphrase bare', strpos(csc_redact('myPassphrase abcdefghij'), 'abcdefghij') === false);
+check('redact myPassphrase separator', strpos(csc_redact('myPassphrase: abcdefghij'), 'abcdefghij') === false);
+check('redact user_passphrase bare', strpos(csc_redact('user_passphrase abcdefghij'), 'abcdefghij') === false);
+check('redact user_passphrase separator', strpos(csc_redact('user_passphrase: abcdefghij'), 'abcdefghij') === false);
+check('redact user-passphrase bare', strpos(csc_redact('user-passphrase abcdefghij'), 'abcdefghij') === false);
+check('redact user-passphrase separator', strpos(csc_redact('user-passphrase: abcdefghij'), 'abcdefghij') === false);
+check('redact userpassphrase bare', strpos(csc_redact('userpassphrase abcdefghij'), 'abcdefghij') === false);
+check('redact userpassphrase separator', strpos(csc_redact('userpassphrase: abcdefghij'), 'abcdefghij') === false);
+check('redact myPasscode bare', strpos(csc_redact('myPasscode abcdefghij'), 'abcdefghij') === false);
+check('redact myPasscode separator', strpos(csc_redact('myPasscode: abcdefghij'), 'abcdefghij') === false);
+check('redact user_passcode bare', strpos(csc_redact('user_passcode abcdefghij'), 'abcdefghij') === false);
+check('redact user_passcode separator', strpos(csc_redact('user_passcode: abcdefghij'), 'abcdefghij') === false);
+check('redact userpasscode bare', strpos(csc_redact('userpasscode abcdefghij'), 'abcdefghij') === false);
+check('redact userpasscode separator', strpos(csc_redact('userpasscode: abcdefghij'), 'abcdefghij') === false);
+check('redact user_otp bare', strpos(csc_redact('user_otp abcdefghij'), 'abcdefghij') === false);
+check('redact user_otp separator', strpos(csc_redact('user_otp: abcdefghij'), 'abcdefghij') === false);
+check('redact myOtp bare', strpos(csc_redact('myOtp abcdefghij'), 'abcdefghij') === false);
+check('redact myOtp separator', strpos(csc_redact('myOtp: abcdefghij'), 'abcdefghij') === false);
+check('redact userotp bare', strpos(csc_redact('userotp abcdefghij'), 'abcdefghij') === false);
+check('redact userotp separator', strpos(csc_redact('userotp: abcdefghij'), 'abcdefghij') === false);
+check('redact user-otp bare', strpos(csc_redact('user-otp abcdefghij'), 'abcdefghij') === false);
+check('redact user-otp separator', strpos(csc_redact('user-otp: abcdefghij'), 'abcdefghij') === false);
+check('redact masterkey bare', strpos(csc_redact('masterkey abcdefghij'), 'abcdefghij') === false);
+check('redact masterkey separator', strpos(csc_redact('masterkey: abcdefghij'), 'abcdefghij') === false);
+check('redact encryptionkey bare', strpos(csc_redact('encryptionkey abcdefghij'), 'abcdefghij') === false);
+check('redact encryptionkey separator', strpos(csc_redact('encryptionkey: abcdefghij'), 'abcdefghij') === false);
+check('redact signingkey bare', strpos(csc_redact('signingkey abcdefghij'), 'abcdefghij') === false);
+check('redact signingkey separator', strpos(csc_redact('signingkey: abcdefghij'), 'abcdefghij') === false);
+check('redact bearertoken bare', strpos(csc_redact('bearertoken abcdefghij'), 'abcdefghij') === false);
+check('redact bearertoken separator', strpos(csc_redact('bearertoken: abcdefghij'), 'abcdefghij') === false);
+check('redact csrftoken bare', strpos(csc_redact('csrftoken abcdefghij'), 'abcdefghij') === false);
+check('redact csrftoken separator', strpos(csc_redact('csrftoken: abcdefghij'), 'abcdefghij') === false);
+check('redact loginpassword bare', strpos(csc_redact('loginpassword abcdefghij'), 'abcdefghij') === false);
+check('redact loginpassword separator', strpos(csc_redact('loginpassword: abcdefghij'), 'abcdefghij') === false);
+check('redact wifipassword bare', strpos(csc_redact('wifipassword abcdefghij'), 'abcdefghij') === false);
+check('redact wifipassword separator', strpos(csc_redact('wifipassword: abcdefghij'), 'abcdefghij') === false);
+check('redact otpcode bare', strpos(csc_redact('otpcode abcdefghij'), 'abcdefghij') === false);
+check('redact otpcode separator', strpos(csc_redact('otpcode: abcdefghij'), 'abcdefghij') === false);
+check('redact verificationcode bare', strpos(csc_redact('verificationcode abcdefghij'), 'abcdefghij') === false);
+check('redact verificationcode separator', strpos(csc_redact('verificationcode: abcdefghij'), 'abcdefghij') === false);
+check('redact authcode bare', strpos(csc_redact('authcode abcdefghij'), 'abcdefghij') === false);
+check('redact authcode separator', strpos(csc_redact('authcode: abcdefghij'), 'abcdefghij') === false);
+check('redact clientCredential bare', strpos(csc_redact('clientCredential abcdefghij'), 'abcdefghij') === false);
+check('redact clientCredential separator', strpos(csc_redact('clientCredential: abcdefghij'), 'abcdefghij') === false);
+check('redact client_credential bare', strpos(csc_redact('client_credential abcdefghij'), 'abcdefghij') === false);
+check('redact client_credential separator', strpos(csc_redact('client_credential: abcdefghij'), 'abcdefghij') === false);
+check('redact userPin bare', strpos(csc_redact('userPin abcdefghij'), 'abcdefghij') === false);
+check('redact userPin separator', strpos(csc_redact('userPin: abcdefghij'), 'abcdefghij') === false);
+check('redact user_pin bare', strpos(csc_redact('user_pin abcdefghij'), 'abcdefghij') === false);
+check('redact user_pin separator', strpos(csc_redact('user_pin: abcdefghij'), 'abcdefghij') === false);
+check('redact seedPhrase bare', strpos(csc_redact('seedPhrase abcdefghij'), 'abcdefghij') === false);
+check('redact seedPhrase separator', strpos(csc_redact('seedPhrase: abcdefghij'), 'abcdefghij') === false);
+check('redact seed_phrase bare', strpos(csc_redact('seed_phrase abcdefghij'), 'abcdefghij') === false);
+check('redact seed_phrase separator', strpos(csc_redact('seed_phrase: abcdefghij'), 'abcdefghij') === false);
+check('redact clientSecrets bare', strpos(csc_redact('clientSecrets abcdefghij'), 'abcdefghij') === false);
+check('redact clientSecrets separator', strpos(csc_redact('clientSecrets: abcdefghij'), 'abcdefghij') === false);
+check('redact accessTokens bare', strpos(csc_redact('accessTokens abcdefghij'), 'abcdefghij') === false);
+check('redact accessTokens separator', strpos(csc_redact('accessTokens: abcdefghij'), 'abcdefghij') === false);
+check('redact apiKeys bare', strpos(csc_redact('apiKeys abcdefghij'), 'abcdefghij') === false);
+check('redact apiKeys separator', strpos(csc_redact('apiKeys: abcdefghij'), 'abcdefghij') === false);
+check('redact api.key bare', strpos(csc_redact('api.key abcdefghij'), 'abcdefghij') === false);
+check('redact api.key separator', strpos(csc_redact('api.key: abcdefghij'), 'abcdefghij') === false);
+check('redact access.token bare', strpos(csc_redact('access.token abcdefghij'), 'abcdefghij') === false);
+check('redact access.token separator', strpos(csc_redact('access.token: abcdefghij'), 'abcdefghij') === false);
+check('redact client_passwords bare', strpos(csc_redact('client_passwords abcdefghij'), 'abcdefghij') === false);
+check('redact client_passwords separator', strpos(csc_redact('client_passwords: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted client_passwords JSON', strpos(csc_redact('{"client_passwords":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact user_passwords separator', strpos(csc_redact('user_passwords: abcdefghij'), 'abcdefghij') === false);
+check('redact user_codes bare', strpos(csc_redact('user_codes abcdefghij'), 'abcdefghij') === false);
+check('redact login_codes separator', strpos(csc_redact('login_codes: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted user_codes JSON', strpos(csc_redact('{"user_codes":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact clientPasscodes bare', strpos(csc_redact('clientPasscodes abcdefghij'), 'abcdefghij') === false);
+check('redact clientPasscodes separator', strpos(csc_redact('clientPasscodes: abcdefghij'), 'abcdefghij') === false);
+check('redact userPassphrases bare', strpos(csc_redact('userPassphrases abcdefghij'), 'abcdefghij') === false);
+check('redact userPassphrases separator', strpos(csc_redact('userPassphrases: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted userPassphrases JSON', strpos(csc_redact('{"userPassphrases":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact user_pwds bare', strpos(csc_redact('user_pwds abcdefghij'), 'abcdefghij') === false);
+check('redact user_otps bare', strpos(csc_redact('user_otps abcdefghij'), 'abcdefghij') === false);
+check('redact userPins bare', strpos(csc_redact('userPins abcdefghij'), 'abcdefghij') === false);
+check('redact seedPhrases bare', strpos(csc_redact('seedPhrases abcdefghij'), 'abcdefghij') === false);
+check('redact bare tokens', strpos(csc_redact('tokens abcdefghij'), 'abcdefghij') === false);
+check('redact tokens separator', strpos(csc_redact('tokens: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted tokens JSON', strpos(csc_redact('{"tokens":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare codes', strpos(csc_redact('codes abcdefghij'), 'abcdefghij') === false);
+check('redact codes separator', strpos(csc_redact('codes: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted codes JSON', strpos(csc_redact('{"codes":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare keys', strpos(csc_redact('keys abcdefghij'), 'abcdefghij') === false);
+check('redact keys separator', strpos(csc_redact('keys: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted keys JSON', strpos(csc_redact('{"keys":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare credentials', strpos(csc_redact('credentials abcdefghij'), 'abcdefghij') === false);
+check('redact my credentials bare', strpos(csc_redact('my credentials abcdefghij'), 'abcdefghij') === false);
+check('redact login credentials separator', strpos(csc_redact('login credentials: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted credentials JSON', strpos(csc_redact('{"credentials":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare pin', strpos(csc_redact('pin abcdefghij'), 'abcdefghij') === false);
+check('redact pin separator', strpos(csc_redact('pin: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted pin JSON', strpos(csc_redact('{"pin":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare otps', strpos(csc_redact('otps abcdefghij'), 'abcdefghij') === false);
+check('redact otps separator', strpos(csc_redact('otps: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted otps JSON', strpos(csc_redact('{"otps":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare access tokens', strpos(csc_redact('access tokens abcdefghij'), 'abcdefghij') === false);
+check('redact access tokens separator', strpos(csc_redact('access tokens: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted access tokens JSON', strpos(csc_redact('{"access tokens":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare auth tokens', strpos(csc_redact('auth tokens abcdefghij'), 'abcdefghij') === false);
+check('redact auth tokens separator', strpos(csc_redact('auth tokens: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted auth tokens JSON', strpos(csc_redact('{"auth tokens":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact escaped quote JSON value', strpos(csc_redact('{"password": "abc\\"defghij", "plan": "basic"}'), 'defghij') === false
+    && strpos(csc_redact('{"password": "abc\\"defghij", "plan": "basic"}'), 'basic') !== false);
+check('redact after semicolon in value', strpos(csc_redact('password is abc; defghij'), 'defghij') === false);
+check('redact after exclamation in value', strpos(csc_redact('password is abc! defghij'), 'defghij') === false);
+check('redact bare pwds', strpos(csc_redact('pwds abcdefghij'), 'abcdefghij') === false);
+check('redact pwds separator', strpos(csc_redact('pwds: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted pwds JSON', strpos(csc_redact('{"pwds":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare passwds', strpos(csc_redact('passwds abcdefghij'), 'abcdefghij') === false);
+check('redact passwds separator', strpos(csc_redact('passwds: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted passwds JSON', strpos(csc_redact('{"passwds":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare pins', strpos(csc_redact('pins abcdefghij'), 'abcdefghij') === false);
+check('redact pins separator', strpos(csc_redact('pins: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted pins JSON', strpos(csc_redact('{"pins":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare phrases', strpos(csc_redact('phrases abcdefghij'), 'abcdefghij') === false);
+check('redact phrases separator', strpos(csc_redact('phrases: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted phrases JSON', strpos(csc_redact('{"phrases":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare mycodes', strpos(csc_redact('mycodes abcdefghij'), 'abcdefghij') === false);
+check('redact mycodes separator', strpos(csc_redact('mycodes: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted mycodes JSON', strpos(csc_redact('{"mycodes":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare refresh token', strpos(csc_redact('refresh token abcdefghij'), 'abcdefghij') === false);
+check('redact refresh token separator', strpos(csc_redact('refresh token: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted refresh token JSON', strpos(csc_redact('{"refresh token":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare session token', strpos(csc_redact('session token abcdefghij'), 'abcdefghij') === false);
+check('redact session token separator', strpos(csc_redact('session token: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted session token JSON', strpos(csc_redact('{"session token":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare csrf token', strpos(csc_redact('csrf token abcdefghij'), 'abcdefghij') === false);
+check('redact csrf token separator', strpos(csc_redact('csrf token: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted csrf token JSON', strpos(csc_redact('{"csrf token":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare id token', strpos(csc_redact('id token abcdefghij'), 'abcdefghij') === false);
+check('redact id token separator', strpos(csc_redact('id token: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted id token JSON', strpos(csc_redact('{"id token":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare backup codes', strpos(csc_redact('backup codes abcdefghij'), 'abcdefghij') === false);
+check('redact backup codes separator', strpos(csc_redact('backup codes: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted backup codes JSON', strpos(csc_redact('{"backup codes":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare backup code', strpos(csc_redact('backup code abcdefghij'), 'abcdefghij') === false);
+check('redact backup code separator', strpos(csc_redact('backup code: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted backup code JSON', strpos(csc_redact('{"backup code":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare signing key', strpos(csc_redact('signing key abcdefghij'), 'abcdefghij') === false);
+check('redact signing key separator', strpos(csc_redact('signing key: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted signing key JSON', strpos(csc_redact('{"signing key":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare encryption key', strpos(csc_redact('encryption key abcdefghij'), 'abcdefghij') === false);
+check('redact encryption key separator', strpos(csc_redact('encryption key: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted encryption key JSON', strpos(csc_redact('{"encryption key":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare access key', strpos(csc_redact('access key abcdefghij'), 'abcdefghij') === false);
+check('redact access key separator', strpos(csc_redact('access key: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted access key JSON', strpos(csc_redact('{"access key":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare ssh key', strpos(csc_redact('ssh key abcdefghij'), 'abcdefghij') === false);
+check('redact ssh key separator', strpos(csc_redact('ssh key: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted ssh key JSON', strpos(csc_redact('{"ssh key":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare seed phrase', strpos(csc_redact('seed phrase abcdefghij'), 'abcdefghij') === false);
+check('redact seed phrase separator', strpos(csc_redact('seed phrase: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted seed phrase JSON', strpos(csc_redact('{"seed phrase":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare recovery phrase', strpos(csc_redact('recovery phrase abcdefghij'), 'abcdefghij') === false);
+check('redact recovery phrase separator', strpos(csc_redact('recovery phrase: abcdefghij'), 'abcdefghij') === false);
+check('redact quoted recovery phrase JSON', strpos(csc_redact('{"recovery phrase":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact Authorization Basic', strpos(csc_redact('Authorization: Basic dXNlcjpwYXNz end'), 'dXNlcjpwYXNz') === false);
+check('redact Authorization Bearer', strpos(csc_redact('Authorization: Bearer abcdefghij end'), 'abcdefghij') === false);
+check('redact bare JWT', strpos(csc_redact('here eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart end'), 'eyJhbGci') === false && strpos(csc_redact('here eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart end'), 'signaturepart') === false);
+check('redact Cookie session', strpos(csc_redact('Cookie: session=abcdefghij; theme=dark'), 'abcdefghij') === false);
+check('redact bare session cookie value', strpos(csc_redact('sessionid=abcdefghij end'), 'abcdefghij') === false);
+// Generic auth material (defect 7882896319 + pentest 7882898214):
+// any Cookie/Set-Cookie pair, any Authorization scheme, known
+// session-cookie names bare, provider token prefixes, spaced
+// pass phrase/pass word, mnemonic, seed words, recovery codes
+// with are-separator, and XML password elements.
+check('redact Cookie PHPSESSID', strpos(csc_redact('Cookie: PHPSESSID=abcdefghij; theme=dark'), 'abcdefghij') === false);
+check('redact Cookie wordpress_logged_in', strpos(csc_redact('Cookie: wordpress_logged_in_abc=abcdefghij'), 'abcdefghij') === false);
+check('redact Cookie any pair', strpos(csc_redact('Cookie: anything=abcdefghij; other=klmnopqrst'), 'abcdefghij') === false && strpos(csc_redact('Cookie: anything=abcdefghij; other=klmnopqrst'), 'klmnopqrst') === false);
+check('redact Set-Cookie any pair', strpos(csc_redact('Set-Cookie: id=abcdefghij; Path=/; HttpOnly'), 'abcdefghij') === false);
+check('redact bare PHPSESSID', strpos(csc_redact('PHPSESSID=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare connect.sid', strpos(csc_redact('connect.sid=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare wordpress_logged_in', strpos(csc_redact('wordpress_logged_in_abc=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare wordpress_sec', strpos(csc_redact('wordpress_sec_abc=abcdefghij end'), 'abcdefghij') === false);
+check('redact Authorization Digest', strpos(csc_redact('Authorization: Digest username="u", response="abcdefghij" end'), 'abcdefghij') === false);
+check('redact Authorization any scheme', strpos(csc_redact('Authorization: Custom abcdefghij end'), 'abcdefghij') === false);
+check('redact bare Bearer colon', strpos(csc_redact('Bearer: abcdefghij end'), 'abcdefghij') === false);
+check('redact bare Bearer token', strpos(csc_redact('Bearer abcdefghij end'), 'abcdefghij') === false);
+check('redact AKIA prefix', strpos(csc_redact('key ' . 'AK' . 'IAIOSFODNN7EXAMPLE end'), 'IAIOSFODNN7EXAMPLE') === false);
+check('redact ghp prefix', strpos(csc_redact('token ' . 'gh' . 'p_abcdefghij0123456789ABCD end'), 'p_abcdefghij') === false);
+check('redact sk prefix', strpos(csc_redact('key ' . 's' . 'k-abcdefghij0123456789 end'), 'k-abcdefghij') === false);
+check('redact xoxb prefix', strpos(csc_redact('token ' . 'xo' . 'xb-1234567890-abcdefghij end'), 'xb-1234567890') === false);
+check('redact pass phrase is', strpos(csc_redact('my pass phrase is abcdefghij'), 'abcdefghij') === false);
+check('redact pass word is', strpos(csc_redact('my pass word is abcdefghij'), 'abcdefghij') === false);
+check('redact phrase is', strpos(csc_redact('the phrase is abcdefghij'), 'abcdefghij') === false);
+check('redact mnemonic is', strpos(csc_redact('my mnemonic is abcdefghij'), 'abcdefghij') === false);
+check('redact seed words are', strpos(csc_redact('seed words are abcdefghij klmnopqrst'), 'abcdefghij') === false && strpos(csc_redact('seed words are abcdefghij klmnopqrst'), 'klmnopqrst') === false);
+check('redact recovery codes are', strpos(csc_redact('recovery codes are abcdefghij klmnopqrst'), 'abcdefghij') === false && strpos(csc_redact('recovery codes are abcdefghij klmnopqrst'), 'klmnopqrst') === false);
+check('redact recovery code is', strpos(csc_redact('recovery code is abcdefghij'), 'abcdefghij') === false);
+check('redact XML password element', strpos(csc_redact('<password>abcdefghij</password> end'), 'abcdefghij') === false);
+check('redact XML secret element', strpos(csc_redact('<secret>abcdefghij</secret> end'), 'abcdefghij') === false);
+check('cookie recipe stays readable', strpos(csc_redact('cookie recipe for choc chip please'), 'recipe') !== false);
+check('bearer of news stays readable', strpos(csc_redact('bearer of good news today'), 'news') !== false);
+check('theme preference stays readable', strpos(csc_redact('theme=dark preference please'), 'dark') !== false);
+check('tokens are expired stays readable', strpos(csc_redact('my tokens are expired yesterday'), 'expired') !== false);
+check('phrase of the day stays readable', strpos(csc_redact('the phrase of the day is hello'), 'hello') !== false);
+check('redact bare singular phrase token', strpos(csc_redact('phrase abcdefghij end'), 'abcdefghij') === false);
+check('redact bare sid cookie', strpos(csc_redact('sid=abcdefghij end'), 'abcdefghij') === false);
+check('authorization basic scheme readable', strpos(csc_redact('we use Authorization Basic scheme here'), 'scheme') !== false);
+check('keys to the office stays readable', strpos(csc_redact('keys to the office please'), 'office') !== false);
+check('tokens expired stays readable', strpos(csc_redact('my tokens expired yesterday'), 'expired') !== false);
+check('access tokens expired stays readable', strpos(csc_redact('my access tokens expired yesterday'), 'expired') !== false);
+check('pin this message stays readable', strpos(csc_redact('pin this message please'), 'message') !== false);
+check('keyboard donkey hockey readable', strpos(csc_redact('keyboard donkey hockey game'), 'donkey') !== false && strpos(csc_redact('keyboard donkey hockey game'), 'hockey') !== false);
+check('monkey stays readable', strpos(csc_redact('monkey business as usual'), 'business') !== false);
+check('access token expired stays readable', strpos(csc_redact('my access token expired yesterday'), 'expired') !== false);
+check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
+    && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
+
+// Alert opt-out bound to the authenticated owner only.
+check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
+check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
+check('guest opt-out ignored', csc_alert_optout_applies(0, 7) === false);
+check('opted out owner gets no alerts', csc_due_alerts(100, 1, [], true) === []);
+
+// Alert re-arming after top-up: usage thresholds reset, expiry kept.
+check('rearm after topup', csc_alerts_rearm_after_topup(['usage_80', 'usage_95', 'expiry_48h']) === ['expiry_48h']);
+check('rearmed threshold fires again', csc_due_alerts(85, 200, csc_alerts_rearm_after_topup(['usage_80'])) === ['usage_80']);
+
+// Staleness threshold (15 min default) and stale usage never invented.
+check('fresh usage not stale', csc_usage_is_stale(1000, 1500) === false);
+check('old usage stale', csc_usage_is_stale(1000, 2000) === true);
+check('missing reading stale', csc_usage_is_stale(null, 2000) === true);
+check('boundary 900 fresh', csc_usage_is_stale(100, 1000) === false);
+check('boundary 901 stale', csc_usage_is_stale(99, 1000) === true);
+check('future-dated usage stale', csc_usage_is_stale(2000, 1000) === true);
+$old = csc_answer('usage', 7, ['owner_id' => 7, 'iccid' => '8901234567890123456',
+    'used_pct' => 40, 'updated_at' => 1000, 'now' => 5000]);
+check('stale-by-age usage labelled unknown', stripos($old['message'], 'unknown') !== false
+    && strpos($old['message'], '40%') === false);
+
+// Confirmation quote expiry + idempotency.
+check('fresh confirmation valid', csc_confirmation_valid(2000, 1500, 'key-1', []) === true);
+check('expired quote refused', csc_confirmation_valid(1400, 1500, 'key-1', []) === false);
+check('replayed key refused', csc_confirmation_valid(2000, 1500, 'key-1', ['key-1']) === false);
+check('missing key refused', csc_confirmation_valid(2000, 1500, '', []) === false);
+
+// Install edge cases named honestly.
+$install = csc_answer('install', 0, []);
+check('install already-installed edge', stripos($install['message'], 'already shows as installed') !== false);
+check('install carrier-locked edge', stripos($install['message'], 'carrier-locked') !== false);
 
 if ($fails) { echo 'FAIL ' . implode('; ', $fails) . "\n"; exit(1); }
 echo "issue108 support-chatbot implementation ok\n";
