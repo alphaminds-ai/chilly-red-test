@@ -480,6 +480,7 @@ check('cookie recipe stays readable', strpos(csc_redact('cookie recipe for choc 
 check('bearer of news stays readable', strpos(csc_redact('bearer of good news today'), 'news') !== false);
 check('theme preference stays readable', strpos(csc_redact('theme=dark preference please'), 'dark') !== false);
 check('tokens are expired stays readable', strpos(csc_redact('my tokens are expired yesterday'), 'expired') !== false);
+check('phrase of the day stays readable', strpos(csc_redact('the phrase of the day is hello'), 'hello') !== false);
 check('authorization basic scheme readable', strpos(csc_redact('we use Authorization Basic scheme here'), 'scheme') !== false);
 check('keys to the office stays readable', strpos(csc_redact('keys to the office please'), 'office') !== false);
 check('tokens expired stays readable', strpos(csc_redact('my tokens expired yesterday'), 'expired') !== false);
