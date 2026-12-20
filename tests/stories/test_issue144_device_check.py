@@ -1,0 +1,89 @@
+"""Issue #144 US-003: device eSIM compatibility + carrier-lock check.
+
+AC: select/search device -> compatible / not-compatible / unknown before
+payment, carrier-lock guidance, incompatible/unknown warning +
+acknowledgement path (no silent dead-end, no false guarantee), no device
+selected -> checkout still works (optional, advisory, never blocks silently).
+Local data only: no supplier/payment call.
+"""
+import pathlib, re, subprocess, json
+
+root = pathlib.Path(__file__).resolve().parents[2]
+sc = (root / "wp-content/plugins/chilly-premium-ui/includes/shortcodes.php").read_text()
+js = (root / "wp-content/plugins/chilly-premium-ui/assets/js/cpui.js").read_text()
+css = (root / "wp-content/plugins/chilly-premium-ui/assets/css/cpui.css").read_text()
+run = (root / "tests/run.py").read_text()
+fails = []
+def check(c, m):
+    if not c: fails.append(m)
+
+check("function cpui_device_check_html(" in sc, "renderer missing")
+check("add_shortcode( 'chilly_premium_device_check'" in sc, "shortcode missing")
+panel = sc.split("function cpui_sc_destination_plans(")[-1].split("add_shortcode( 'chilly_premium_destination_plans'")[0]
+check("echo cpui_device_check_html()" in panel,
+      "purchase panel (pre-payment) does not render checker")
+for token in ("data-cpui-device-check", "cpui-device-model", "cpui-device-lock",
+              "cpui-device-result", "cpui-device-ack", 'aria-live="polite"',
+              "carrier-unlocked", "optional"):
+    check(token in sc, f"markup/copy missing {token}")
+# Advisory: no form submission / supplier / payment endpoint in checker slice.
+slice_ = sc.split("function cpui_device_check_html(")[-1].split("add_shortcode")[0]
+for bad in ("wp_remote", "fetch(", "action=", "supplier", "NOWPayments"):
+    check(bad not in slice_, f"checker must be local-only, found {bad}")
+check("cpui-device" in css, "device checker CSS missing (light/dark vars)")
+check("test_issue144_device_check" in run, "test not wired in tests/run.py")
+
+# Behaviour: exact shipped pure function via node.
+m = re.search(r"function cpuiDeviceCheck\(.*?^  \}\n", js, re.S | re.M)
+check(m is not None, "cpuiDeviceCheck() missing in cpui.js")
+check("data-cpui-device-check" in js, "cpui.js does not init checker")
+check("textContent" in js.split("cpuiDeviceCheck")[-1], "result must use textContent")
+if m:
+    cases = [
+        ["iPhone 15 Pro", "unlocked", "compatible"],
+        ["iPhone XR", "unlocked", "compatible"],
+        ["iPhone 8", "unlocked", "not-compatible"],
+        ["iPhone 15", "locked", "not-compatible"],
+        ["iPhone 15", "unsure", "unknown"],
+        ["Samsung Galaxy S24", "unlocked", "compatible"],
+        ["Samsung Galaxy S9", "unlocked", "not-compatible"],
+        ["Google Pixel 8", "unlocked", "compatible"],
+        ["Google Pixel 2", "unlocked", "not-compatible"],
+        ["Galaxy Z Fold", "unlocked", "unknown"],
+        ["Samsung Galaxy Z Fold", "unlocked", "unknown"],
+        ["Galaxy Z Flip", "unlocked", "unknown"],
+        ["Samsung Galaxy Z Fold 5", "unlocked", "compatible"],
+        ["Samsung Galaxy S20 FE", "unlocked", "unknown"],
+        ["Galaxy S20 FE 5G", "unlocked", "unknown"],
+        ["Google Pixel 3", "unlocked", "unknown"],
+        ["Pixel 3 XL", "unlocked", "unknown"],
+        ["Google Pixel 4", "unlocked", "compatible"],
+        ["Some Obscure Phone X1", "unlocked", "unknown"],
+        ["", "unlocked", "none"],
+        ["<script>alert(1)</script>", "unlocked", "unknown"],
+    ]
+    script = m.group(0) + "\nconst cases=%s;\nconsole.log(JSON.stringify(cases.map(c=>cpuiDeviceCheck(c[0],c[1]).status)));\n" % json.dumps(cases)
+    r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
+    check(r.returncode == 0, f"node run failed {r.stderr[-300:]}")
+    if r.returncode == 0:
+        got = json.loads(r.stdout)
+        for (model, lock, want), g in zip(cases, got):
+            check(g == want, f"{model!r}/{lock}: want {want} got {g}")
+
+# Defect-hunter FAIL 7883737606 regressions.
+check("closest('.cpui-destination-plans')" in js,
+      "ack gate must bind at destination-plans container (grid plan cards), not only purchase panel")
+check("addEventListener('click'" in js.split("cpuiDeviceCheckInit")[-1]
+      and 'closest(\'a[href*="add-to-cart"]\')' in js,
+      "ack gate must delegate add-to-cart clicks (grid + panel + dynamic links)")
+check("ackBox.checked = false" in js.split("function render")[0].split("cpuiDeviceCheckInit")[-1]
+      or "function onChange" in js,
+      "ack must reset on any model/lock change (no stale tick across warning states)")
+check('class="cpui cpui-device-check"' in sc,
+      "standalone shortcode root must carry .cpui so theme vars apply outside a wrapper")
+check(re.search(r"(?m)^\.cpui-device-check\{", css) is not None,
+      "device checker CSS must not require a .cpui ancestor (standalone shortcode)")
+
+if fails:
+    print("FAIL issue144 device check:", fails); raise SystemExit(1)
+print("issue144 device compatibility + carrier-lock check pass")

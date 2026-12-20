@@ -187,6 +187,51 @@ function cpui_sc_destinations( $atts ) {
 }
 add_shortcode( 'chilly_premium_destinations', 'cpui_sc_destinations' );
 
+
+/* ------------------------------------------------------------------ */
+/* Device eSIM compatibility + carrier-lock check (issue #144)         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Advisory, optional, local-only checker shown before payment.
+ * No supplier/payment call, no form submission, nothing stored.
+ * Result logic lives in cpui.js (cpuiDeviceCheck); unknown is stated
+ * honestly and incompatible/unknown/locked shows an explicit warning
+ * plus acknowledgement path instead of a silent dead-end.
+ */
+function cpui_device_check_html() {
+	$uid = function_exists( 'wp_unique_id' ) ? wp_unique_id( 'cpui-device-' ) : 'cpui-device-' . wp_rand( 1000, 9999 );
+	ob_start();
+	?>
+	<div class="cpui cpui-device-check" data-cpui-device-check>
+		<h4><?php esc_html_e( 'Check your device before paying (optional)', 'chilly-premium-ui' ); ?></h4>
+		<p class="cpui-muted"><?php esc_html_e( 'Search your phone model and tell us if it is carrier-unlocked. This check is advisory only — support varies by model and region of purchase, so it is not a guarantee. You can still check out without it.', 'chilly-premium-ui' ); ?></p>
+		<label for="<?php echo esc_attr( $uid . 'model' ); ?>"><?php esc_html_e( 'Device model', 'chilly-premium-ui' ); ?></label>
+		<input class="cpui-device-model" id="<?php echo esc_attr( $uid . 'model' ); ?>" type="search" list="<?php echo esc_attr( $uid . 'list' ); ?>" placeholder="<?php esc_attr_e( 'e.g. iPhone 15, Galaxy S24, Pixel 8', 'chilly-premium-ui' ); ?>" autocomplete="off">
+		<datalist id="<?php echo esc_attr( $uid . 'list' ); ?>">
+			<option value="iPhone 16"></option><option value="iPhone 15"></option><option value="iPhone 13"></option><option value="iPhone XR"></option><option value="iPhone 8"></option>
+			<option value="Samsung Galaxy S24"></option><option value="Samsung Galaxy S23"></option><option value="Samsung Galaxy Z Flip 6"></option><option value="Samsung Galaxy S9"></option>
+			<option value="Google Pixel 9"></option><option value="Google Pixel 8"></option><option value="Google Pixel 7"></option><option value="Google Pixel 2"></option>
+		</datalist>
+		<label for="<?php echo esc_attr( $uid . 'lock' ); ?>"><?php esc_html_e( 'Is your phone carrier-unlocked?', 'chilly-premium-ui' ); ?></label>
+		<select class="cpui-device-lock" id="<?php echo esc_attr( $uid . 'lock' ); ?>">
+			<option value="unsure"><?php esc_html_e( 'Not sure', 'chilly-premium-ui' ); ?></option>
+			<option value="unlocked"><?php esc_html_e( 'Yes, carrier-unlocked', 'chilly-premium-ui' ); ?></option>
+			<option value="locked"><?php esc_html_e( 'No, carrier-locked', 'chilly-premium-ui' ); ?></option>
+		</select>
+		<p class="cpui-device-result" role="status" aria-live="polite"></p>
+		<label class="cpui-device-ack" hidden>
+			<input type="checkbox" class="cpui-device-ack-box">
+			<?php esc_html_e( 'I understand this device may not work with an eSIM (or may be carrier-locked) and I want to continue anyway. To check carrier lock: look for an “Add eSIM / Add mobile plan” option in Settings, or ask your carrier to unlock the phone first.', 'chilly-premium-ui' ); ?>
+		</label>
+		<p class="cpui-muted"><?php esc_html_e( 'Unsure? Ask us before buying:', 'chilly-premium-ui' ); ?>
+			<a href="mailto:<?php echo esc_attr( CPUI_SUPPORT_EMAIL ); ?>"><?php echo esc_html( CPUI_SUPPORT_EMAIL ); ?></a></p>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+add_shortcode( 'chilly_premium_device_check', 'cpui_device_check_html' );
+
 /* ------------------------------------------------------------------ */
 /* Destination plans                                                   */
 /* ------------------------------------------------------------------ */
@@ -280,13 +325,7 @@ function cpui_sc_destination_plans( $atts ) {
 						<li><?php esc_html_e( 'Validity usually starts on first network connection — check the plan page.', 'chilly-premium-ui' ); ?></li>
 						<li><?php esc_html_e( 'Hotspot and local-IP are only promised where the plan page verifies them.', 'chilly-premium-ui' ); ?></li>
 					</ul>
-					<details class="cpui-details">
-						<summary><?php esc_html_e( 'Device compatibility', 'chilly-premium-ui' ); ?></summary>
-						<div class="cpui-details-body">
-							<p><?php esc_html_e( 'Most recent iPhone, Samsung Galaxy, Google Pixel and other flagship phones support eSIM, but support varies by model and region of purchase. Before buying, check Settings for an “Add eSIM / Add mobile plan” option, and confirm the phone is not carrier-locked. If you are unsure, ask us first:', 'chilly-premium-ui' ); ?>
-								<a href="mailto:<?php echo esc_attr( CPUI_SUPPORT_EMAIL ); ?>"><?php echo esc_html( CPUI_SUPPORT_EMAIL ); ?></a></p>
-						</div>
-					</details>
+					<?php echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally. ?>
 				</aside>
 			</div>
 		<?php endif; ?>

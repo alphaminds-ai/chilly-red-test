@@ -296,3 +296,13 @@ html[data-theme="light"] .cpui a{color:var(--cpui-red);}
 /* Issue #215: social label (Instagram) must not wrap mid-word at 390px. */
 .csl-social-label{white-space:nowrap;}
 .cpui-affiliate-landing .cpui-btn{min-height:44px;}
+
+/* Issue #144 device checker: theme vars only, works light+dark, no overflow. */
+.cpui-device-check{border:1px solid var(--cpui-border,#d9dee6);border-radius:12px;padding:.8em 1em;margin:.6rem 0;color:var(--cpui-text);max-width:100%;box-sizing:border-box}
+.cpui-device-check label{display:block;font-weight:600;margin:.6rem 0 .25rem;color:var(--cpui-text)}
+.cpui-device-check input[type="search"],.cpui-device-check select{width:100%;max-width:100%;box-sizing:border-box;padding:.55em .7em;border:1px solid var(--cpui-border);border-radius:8px;background:var(--cpui-surface,var(--cpui-bg,transparent));color:var(--cpui-text)}
+.cpui-device-result{margin:.6rem 0;color:var(--cpui-muted);overflow-wrap:anywhere}
+.cpui-device-result[data-status="compatible"]{color:var(--cpui-text);font-weight:600}
+.cpui-device-result[data-status="not-compatible"],.cpui-device-result[data-status="unknown"]{color:var(--cpui-text);border-left:4px solid var(--cpui-red);padding-left:.6em}
+.cpui-device-ack{font-weight:400 !important;color:var(--cpui-muted) !important}
+.cpui-device-ack[hidden]{display:none}
