@@ -116,7 +116,13 @@ function csc_redact($text) {
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?|Data|Text|String|Material|Content))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
-        . '|(?:bearer|csrf|xsrf)tokens?|(?:[a-z0-9]+)?middlewaretokens?'
+        . '|(?:bearer|csrf|xsrf)tokens?'
+        // Middleware-token labels take any joined or concatenated
+        // prefix ("anti_csrfmiddlewaretoken", "my_csrf_middlewaretoken")
+        // and the same value/hash tails as other suffixed labels.
+        . '|(?:[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]?)?middlewaretokens?'
+        . '(?:[-_.]?(?:values?|hash(?:es)?|ids?|digests?|fingerprints?'
+        . '|data|text|string|material|content))?'
         // Concatenated lowercase spelling of the suffixed labels
         // above ("noncevalue", "csrfvalue", "anticsrfvalue",
         // "mynoncevalue"): no separator, no camelCase boundary.
@@ -125,6 +131,7 @@ function csc_redact($text) {
         . '|(?:(?:[a-z0-9]+[-_.])*(?:my|app)?)(?:nonces?|[a-z0-9]*[a-z]?srfs?|passwords?|passwds?|secrets?|tokens?|credentials?'
         . '|assertions?|signatures?|sessions?|auths?|cookies?|bearers?|salts?|hash(?:es)?'
         . '|challenges?|verifiers?|answers?|responses?|seeds?|mnemonics?|keystores?'
+        . '|truststores?|keyfiles?'
         . '|totps?|(?:cvv|cvc)2?|psk|sig|hmac|codes?|otps?|pins?|phrases?'
         . '|passphrases?|passcodes?|authorizations?)'
         . '(?:values?|hash(?:es)?|ids?|digests?|fingerprints?|data|text|string|material|content)'
