@@ -83,14 +83,16 @@ function csc_redact($text) {
         . '|(?:seed|recovery)[- ]phrases?'
         . '|pass[- ](?:phrases?|words?)|seed[- ]words?'
         . '|recovery[- ]codes?'
+        . '|(?:[a-z0-9]+[._-])?session[-_.]?ids?|sessionids?'
+        . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
         . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
         . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
-        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?)'
+        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?'
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing)(?:keys?|secrets?|tokens?)'
@@ -138,6 +140,15 @@ function csc_redact($text) {
     $text = preg_replace(
         '/(\bcurl\b[^\n]*?\s(?:-u\s*|--user(?:\s+|=))[^\s:]+:)[^\s]+/i',
         '$1[redacted]', $text);
+    // URL userinfo password (any scheme: https, postgres, mysql):
+    // scheme://user:password@host keeps scheme/user/host readable.
+    $text = preg_replace(
+        '#\b([a-z][a-z0-9+.-]*://[^/\s:@]+:)[^@\s/]+@#i',
+        '$1[redacted]@', $text);
+    // sshpass -p password (spaced or attached).
+    $text = preg_replace(
+        '/(\bsshpass\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
+        '$1[redacted]', $text);
     $text = preg_replace(
         '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
     $text = preg_replace(
@@ -155,11 +166,12 @@ function csc_redact($text) {
         . '|npm_[A-Za-z0-9]{10,}|pypi-[A-Za-z0-9_-]{10,}'
         . '|dapi[A-Za-z0-9]{10,}|hf_[A-Za-z0-9]{10,}'
         . '|r8_[A-Za-z0-9]{10,}|dop_v1_[A-Za-z0-9]{10,}'
-        . '|xai-[A-Za-z0-9_-]{10,}|sk_(?:live|test)_[A-Za-z0-9]{10,}'
+        . '|xai-[A-Za-z0-9_-]{10,}|[a-z]+_(?:live|test)_[A-Za-z0-9]{10,}'
+        . '|GOCSPX-[A-Za-z0-9_-]{10,}'
         . '|whsec_[A-Za-z0-9]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
-        '/\b((?:Set-)?Cookie\s*:?\s+)([^\n]*)/i',
+        '/\b((?:Set-)?Cookie2?\s*:?\s+)([^\n]*)/i',
         function ($m) {
             // Quoted cookie values consumed whole, spaces included.
             return $m[1] . preg_replace(
