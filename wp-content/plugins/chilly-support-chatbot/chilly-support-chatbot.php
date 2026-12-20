@@ -75,7 +75,8 @@ function csc_redact($text) {
     // never escapes redaction ("client_passwords", "userCodes",
     // "secretkeys"). Standalone "credentials" is strong, so a bare
     // volunteered value always redacts.
-    $strong = '(?:passwords?|passphrases?|passcodes?|passwds?|pwds?'
+    $strong = '(?:passwords?|[a-z]+passwords?|passphrases?|passcodes?|passwds?|pwds?'
+        . '|totps?|connect\.sid|wordpress_(?:logged_in|sec)_[a-z0-9]+'
         . '|pins|phrases|credentials?'
         . '|(?:refresh|session|csrf|id)[- ]tokens?'
         . '|backup[- ]codes?'
@@ -113,7 +114,7 @@ function csc_redact($text) {
         . '|pins?|phrase)';
     // Separator-only strong labels: "phrase is X" / "mnemonic is X"
     // redact, while bare prose ("phrase of the day") stays readable.
-    $strong_sep = '(?:phrase|mnemonics?)';
+    $strong_sep = '(?:phrase|mnemonics?|seed|pass)';
     $label = '(?:' . $strong . '|' . $strong_sep . '|' . $weak . ')';
     // Pasted auth material redacts regardless of label adjacency:
     // Authorization credentials under any scheme (Digest carries
@@ -124,6 +125,12 @@ function csc_redact($text) {
     // wordpress_logged_in_*, connect.sid), so a name allowlist
     // always misses one. Known session-cookie names also redact
     // bare, outside a Cookie header.
+    $text = preg_replace(
+        '/(-----BEGIN [A-Z0-9 ]+-----)[\s\S]*?(-----END [A-Z0-9 ]+-----)/',
+        "$1\n[redacted]\n$2", $text);
+    $text = preg_replace(
+        '/(-----BEGIN [A-Z0-9 ]+-----)(?:\n[A-Za-z0-9+\/=]{8,})+/',
+        "$1\n[redacted]", $text);
     // Authorization: consume rest of line unconditionally, any
     // scheme charset (dotted/plus schemes included).
     $text = preg_replace(
@@ -131,10 +138,27 @@ function csc_redact($text) {
     $text = preg_replace(
         '/\b(X-Auth(?:-[A-Za-z]+)*\s*:\s*)[^\n]+/i',
         '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b((?:Authorization|X-Auth(?:-[A-Za-z]+)*)\s*=\s*)[^&\n;,}]+/i',
+        '$1[redacted]', $text);
+    // Signature-family assignment labels (equals/colon/quoted);
+    // bare prose ("signature is missing") stays readable.
+    $text = preg_replace(
+        '/\b((?:signature|sig|hmac)\s*[:=]\s*)'
+        . '(?:"[^"]*"|\'[^\']*\'|[^\s;,}&]+)/i',
+        '$1[redacted]', $text);
+    // Environment assignment form (SSHPASS=, PGPASSWORD=,
+    // DB_PASSWORD=): any *_PASSWORD/*_SECRET/*_TOKEN name.
+    $text = preg_replace(
+        '/\b((?:SSHPASS|PGPASSWORD'
+        . '|[A-Z][A-Z0-9]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY))'
+        . '\s*=\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/',
+        '$1[redacted]', $text);
     // Bare Basic base64 credentials (padding or digit-bearing).
     $text = preg_replace(
-        '/\b(Basic\s+)(?=[A-Za-z0-9+\/]{8,}={0,2}(?:\s|$))'
-        . '(?=[A-Za-z0-9+\/]*[0-9=])[A-Za-z0-9+\/]+={0,2}/',
+        '/\b(Basic\s+)(?:(?=[A-Za-z0-9+\/]{8,}={0,2}(?:\s|$))'
+        . '(?=[A-Za-z0-9+\/]*[0-9=])|[A-Za-z0-9+\/]{10,}={0,2}(?:\s|$))'
+        . '[A-Za-z0-9+\/]+={0,2}/',
         '$1[redacted]', $text);
     // curl -u/--user user:password.
     $text = preg_replace(
@@ -143,7 +167,7 @@ function csc_redact($text) {
     // URL userinfo password (any scheme: https, postgres, mysql):
     // scheme://user:password@host keeps scheme/user/host readable.
     $text = preg_replace(
-        '#\b([a-z][a-z0-9+.-]*://[^/\s:@]+:)[^@\s/]+@#i',
+        '#\b([a-z][a-z0-9+.-]*://[^/\s:@]*:)[^@\s/]+@#i',
         '$1[redacted]@', $text);
     // sshpass -p password (spaced or attached).
     $text = preg_replace(
@@ -158,7 +182,7 @@ function csc_redact($text) {
         '/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
         '[redacted]', $text);
     $text = preg_replace(
-        '/\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|gh[opusr]_[A-Za-z0-9]{20,}'
+        '/\b(?:(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}|gh[opusr]_[A-Za-z0-9]{20,}'
         . '|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}'
         . '|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}'
         . '|glpat-[A-Za-z0-9_-]{10,}|AIza[A-Za-z0-9_-]{10,}'
@@ -168,16 +192,37 @@ function csc_redact($text) {
         . '|r8_[A-Za-z0-9]{10,}|dop_v1_[A-Za-z0-9]{10,}'
         . '|xai-[A-Za-z0-9_-]{10,}|[a-z]+_(?:live|test)_[A-Za-z0-9]{10,}'
         . '|GOCSPX-[A-Za-z0-9_-]{10,}'
-        . '|whsec_[A-Za-z0-9]{10,})\b/',
+        . '|whsec_[A-Za-z0-9]{10,}|ya29\.[A-Za-z0-9_-]{10,}'
+        . '|shpat_[A-Za-z0-9]{10,}|sq0[a-z]{3}-[A-Za-z0-9_-]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
         '/\b((?:Set-)?Cookie2?\s*:?\s+)([^\n]*)/i',
         function ($m) {
             // Quoted cookie values consumed whole, spaces included.
-            return $m[1] . preg_replace(
+            $out = preg_replace(
                 '/([A-Za-z0-9_.\-]+\s*=\s*)(?:"(?:\\\\.|[^"])*"'
                 . "|'(?:\\\\.|[^'])*'|[^;\s]+)/",
                 '$1[redacted]', $m[2]);
+            // Opaque value with no name=value pair: only in the
+            // header-colon form, so "cookie recipe" stays readable.
+            if (strpos($m[1], ':') !== false) {
+                $parts = explode(';', $out);
+                if (preg_match('/^\s*(?:"[^"]*"|\'[^\']*\'|[^=\s]+)/', $parts[0], $fm)
+                    && strpos($fm[0], '=') === false
+                    && strpos($fm[0], '[redacted]') === false) {
+                    $parts[0] = preg_replace(
+                        '/^(\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/',
+                        '$1[redacted]', $parts[0], 1);
+                }
+                foreach ($parts as $i => $part) {
+                    if (preg_match('/^\s*\S+\s*$/', $part)
+                        && strpos($part, '[redacted]') === false) {
+                        $parts[$i] = preg_replace('/\S+/', '[redacted]', $part);
+                    }
+                }
+                $out = implode(';', $parts);
+            }
+            return $m[1] . $out;
         }, $text);
     // Session-id label family in all spellings/prefixes, bare or
     // with separator (session_id, sessionId, ASP.NET_SessionId).
@@ -209,7 +254,7 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(' . $label . ')\1(\s*[:=]\s*)(["\'])'
+        '/(["\'])((?:authorization|signature|sig|hmac|sid)|' . $label . ')\1(\s*[:=]\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
     // "are" is a separator for strong labels only ("recovery codes
