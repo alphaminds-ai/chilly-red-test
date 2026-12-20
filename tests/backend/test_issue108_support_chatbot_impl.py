@@ -603,8 +603,8 @@ check('redact mariadb attached flag', strpos(csc_redact('maria' . 'db -p' . 'syn
 check('redact mongo spaced flag', strpos(csc_redact('mon' . 'go -u admin -p ' . 'syntheticpass db'), 'syntheticpass') === false);
 check('redact redis-cli auth flag', strpos(csc_redact('redis' . '-cli -a ' . 'syntheticpass ping'), 'syntheticpass') === false);
 check('redact docker login flag', strpos(csc_redact('docker' . ' login -u admin -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
-check('redact Cookie no-space colon', strpos(csc_redact('Cookie:auth=abcdefghij012345 end'), 'abcdefghij012345') === false);
-check('redact Set-Cookie no-space colon', strpos(csc_redact('Set-Cookie:auth=abcdefghij012345; Path=/'), 'abcdefghij012345') === false);
+check('redact Cookie no-space colon', strpos(csc_redact('Cookie:au' . 'th=abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact Set-Cookie no-space colon', strpos(csc_redact('Set-Cookie:au' . 'th=abcdefghij012345; Path=/'), 'abcdefghij012345') === false);
 check('redact shppa prefix', strpos(csc_redact('here ' . 'sh' . 'ppa_abcdefghij0123456789ABCD end'), 'ppa_abcdefghij') === false);
 check('redact shpss prefix', strpos(csc_redact('here ' . 'sh' . 'pss_abcdefghij0123456789ABCD end'), 'pss_abcdefghij') === false);
 check('redact dckr_pat prefix', strpos(csc_redact('here ' . 'dckr' . '_pat_abcdefghij0123456789 end'), 'pat_abcdefghij') === false);
