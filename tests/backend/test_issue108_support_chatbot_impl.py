@@ -734,6 +734,37 @@ check('redact assertion is separator', strpos(csc_redact('assertion is abcdefghi
 check('redact quoted assertion JSON', strpos(csc_redact('{"assertion":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
     && strpos(csc_redact('{"assertion":"abcdefghij","plan":"basic"}'), 'basic') !== false);
 
+// Pentest FAIL 7884850903 sibling classes.
+check('redact joined saml_assertion bare', strpos(csc_redact('saml_assertion abcdefghij end'), 'abcdefghij') === false);
+check('redact joined jwt_assertion separator', strpos(csc_redact('jwt_assertion: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted oauth_assertion JSON', strpos(csc_redact('{"oauth_assertion":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"oauth_assertion":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact joined my_assertion bare', strpos(csc_redact('my_assertion abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore joined assertion bare', strpos(csc_redact('_saml_assertion abcdefghij end'), 'abcdefghij') === false);
+check('redact assertion_value label', strpos(csc_redact('assertion_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact assertion_hash label', strpos(csc_redact('assertion_hash abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted assertion_id JSON', strpos(csc_redact('{"assertion_id":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"assertion_id":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact assertion_digest label', strpos(csc_redact('assertion_digest=abcdefghij end'), 'abcdefghij') === false);
+check('redact assertion_fingerprint label', strpos(csc_redact('assertion_fingerprint: abcdefghij end'), 'abcdefghij') === false);
+check('redact xml assertion_value element', strpos(csc_redact('<assertion_value>abcdefghij</assertion_value>'), 'abcdefghij') === false);
+check('redact xml joined assertion element', strpos(csc_redact('<saml_assertion>abcdefghij</saml_assertion>'), 'abcdefghij') === false);
+check('redact underscore authorization header', strpos(csc_redact('_authorization: Bearer abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore cookie header', strpos(csc_redact('_cookie: session=abcdefghij; theme=light'), 'abcdefghij') === false);
+check('redact underscore bearer header', strpos(csc_redact('_bearer: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted underscore cookie JSON', strpos(csc_redact('{"_cookie":"session=abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"_cookie":"session=abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted cookie JSON', strpos(csc_redact('{"cookie":"session=abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"cookie":"session=abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted bearer JSON', strpos(csc_redact('{"bearer":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"bearer":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted underscore authorization JSON', strpos(csc_redact('{"_authorization":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"_authorization":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact underscore set-cookie header', strpos(csc_redact('_set-cookie: session=abcdefghij; Path=/'), 'abcdefghij') === false);
+check('underscore cookie recipe still readable', strpos(csc_redact('_cookie recipe for choc chip please'), 'recipe') !== false);
+check('underscore bearer prose still readable', strpos(csc_redact('_bearer is missing from the header'), 'missing') !== false);
+check('underscore authorization prose still readable', strpos(csc_redact('_authorization is missing from the header'), 'missing') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
