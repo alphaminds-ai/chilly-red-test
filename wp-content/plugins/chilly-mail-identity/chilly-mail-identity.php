@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly Mail Identity
  * Description: Role-mail From/Reply-To identity per issue #105 (T-INT-C06/T-INT-X03). Native WordPress filters only; role addresses only, never a personal address.
- * Version: 1.0.1
+ * Version: 1.1.0
  * Author: Chilly
  */
 
@@ -30,6 +30,18 @@ if (!defined('ABSPATH')) {
  * support@ role identity. Untagged mail already From an exact role
  * address keeps that identity and gets the mapped Reply-To.
  * WooCommerce mail sends as orders@ with Reply-To support@.
+ *
+ * Accounts-type mail only (issue #105 SMTP wiring) is sent over
+ * authenticated SMTP mail.chilly.red:587 STARTTLS as accounts@chilly.red
+ * with envelope Sender accounts@chilly.red, so Exim DKIM-signs with an
+ * aligned envelope. This applies only when the CHILLY_SMTP_PASS constant
+ * is defined, normally by the private config outside public_html at
+ * /home/xdev/.chilly-private/staging-mail.php (included lazily below if
+ * it exists; wp-config may include it first, or point
+ * CHILLY_SMTP_PRIVATE_CONFIG_FILE at it). The password never comes from
+ * the repository, a database option, or logs. Without the constant the
+ * existing transport is untouched, as it is for every other mail type.
+ * From/Reply-To are never changed by the SMTP wiring.
  */
 final class Chilly_Mail_Identity {
     private const ROLE_MAP = [
@@ -40,6 +52,14 @@ final class Chilly_Mail_Identity {
         'marketing' => ['from' => 'support@chilly.red', 'reply_to' => 'support@chilly.red', 'name' => 'Chilly'],
     ];
 
+    private const SMTP_HOST = 'mail.chilly.red';
+    private const SMTP_PORT = 587;
+    private const SMTP_SECURE = 'tls'; // STARTTLS
+
+    /** True only between an accounts identity resolution and its send. */
+    private static $pending_accounts_smtp = false;
+    private static $private_config_loaded = false;
+
     public static function register(): void {
         add_filter('wp_mail_from', [self::class, 'default_from']);
         add_filter('wp_mail_from_name', [self::class, 'default_from_name']);
@@ -48,6 +68,7 @@ final class Chilly_Mail_Identity {
         add_filter('woocommerce_email_from_address', [self::class, 'woo_from']);
         add_filter('woocommerce_email_from_name', [self::class, 'woo_from_name']);
         add_filter('woocommerce_email_headers', [self::class, 'woo_headers'], 10, 3);
+        add_action('phpmailer_init', [self::class, 'configure_accounts_smtp']);
     }
 
     public static function role(string $type): ?array {
@@ -104,10 +125,115 @@ final class Chilly_Mail_Identity {
                 ?? self::ROLE_MAP['support'];
         }
 
+        // Arm SMTP wiring for this send only if the resolved identity is
+        // accounts; phpmailer_init consumes (and clears) this flag.
+        self::$pending_accounts_smtp = ($role === self::ROLE_MAP['accounts']);
+
         $headers = self::set_header($headers, 'From', $role['name'] . ' <' . $role['from'] . '>');
         $headers = self::set_header($headers, 'Reply-To', $role['reply_to']);
         $atts['headers'] = $headers;
         return $atts;
+    }
+
+
+    /**
+     * phpmailer_init: accounts-type mail only, and only when a private
+     * CHILLY_SMTP_PASS constant is present. Every other send keeps the
+     * existing transport exactly as WordPress configured it.
+     */
+    public static function configure_accounts_smtp($phpmailer): void {
+        $pending = self::$pending_accounts_smtp;
+        self::$pending_accounts_smtp = false; // consume: one send only
+        if (!$pending || !is_object($phpmailer)) {
+            return;
+        }
+        // Defence in depth: never authenticate as accounts@ for a send
+        // whose transport From is not exactly the accounts role.
+        $from = strtolower(trim((string) ($phpmailer->From ?? '')));
+        if ($from !== self::ROLE_MAP['accounts']['from']) {
+            return;
+        }
+        $password = self::smtp_password();
+        if ($password === '') {
+            return; // no private credential provisioned: unchanged
+        }
+        $phpmailer->isSMTP();
+        $phpmailer->Host = self::SMTP_HOST;
+        $phpmailer->Port = self::SMTP_PORT;
+        $phpmailer->SMTPSecure = self::SMTP_SECURE;
+        $phpmailer->SMTPAutoTLS = true;
+        $phpmailer->SMTPAuth = true;
+        $phpmailer->Username = self::ROLE_MAP['accounts']['from'];
+        $phpmailer->Password = $password;
+        $phpmailer->Sender = self::ROLE_MAP['accounts']['from'];
+        // From / FromName / Reply-To deliberately untouched.
+    }
+
+    /**
+     * Redacted read-back for staging verification: every value except
+     * the password, which is reported as a boolean only. No route,
+     * shortcode, or output exposes this to visitors.
+     */
+    public static function smtp_config_status(): array {
+        $present = self::smtp_password() !== '';
+        return [
+            'host' => self::SMTP_HOST,
+            'port' => self::SMTP_PORT,
+            'secure' => self::SMTP_SECURE,
+            'username' => self::ROLE_MAP['accounts']['from'],
+            'from' => self::ROLE_MAP['accounts']['from'],
+            'envelope' => self::ROLE_MAP['accounts']['from'],
+            'password_present' => $present,
+            'accounts_smtp_enabled' => $present,
+        ];
+    }
+
+    /** Private-config password, or '' when not provisioned. */
+    private static function smtp_password(): string {
+        if (!defined('CHILLY_SMTP_PASS')) {
+            self::load_private_config();
+        }
+        if (!defined('CHILLY_SMTP_PASS') || !is_string(CHILLY_SMTP_PASS)) {
+            return '';
+        }
+        return CHILLY_SMTP_PASS;
+    }
+
+    /**
+     * Include the private staging mail config if it exists, following
+     * the chilly-supplier-secrets pattern (private directory outside
+     * public_html). Fixed candidate paths only, each required to be a
+     * staging-mail.php inside a .chilly-private directory; the file
+     * defines CHILLY_SMTP_PASS (a returned array with that key is also
+     * accepted). Nothing is read from the repository or the database.
+     */
+    private static function load_private_config(): void {
+        if (self::$private_config_loaded) {
+            return;
+        }
+        self::$private_config_loaded = true;
+        $candidates = [];
+        if (defined('CHILLY_SMTP_PRIVATE_CONFIG_FILE')) {
+            $candidates[] = (string) CHILLY_SMTP_PRIVATE_CONFIG_FILE;
+        }
+        $candidates[] = '/home/xdev/.chilly-private/staging-mail.php';
+        $candidates[] = dirname(ABSPATH) . '/.chilly-private/staging-mail.php';
+        foreach (array_unique($candidates) as $candidate) {
+            if (basename($candidate) !== 'staging-mail.php'
+                || strpos($candidate, '/.chilly-private/') === false
+                || !is_file($candidate) || !is_readable($candidate)) {
+                continue;
+            }
+            $loaded = include $candidate;
+            if (!defined('CHILLY_SMTP_PASS') && is_array($loaded)
+                && isset($loaded['CHILLY_SMTP_PASS'])
+                && is_string($loaded['CHILLY_SMTP_PASS'])) {
+                define('CHILLY_SMTP_PASS', $loaded['CHILLY_SMTP_PASS']);
+            }
+            if (defined('CHILLY_SMTP_PASS')) {
+                break;
+            }
+        }
     }
 
     /**
