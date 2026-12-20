@@ -491,6 +491,38 @@ check('pin this message stays readable', strpos(csc_redact('pin this message ple
 check('keyboard donkey hockey readable', strpos(csc_redact('keyboard donkey hockey game'), 'donkey') !== false && strpos(csc_redact('keyboard donkey hockey game'), 'hockey') !== false);
 check('monkey stays readable', strpos(csc_redact('monkey business as usual'), 'business') !== false);
 check('access token expired stays readable', strpos(csc_redact('my access token expired yesterday'), 'expired') !== false);
+
+// Defect 7883142423 + pentest 7883150884 sibling classes.
+check('redact quoted cookie value whole', strpos(csc_redact('Cookie: session="abcdefghij klmnopqrst"; theme=dark'), 'klmnopqrst') === false);
+check('redact Authorization dotted scheme', strpos(csc_redact('Authorization: Custom.Scheme abcdefghij end'), 'abcdefghij') === false);
+check('redact Authorization plus scheme', strpos(csc_redact('Authorization: Custom+Scheme abcdefghij end'), 'abcdefghij') === false);
+check('redact glpat prefix', strpos(csc_redact('token ' . 'gl' . 'pat-abcdefghij0123456789 end'), 'pat-abcdefghij') === false);
+check('redact xoxa prefix', strpos(csc_redact('token ' . 'xo' . 'xa-1234567890-abcdefghij end'), 'xa-1234567890') === false);
+check('redact xoxp prefix', strpos(csc_redact('token ' . 'xo' . 'xp-1234567890-abcdefghij end'), 'xp-1234567890') === false);
+check('redact xapp prefix', strpos(csc_redact('token ' . 'xa' . 'pp-1-abcdefghij0123456789 end'), 'pp-1-abcdefghij') === false);
+check('redact AIza prefix', strpos(csc_redact('key ' . 'AI' . 'zaabcdefghij0123456789ABCD end'), 'zaabcdefghij') === false);
+check('redact SG prefix', strpos(csc_redact('key ' . 'S' . 'G.abcdefghij0123456789.klmnopqrst0123456789 end'), 'G.abcdefghij') === false);
+check('redact npm prefix', strpos(csc_redact('token ' . 'np' . 'm_abcdefghij0123456789ABCD end'), 'm_abcdefghij') === false);
+check('redact pypi prefix', strpos(csc_redact('token ' . 'py' . 'pi-abcdefghij0123456789 end'), 'pi-abcdefghij') === false);
+check('redact dapi prefix', strpos(csc_redact('token ' . 'da' . 'piabcdefghij0123456789ABCD end'), 'piabcdefghij') === false);
+check('redact hf prefix', strpos(csc_redact('token ' . 'h' . 'f_abcdefghijklmnopqrstuvwxyz123456 end'), 'f_abcdefghij') === false);
+check('redact r8 prefix', strpos(csc_redact('token ' . 'r' . '8_abcdefghij0123456789ABCD end'), '8_abcdefghij') === false);
+check('redact dop prefix', strpos(csc_redact('token ' . 'do' . 'p_v1_abcdefghij0123456789 end'), 'p_v1_abcdefghij') === false);
+check('redact xai prefix', strpos(csc_redact('token ' . 'xa' . 'i-abcdefghij0123456789 end'), 'i-abcdefghij') === false);
+check('redact session_id bare', strpos(csc_redact('session_id abcdef123456 end'), 'abcdef123456') === false);
+check('redact session_id equals', strpos(csc_redact('session_id=abcdef123456 end'), 'abcdef123456') === false);
+check('redact sessionId bare', strpos(csc_redact('sessionId abcdef123456 end'), 'abcdef123456') === false);
+check('redact ASP.NET session', strpos(csc_redact('ASP.NET_SessionId=abcdef123456 end'), 'abcdef123456') === false);
+check('redact Cookie no colon', strpos(csc_redact('Cookie sess=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare Basic base64', strpos(csc_redact('Basic dXNlcjpwYXNzd29yZA== end'), 'dXNlcjpwYXNzd29yZA') === false);
+check('redact X-Auth header', strpos(csc_redact('X-Auth: abcdefghij end'), 'abcdefghij') === false);
+check('redact X-Auth-Token header', strpos(csc_redact('X-Auth-Token: abcdefghij end'), 'abcdefghij') === false);
+check('redact XML authToken camel', strpos(csc_redact('<authToken>abcdefghij</authToken> end'), 'abcdefghij') === false);
+check('redact XML clientSecret camel', strpos(csc_redact('<clientSecret>abcdefghij</clientSecret> end'), 'abcdefghij') === false);
+check('redact curl user pass', strpos(csc_redact('curl -u admin:syntheticpass https://example.com'), 'syntheticpass') === false);
+check('redact curl long user pass', strpos(csc_redact('curl --user admin:syntheticpass https://example.com'), 'syntheticpass') === false);
+check('basic english stays readable', strpos(csc_redact('basic english please help'), 'english') !== false);
+check('session expired stays readable', strpos(csc_redact('my session expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
