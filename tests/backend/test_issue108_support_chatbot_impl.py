@@ -1240,6 +1240,31 @@ check('redact bare my_csrf label', strpos(csc_redact('my_csrf abcdefghij end'), 
 check('redact bare middlewaretoken label', strpos(csc_redact('middlewaretoken abcdefghij end'), 'abcdefghij') === false);
 check('redact quoted middlewaretoken JSON', strpos(csc_redact('{"middlewaretoken":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false);
 check('redact xml middlewaretoken element', strpos(csc_redact('<middlewaretoken>abcdefghij</middlewaretoken>'), 'abcdefghij') === false);
+check('redact joined anti_csrfmiddlewaretoken label', strpos(csc_redact('anti_csrfmiddlewaretoken: abcdefghij end'), 'abcdefghij') === false);
+check('redact joined anti_csrfmiddlewaretoken equals', strpos(csc_redact('anti_csrfmiddlewaretoken=abcdefghij end'), 'abcdefghij') === false);
+check('redact joined anti_csrfmiddlewaretoken bare', strpos(csc_redact('anti_csrfmiddlewaretoken abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted anti_csrfmiddlewaretoken JSON', strpos(csc_redact('{"anti_csrfmiddlewaretoken":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"anti_csrfmiddlewaretoken":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml anti_csrfmiddlewaretoken element', strpos(csc_redact('<anti_csrfmiddlewaretoken>abcdefghij</anti_csrfmiddlewaretoken>'), 'abcdefghij') === false);
+check('redact joined anti-csrfmiddlewaretoken label', strpos(csc_redact('anti-csrfmiddlewaretoken: abcdefghij end'), 'abcdefghij') === false);
+check('redact joined my_csrfmiddlewaretoken label', strpos(csc_redact('my_csrfmiddlewaretoken: abcdefghij end'), 'abcdefghij') === false);
+check('redact joined anti_csrf_middlewaretoken label', strpos(csc_redact('anti_csrf_middlewaretoken: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfmiddlewaretoken_value label', strpos(csc_redact('csrfmiddlewaretoken_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact anti_csrfmiddlewaretokenvalue label', strpos(csc_redact('anti_csrfmiddlewaretokenvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact concatenated truststorevalue label', strpos(csc_redact('truststorevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact concatenated truststorevalue bare', strpos(csc_redact('truststorevalue abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted truststorevalue JSON', strpos(csc_redact('{"truststorevalue":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"truststorevalue":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml truststorevalue element', strpos(csc_redact('<truststorevalue>abcdefghij</truststorevalue>'), 'abcdefghij') === false);
+check('redact concatenated truststorehash label', strpos(csc_redact('truststorehash: abcdefghij end'), 'abcdefghij') === false);
+check('redact concatenated keyfilevalue label', strpos(csc_redact('keyfilevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact concatenated keyfilevalue bare', strpos(csc_redact('keyfilevalue abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted keyfilevalue JSON', strpos(csc_redact('{"keyfilevalue":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"keyfilevalue":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml keyfilevalue element', strpos(csc_redact('<keyfilevalue>abcdefghij</keyfilevalue>'), 'abcdefghij') === false);
+check('redact concatenated keyfilehash label', strpos(csc_redact('keyfilehash: abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed my_truststorevalue label', strpos(csc_redact('my_truststorevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed mykeyfilevalue label', strpos(csc_redact('mykeyfilevalue: abcdefghij end'), 'abcdefghij') === false);
 check('redact otp url path', strpos(csc_redact('open https://example.com/otp/abcdefghij now'), 'abcdefghij') === false);
 check('redact code url path', strpos(csc_redact('open https://example.com/code/abcdefghij now'), 'abcdefghij') === false);
 check('redact callback url path', strpos(csc_redact('open https://example.com/callback/abcdefghij now'), 'abcdefghij') === false);
