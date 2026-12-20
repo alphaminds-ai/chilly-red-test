@@ -590,6 +590,39 @@ check('seed planting stays readable', strpos(csc_redact('seed planting help plea
 check('signature missing stays readable', strpos(csc_redact('my signature is missing please'), 'missing') !== false);
 check('authorization required stays readable', strpos(csc_redact('authorization is required please'), 'required') !== false);
 check('sid friend stays readable', strpos(csc_redact('sid is my friend please'), 'friend') !== false);
+// Defect 7883992517 + pentest 7883994878 sibling classes.
+check('redact bare Basic pure-alpha EOS', strpos(csc_redact('Basic dXNl' . 'cjpwYXNz'), 'dXNlcjpwYXNz') === false);
+check('redact bare Basic pure-alpha comma', strpos(csc_redact('Basic dXNl' . 'cjpwYXNz, then end'), 'dXNlcjpwYXNz') === false
+    && strpos(csc_redact('Basic dXNl' . 'cjpwYXNz, then end'), 'then end') !== false);
+check('redact bare Basic pure-alpha newline', strpos(csc_redact('Basic dXNl' . 'cjpwYXNz' . "\n" . 'next line'), 'dXNlcjpwYXNz') === false
+    && strpos(csc_redact('Basic dXNl' . 'cjpwYXNz' . "\n" . 'next line'), 'next line') !== false);
+check('redact bare Basic pure-alpha next word kept', strpos(csc_redact('Basic dXNl' . 'cjpwYXNz end'), 'end') !== false);
+check('redact Basic plain user pass', strpos(csc_redact('Basic admin' . ':' . 'syntheticpass end'), 'syntheticpass') === false);
+check('redact mysql attached flag', strpos(csc_redact('mys' . 'ql -u root -p' . 'syntheticpass db'), 'syntheticpass') === false);
+check('redact mariadb attached flag', strpos(csc_redact('maria' . 'db -p' . 'syntheticpass db'), 'syntheticpass') === false);
+check('redact mongo spaced flag', strpos(csc_redact('mon' . 'go -u admin -p ' . 'syntheticpass db'), 'syntheticpass') === false);
+check('redact redis-cli auth flag', strpos(csc_redact('redis' . '-cli -a ' . 'syntheticpass ping'), 'syntheticpass') === false);
+check('redact docker login flag', strpos(csc_redact('docker' . ' login -u admin -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact Cookie no-space colon', strpos(csc_redact('Cookie:auth=abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact Set-Cookie no-space colon', strpos(csc_redact('Set-Cookie:auth=abcdefghij012345; Path=/'), 'abcdefghij012345') === false);
+check('redact shppa prefix', strpos(csc_redact('here ' . 'sh' . 'ppa_abcdefghij0123456789ABCD end'), 'ppa_abcdefghij') === false);
+check('redact shpss prefix', strpos(csc_redact('here ' . 'sh' . 'pss_abcdefghij0123456789ABCD end'), 'pss_abcdefghij') === false);
+check('redact dckr_pat prefix', strpos(csc_redact('here ' . 'dckr' . '_pat_abcdefghij0123456789 end'), 'pat_abcdefghij') === false);
+check('redact gldt prefix', strpos(csc_redact('here ' . 'gl' . 'dt-abcdefghij0123456789 end'), 'dt-abcdefghij') === false);
+check('redact telegram bot token', strpos(csc_redact('bot ' . '123456789' . ':AA' . 'abcdefghij0123456789abcdefghij012 end'), 'AAabcdefghij') === false);
+check('redact slack webhook url', strpos(csc_redact('hook https://hooks.' . 'slack.com/services/T0123456789/B0123456789/abcdefghij0123456789ABCD end'), 'abcdefghij0123456789ABCD') === false);
+check('redact discord webhook url', strpos(csc_redact('hook https://discord' . '.com/api/webhooks/123456789012345678/abcdefghij0123456789ABCDabcdefghij end'), 'abcdefghij0123456789ABCD') === false);
+check('redact bare mnemonic list', strpos(csc_redact('mnemonic alpha bravo charlie delta echo foxtrot end'), 'bravo charlie') === false);
+check('redact bare recovery seed list', strpos(csc_redact('recovery seed alpha bravo charlie delta echo foxtrot end'), 'bravo charlie') === false);
+check('redact service_role equals', strpos(csc_redact('service' . '_role=abcdefghij0123456789 end'), 'abcdefghij0123456789') === false);
+check('redact security answer', strpos(csc_redact('security answer syntheticvalue end'), 'syntheticvalue') === false);
+check('redact short Bearer', strpos(csc_redact('Bearer abcdefg end'), 'abcdefg') === false);
+check('redact JWE five segments', strpos(csc_redact('here ' . 'ey' . 'Jabcdefghij.abcdefghij.abcdefghij.abcdefghij.abcdefghij end'), 'abcdefghij.abcdefghij end') === false
+    && strpos(csc_redact('here ' . 'ey' . 'Jabcdefghij.abcdefghij.abcdefghij.abcdefghij.abcdefghij end'), '.abcdefghij') === false);
+check('basic english still readable', strpos(csc_redact('basic english please help'), 'english') !== false);
+check('bearer of news still readable', strpos(csc_redact('bearer of good news today'), 'good news') !== false);
+check('cookie recipe still readable', strpos(csc_redact('cookie recipe for choc chip please'), 'recipe') !== false);
+check('mysql help still readable', strpos(csc_redact('mysql usage help please'), 'usage') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
