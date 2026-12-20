@@ -992,6 +992,13 @@ check('redact quoted underscore xsrf_value JSON', strpos(csc_redact('{"_xsrf_val
     && strpos(csc_redact('{"_xsrf_value":"abcdefghij","plan":"basic"}'), 'basic') !== false);
 check('redact prefixed my_csrf_value label', strpos(csc_redact('my_csrf_value: abcdefghij end'), 'abcdefghij') === false);
 check('redact camel csrfValue label', strpos(csc_redact('csrfValue: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrf config separator', strpos(csc_redact('csrf: abcdefghij end'), 'abcdefghij') === false);
+check('redact xsrf config equals', strpos(csc_redact('xsrf=abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore csrf config', strpos(csc_redact('_csrf: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted csrf JSON', strpos(csc_redact('{"csrf":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"csrf":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml csrf element', strpos(csc_redact('<csrf>abcdefghij</csrf>'), 'abcdefghij') === false);
+check('redact xml xsrf element', strpos(csc_redact('<xsrf>abcdefghij</xsrf>'), 'abcdefghij') === false);
 check('csrf protection prose still readable', strpos(csc_redact('csrf protection is enabled on the form'), 'protection') !== false);
 check('csrf value missing prose still readable', strpos(csc_redact('the csrf value is missing from the form'), 'missing') !== false);
 
