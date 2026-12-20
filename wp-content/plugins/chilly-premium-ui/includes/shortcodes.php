@@ -267,6 +267,47 @@ function cpui_device_check_destination_has_published( $slug ) {
 	return '' !== $slug && ! empty( cpui_products( $slug, 1 ) );
 }
 
+/**
+ * Destination slug candidates for generated destination pages.
+ *
+ * Staging serves /destination/<slug>/ from a shared generated page whose
+ * post_name is not the destination slug (issue #144 staging blocker
+ * 7885010359), so post_name alone always misses. Derive candidates from
+ * the request path segment after 'destination' (locale prefix tolerated)
+ * plus the page slug; every candidate is still validated live against
+ * published products before the checker renders.
+ */
+function cpui_device_check_destination_candidates() {
+	$candidates = array();
+	$uri        = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- path only, sanitized below.
+	$path       = (string) wp_parse_url( $uri, PHP_URL_PATH );
+	$segments   = array_values( array_filter( explode( '/', $path ) ) );
+	foreach ( $segments as $i => $segment ) {
+		if ( 'destination' === $segment && isset( $segments[ $i + 1 ] ) ) {
+			$candidates[] = sanitize_title( urldecode( $segments[ $i + 1 ] ) );
+			break;
+		}
+	}
+	if ( function_exists( 'get_the_ID' ) && get_the_ID() ) {
+		$candidates[] = sanitize_title( (string) get_post_field( 'post_name', get_the_ID() ) );
+	}
+	return array_values( array_unique( array_filter( $candidates ) ) );
+}
+
+/** True when destination content carries a published plan product. */
+function cpui_device_check_content_has_published( $content ) {
+	if ( ! preg_match_all( '/name="chilly-plan"[^>]*value="(\d+)"/', (string) $content, $m ) ) {
+		return false;
+	}
+	foreach ( array_slice( array_unique( $m[1] ), 0, 50 ) as $id ) {
+		$id = (int) $id;
+		if ( $id && 'product' === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /** Block product template: checker directly before add-to-cart. */
 function cpui_device_check_before_add_to_cart_block( $block_content, $block ) {
 	if ( cpui_device_check_already_rendered()
@@ -315,8 +356,16 @@ function cpui_device_check_in_destination_content( $content ) {
 		|| ! function_exists( 'is_main_query' ) || ! is_main_query() ) {
 		return $content;
 	}
-	$slug = get_post_field( 'post_name', get_the_ID() );
-	if ( ! cpui_device_check_destination_has_published( $slug ) ) {
+	$has_published = cpui_device_check_content_has_published( $content );
+	if ( ! $has_published ) {
+		foreach ( cpui_device_check_destination_candidates() as $slug ) {
+			if ( cpui_device_check_destination_has_published( $slug ) ) {
+				$has_published = true;
+				break;
+			}
+		}
+	}
+	if ( ! $has_published ) {
 		return $content;
 	}
 	$checker = cpui_device_check_html();
