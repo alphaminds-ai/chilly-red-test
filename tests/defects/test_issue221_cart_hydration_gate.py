@@ -27,7 +27,12 @@ click, re-gates every later skeleton episode, and releases pointer
 Updating label can shrink inside the totals row instead of clipping.
 Behavioural regression below runs the exact issue221 JS block in
 node against a DOM stub (late skeleton, click sync-first, timeout
-release, re-gate after release). Live retest is validator-owned.
+release, re-gate after release, region absent at script time).
+Post-merge qa FAIL 7880808282: observer was only installed when a
+region and document.body already existed at script time, so a
+script-before-region parse left late skeletons ungated and the
+button stuck aria-disabled after removal. Observer must install
+unconditionally on documentElement. Live retest is validator-owned.
 """
 import pathlib, shutil, subprocess, sys, tempfile
 root = pathlib.Path(__file__).resolve().parents[2]
@@ -100,21 +105,27 @@ function el(isBtn) {
     querySelector(sel) { return sel.includes('skeleton') && this.skeleton ? {} : null; },
     closest(sel) { return isBtn && sel.includes('submit-button') ? this : null; } };
 }
-function scenario(initialSkeleton) {
+function scenario(initialSkeleton, opts) {
+  opts = opts || {};
   const cart = el(false); cart.skeleton = initialSkeleton;
   const btn = el(true);
-  let clickHandler = null, keyHandler = null, observerCb = null, timers = [];
+  let clickHandler = null, keyHandler = null, observerCb = null, observeTarget = null, timers = [];
+  let regionPresent = !opts.regionAbsentAtLoad;
+  const docEl = { tag: 'html' };
   global.document = {
-    body: {},
-    querySelector(sel) { return sel === '.wc-block-cart' ? cart : null; },
+    body: opts.regionAbsentAtLoad ? null : {},
+    documentElement: docEl,
+    querySelector(sel) { return sel === '.wc-block-cart' && regionPresent ? cart : null; },
     querySelectorAll(sel) { return sel.includes('submit-button') ? [btn] : []; },
     addEventListener(type, fn) { if (type === 'click') clickHandler = fn; if (type === 'keydown') keyHandler = fn; }
   };
   global.window = { setTimeout(fn, ms) { timers.push({fn, ms}); return timers.length; },
                     clearTimeout(id) { timers[id - 1] = null; } };
-  global.MutationObserver = class { constructor(cb) { observerCb = cb; } observe() {} disconnect() { observerCb = null; } };
+  global.MutationObserver = class { constructor(cb) { observerCb = cb; } observe(target) { observeTarget = target; } disconnect() { observerCb = null; } };
   eval(block);
-  return { cart, btn, timers,
+  return { cart, btn, timers, docEl,
+    showRegion() { regionPresent = true; },
+    observeTarget() { return observeTarget; },
     mutate() { if (observerCb) observerCb(); },
     hasObserver() { return !!observerCb; },
     click() { let prevented = false;
@@ -156,6 +167,19 @@ c.cart.skeleton = false; c.mutate();
 check('C override cleared when skeleton goes', c.cart.getAttribute('data-chilly-hydration-released') === null);
 c.cart.skeleton = true; c.mutate();
 check('C new episode re-gates after release', c.btn.getAttribute('aria-disabled') === 'true' && c.click() === true);
+// D: region absent at script time (main.js ran before .wc-block-cart was
+// parsed, document.body still null) -- observer must still be installed
+// (on documentElement), gate a later skeleton, and release on removal
+// instead of leaving aria-disabled/tabindex stuck (qa FAIL 7880808282).
+let d = scenario(false, { regionAbsentAtLoad: true });
+check('D observer installed with no region/body at load', d.hasObserver());
+check('D observer target is documentElement', d.observeTarget() === d.docEl);
+d.showRegion(); d.cart.skeleton = true; d.mutate();
+check('D late-appearing region skeleton gates', d.btn.getAttribute('aria-disabled') === 'true' && d.btn.getAttribute('tabindex') === '-1' && d.cart.getAttribute('aria-busy') === 'true');
+check('D gated click blocked', d.click() === true);
+d.cart.skeleton = false; d.mutate();
+check('D removal releases, never stuck disabled', d.btn.getAttribute('aria-disabled') === null && d.btn.getAttribute('tabindex') === null && d.cart.getAttribute('aria-busy') === null);
+check('D released click allowed', d.click() === false);
 console.log(failures.length ? 'FAIL ' + failures.join('; ') : 'behavioural issue221 gate pass');
 process.exit(failures.length ? 1 : 0);
 """
