@@ -668,6 +668,27 @@ check('redact privateKeyId camel', strpos(csc_redact('private' . 'KeyId abcdefgh
 check('login help still readable', strpos(csc_redact('please login - please retry later'), 'retry') !== false);
 check('plain hooks docs readable', strpos(csc_redact('hooks documentation page please'), 'documentation') !== false);
 check('login page readable', strpos(csc_redact('login page help please'), 'page') !== false);
+check('redact leading underscore password bare', strpos(csc_redact('_password abcdefghij end'), 'abcdefghij') === false);
+check('redact leading underscore secret separator', strpos(csc_redact('_secret: abcdefghij end'), 'abcdefghij') === false);
+check('redact leading underscore token separator', strpos(csc_redact('_token=abcdefghij end'), 'abcdefghij') === false);
+check('redact leading underscore api_key bare', strpos(csc_redact('_api_key abcdefghij end'), 'abcdefghij') === false);
+check('redact leading underscore client_secret bare', strpos(csc_redact('_client_secret abcdefghij end'), 'abcdefghij') === false);
+check('redact double underscore password bare', strpos(csc_redact('__password abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted underscore password JSON', strpos(csc_redact('{"_password":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"_password":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact underscore session config', strpos(csc_redact('_session: abcdefghij end'), 'abcdefghij') === false);
+check('underscore token expired still readable', strpos(csc_redact('_token expired yesterday'), 'expired') !== false);
+check('underscore keys office still readable', strpos(csc_redact('_keys to the office please'), 'office') !== false);
+check('redact crane auth login flag', strpos(csc_redact('crane' . ' auth login -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact oras login flag', strpos(csc_redact('oras' . ' login -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact finch login flag', strpos(csc_redact('finch' . ' login -u admin -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact bare login flag', strpos(csc_redact('login' . ' -p ' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact bare login attached flag', strpos(csc_redact('login' . ' -p' . 'syntheticpass registry'), 'syntheticpass') === false);
+check('redact bare assertion', strpos(csc_redact('assertion abcdefghij end'), 'abcdefghij') === false);
+check('redact assertions separator', strpos(csc_redact('assertions: abcdefghij end'), 'abcdefghij') === false);
+check('redact assertion is separator', strpos(csc_redact('assertion is abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted assertion JSON', strpos(csc_redact('{"assertion":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"assertion":"abcdefghij","plan":"basic"}'), 'basic') !== false);
 
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
