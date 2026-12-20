@@ -52,13 +52,18 @@ function csc_redact($text) {
     // A period inside the value ("correct.horse staple") is part of
     // the clause; only a period starting a new sentence ends it.
     $clause = '(?:[^\n.;!?]|\.(?=\S))+';
-    // Underscore joins are config-line labels ("api_key abc..."):
-    // they always redact, including weak-label underscore forms,
-    // while spaced weak labels keep the digit rule below.
+    // Underscore/hyphen joins are config-line labels ("api_key abc...",
+    // "client_secret abc...", "access-token abc..."): any joined label
+    // ending in key/secret/token/password/passwd/code always redacts,
+    // including weak-label joined forms, while spaced weak labels keep
+    // the digit rule below. The join requirement keeps plain words
+    // that merely end in those letters ("monkey") readable.
     $strong = '(?:password|passphrase|passcode|passwd|pwd'
         . '|api[-_ ]?key|secret(?:[-_ ]key)?|private[-_ ]key'
         . '|access_token|one_time_code|activation_code'
-        . '|verification_code|security_code|auth_code)';
+        . '|verification_code|security_code|auth_code'
+        . '|[a-z0-9]+(?:[-_][a-z0-9]+)*[-_]'
+        . '(?:key|secret|token|password|passwd|code))';
     $weak = '(?:otp|one[- ]time[- ]code|activation[- ]code'
         . '|verification[- ]code|security[- ]code|auth[- ]code'
         . '|access[- ]token|token)';
