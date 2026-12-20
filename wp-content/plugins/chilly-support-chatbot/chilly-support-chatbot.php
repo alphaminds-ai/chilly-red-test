@@ -85,15 +85,12 @@ function csc_redact($text) {
         . '|pass[- ](?:phrases?|words?)|seed[- ]words?'
         . '|recovery[- ]codes?|recovery[- ]seeds?|mnemonics?'
         . '|security[- ]answers?'
-        . '|(?:_|[a-z0-9]+[._-])?session[-_.]?ids?|sessionids?'
-        . '|(?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?|tokens?'
-        . '|keys?|credentials?|sessions?|auth)'
-        . '(?:[-_](?:values?|hash(?:es)?|ids?|assertions?|digests?|fingerprints?))+'
+        . '|_?(?:[a-z0-9]+[._-])?session[-_.]?ids?|sessionids?'
         . '|client[-_.]?assertions?|xsrf[-_ ]?tokens?'
-        . '|(?-i:[A-Za-z][a-z0-9]*(?:Password|Secret|Token|Key|Credential|Session)'
-        . '(?:Hash|Value|Id)s?'
-        . '|(?:password|secret|token|key|credential|session)'
-        . '(?:Hash|Value|Id)s?)'
+        . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?'
+        . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
+        . '|pins?|phrases?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
@@ -102,7 +99,7 @@ function csc_redact($text) {
         . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
         . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Hash|Value|Id|Digest|Fingerprint'
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing)(?:keys?|secrets?|tokens?)'
@@ -178,14 +175,21 @@ function csc_redact($text) {
     // -p (attached or spaced), redis-cli -a/--pass, docker login
     // -p/--password, and generic --password forms.
     $text = preg_replace(
-        '/(\b(?:mysql\w*|mariadb\w*|mongo\w*|[a-z0-9_-]*dump)'
-        . '\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
+        '/(\b(?:mysql|mariadb|mongo|mongosh)\b[^\n]*?\s-p\s*)\S+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
         '/(\bredis-cli\b[^\n]*?\s(?:-a\s*|--pass(?:=|\s+)))\S+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
-        '/(\b\w+(?:\s+\w+)?\s+login\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
+        '/(\b[a-z0-9_-]*dump\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
+        '$1[redacted]', $text);
+    // Any "<tool> [registry] login -p" family (docker, podman,
+    // helm registry, nerdctl, buildah, skopeo): the login verb
+    // plus -p is a password flag, never a port/profile.
+    $text = preg_replace(
+        '/(\b(?:(?:docker|podman|nerdctl|buildah|skopeo|crane|helm)'
+        . '(?:\s+registry)?\s+login|registry\s+login)\b[^\n]*?'
+        . '\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
         '/(\s--password(?:=|\s+))\S+/i', '$1[redacted]', $text);
@@ -214,15 +218,20 @@ function csc_redact($text) {
     // Webhook URLs carry the credential in the path (Slack,
     // Discord, generic /webhooks/ shapes).
     $text = preg_replace(
-        '#\bhttps?://(?:hooks\.slack\.com/(?:services|triggers)'
-        . '|[^\s/]+/(?:[^\s/]+/)*(?:hooks?|webhooks?|triggers))/[^\s]+#i',
+        '#\bhttps?://(?:hooks\.slack\.com/services|[^\s/]*'
+        . '(?:discord(?:app)?\.com/api)?/webhooks?)/[^\s]+#i',
         '[redacted]', $text);
-    // Password-reset / verify / invite links carry the token as
-    // a path segment after the action word.
+    // Mattermost /hooks/<token> and Slack workflow
+    // /triggers/<team>/<id>/<token> carry the credential in path.
     $text = preg_replace(
-        '#\b(https?://[^\s/]+(?:/[^\s/]*?)?'
-        . '/(?:password[-_]?reset|reset|verify|confirm|activate|invite'
-        . '|magic[-_]?link)[^\s/]*/)[A-Za-z0-9._~-]{6,}#i',
+        '#\bhttps?://[^\s/]+(?:/[^\s/]+)*?/(?:hooks|triggers)/[^\s]+#i',
+        '[redacted]', $text);
+    // Password-reset / verification links carry a bearer token as
+    // the path segment after reset/verify/confirm/activate/invite.
+    $text = preg_replace(
+        '#(\bhttps?://[^\s/]+(?:/[^\s/]+)*?/(?:password[-_]?reset'
+        . '|reset[-_]?password|reset|verify|verification|confirm'
+        . '|activate|activation|magic[-_]?link|invite)/)[^\s/?\#]+#i',
         '$1[redacted]', $text);
     // Telegram bot tokens: numeric bot id, colon, AA-prefixed key.
     $text = preg_replace(
@@ -289,8 +298,8 @@ function csc_redact($text) {
     $text = preg_replace(
         '/<((?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
         . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?'
-        . '|auth[-_]?tokens?|session[-_.]?ids?|authorization|signatures?'
-        . '|hmac|cookies?|bearer|session|auth)'
+        . '|auth[-_]?tokens?|session[-_.]?ids?|session|auth'
+        . '|authorization|signature|hmac|cookie|bearer|assertions?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
         . '(?:Tokens?|Secrets?|Keys?|Passwords?|Credentials?))'
         . '|(?-i:sessionIds?))'
@@ -306,6 +315,13 @@ function csc_redact($text) {
         '/(["\'])((?:authorization|signature|sig|hmac|sid|session|auth)|' . $label . ')\1(\s*[:=]\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
+    // Bare session/auth labels redact only in config form
+    // ("session: X", "auth=X"); prose ("auth is required",
+    // "session expired") stays readable. Quoted forms above.
+    $text = preg_replace(
+        '/\b(session|auth)["\']?\s*[:=]\s*'
+        . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
     // are X", "seed words are X"); weak labels keep prose readable
     // ("tokens are expired").
@@ -319,24 +335,21 @@ function csc_redact($text) {
         . '(?:\s*["\']?\s*(?:is|:|=|-)\s*["\']?\s*)+'
         . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
+    // Bare seed/pass adjacency is a volunteered value ("seed X",
+    // "pass X"); common prose continuations stay readable
+    // ("seed planting", "pass the salt", "pass this message").
+    $text = preg_replace(
+        '/\b(seed|pass)\s+'
+        . '(?!(?:planting|the|this|that|it|me|us|along|through|over'
+        . '|phrase|phrases|words?|is|are|was|to|for|a|an|my|your'
+        . '|help|please|message|salt|along)\b)'
+        . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
     // Bare strong label: adjacency is a volunteered secret whatever
     // it contains ("password correcthorse"), so consume the clause.
     $text = preg_replace(
         '/\b(' . $strong . ')["\']?\s+(?!\s*["\']?\[redacted\])'
         . $clause . '/i',
-        '$1 [redacted]', $text);
-    // Session/auth labels redact with colon/equals only, so
-    // "session expired" and "auth is required" stay readable.
-    $text = preg_replace(
-        '/\b(session|auth)\s*[:=]\s*(?!\s*["\']?\[redacted\])'
-        . $clause . '/i',
-        '$1 [redacted]', $text);
-    // Bare seed/pass adjacency only when the value looks like a
-    // secret (digit or long token), so "seed planting" and
-    // "pass the salt" stay readable.
-    $text = preg_replace(
-        '/\b(seed|pass)\s+(?=\S*\d|[\w-]{10,}\b)'
-        . '(?!\s*\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // Bare weak label only when the value looks like a secret
     // (contains a digit, or is a long token), so "token expired"
