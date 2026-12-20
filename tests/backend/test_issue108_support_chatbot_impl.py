@@ -847,6 +847,77 @@ check('login retry still readable', strpos(csc_redact('please login - please ret
 check('signature missing still readable', strpos(csc_redact('signature is missing from the header'), 'missing') !== false);
 check('session expired still readable', strpos(csc_redact('session expired please retry'), 'expired') !== false);
 
+// Pentest FAIL 7885171028 + defect FAIL 7885225429 sibling families.
+check('redact define DB_PASSWORD', strpos(csc_redact("define('DB_" . "PASSWORD', 'abcdefghij');"), 'abcdefghij') === false);
+check('redact define AUTH_KEY', strpos(csc_redact('define("AUTH_' . 'KEY", "abcdefghij");'), 'abcdefghij') === false);
+check('redact define AUTH_SALT', strpos(csc_redact("define('AUTH_" . "SALT', 'abcdefghij');"), 'abcdefghij') === false);
+check('define DB_NAME readable', strpos(csc_redact("define('DB_NAME', 'wordpress');"), 'wordpress') !== false);
+check('redact cfg blowfish_secret index', strpos(csc_redact("\$cfg['blowfish_" . "secret'] = 'abcdefghij';"), 'abcdefghij') === false);
+check('redact cfg api_key index', strpos(csc_redact('\$cfg["api_' . 'key"] = "abcdefghij";'), 'abcdefghij') === false);
+check('redact php array password arrow', strpos(csc_redact("'pass" . "word' => 'abcdefghij', 'plan' => 'basic'"), 'abcdefghij') === false
+    && strpos(csc_redact("'pass" . "word' => 'abcdefghij', 'plan' => 'basic'"), 'basic') !== false);
+check('redact dsn label', strpos(csc_redact('dsn: abcdefghij end'), 'abcdefghij') === false);
+check('redact connection_string label', strpos(csc_redact('connection_string: abcdefghij end'), 'abcdefghij') === false);
+check('redact conn_str label', strpos(csc_redact('conn_str=abcdefghij end'), 'abcdefghij') === false);
+check('redact kubeconfig label', strpos(csc_redact('kubeconfig: abcdefghij end'), 'abcdefghij') === false);
+check('redact service_account label', strpos(csc_redact('service_account: abcdefghij end'), 'abcdefghij') === false);
+check('redact serviceAccount label', strpos(csc_redact('serviceAccount: abcdefghij end'), 'abcdefghij') === false);
+check('redact KUBECONFIG env', strpos(csc_redact('KUBE' . 'CONFIG=abcdefghij kubectl get pods'), 'abcdefghij') === false);
+check('redact GOOGLE_APPLICATION_CREDENTIALS_JSON env', strpos(csc_redact('GOOGLE_APPLICATION_CREDENTIALS_' . 'JSON=abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted dsn JSON', strpos(csc_redact('{"dsn":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"dsn":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml kubeconfig element', strpos(csc_redact('<kubeconfig>abcdefghij</kubeconfig>'), 'abcdefghij') === false);
+check('dsn help readable', strpos(csc_redact('dsn help page please'), 'help') !== false);
+check('connection string help readable', strpos(csc_redact('connection string help please'), 'help') !== false);
+check('redact bcrypt hash', strpos(csc_redact('hash $2y$10$' . str_repeat('aB3./x', 9) . ' end'), str_repeat('aB3./x', 9)) === false);
+check('redact sha512crypt hash', strpos(csc_redact('hash $6$saltstring$' . str_repeat('aB3x', 10) . ' end'), str_repeat('aB3x', 10)) === false);
+check('redact argon2id hash', strpos(csc_redact('hash $argon2id$v=19$m=65536,t=3,p=4$c2FsdHNhbHQ$' . str_repeat('aB3x', 8) . ' end'), str_repeat('aB3x', 8)) === false);
+check('redact ntlm hash label', strpos(csc_redact('ntlm hash: abcdefghij end'), 'abcdefghij') === false);
+check('redact lm hash label', strpos(csc_redact('lm hash: abcdefghij end'), 'abcdefghij') === false);
+check('redact scrypt label', strpos(csc_redact('scrypt: abcdefghij end'), 'abcdefghij') === false);
+check('redact pbkdf2 label', strpos(csc_redact('pbkdf2: abcdefghij end'), 'abcdefghij') === false);
+check('hash browns readable', strpos(csc_redact('hash browns recipe please'), 'browns') !== false);
+check('redact vault hvb token', strpos(csc_redact('token hvb.' . 'abcdefghij1234567890 end'), 'abcdefghij1234567890') === false);
+check('redact vault hvs token', strpos(csc_redact('token hvs.' . 'abcdefghij1234567890 end'), 'abcdefghij1234567890') === false);
+check('redact vault label', strpos(csc_redact('vault: abcdefghij end'), 'abcdefghij') === false);
+check('vault door readable', strpos(csc_redact('vault door opening help'), 'door') !== false);
+check('redact chpasswd echo pipe', strpos(csc_redact("echo 'admin:" . "abcdefghij' | chpasswd"), 'abcdefghij') === false);
+check('redact chpasswd heredoc inline', strpos(csc_redact('chpasswd <<< "admin:' . 'abcdefghij"'), 'abcdefghij') === false);
+check('redact chpasswd heredoc line', strpos(csc_redact("chpasswd <<EOF\nadmin:" . "abcdefghij\nEOF"), 'abcdefghij') === false);
+check('chpasswd help readable', strpos(csc_redact('chpasswd help please'), 'help') !== false);
+check('redact netrc password', strpos(csc_redact('machine example.com login admin pass' . 'word abcdefghij'), 'abcdefghij') === false);
+check('netrc help readable', strpos(csc_redact('netrc file location help'), 'location') !== false);
+check('redact pgpass line', strpos(csc_redact('db.example.com:5432:app:admin:' . 'abcdefghij'), 'abcdefghij') === false);
+check('redact pgpass wildcard line', strpos(csc_redact('*:*:*:admin:' . 'abcdefghij'), 'abcdefghij') === false);
+check('pgpass help readable', strpos(csc_redact('pgpass file location help'), 'location') !== false);
+check('redact curl config user', strpos(csc_redact('curl config user = admin:' . 'abcdefghij'), 'abcdefghij') === false);
+check('redact curlrc user quoted', strpos(csc_redact('user = "admin:' . 'abcdefghij"'), 'abcdefghij') === false);
+check('redact pass_word label', strpos(csc_redact('pass_word: abcdefghij end'), 'abcdefghij') === false);
+check('redact pass.word label', strpos(csc_redact('pass.word: abcdefghij end'), 'abcdefghij') === false);
+check('redact pass/word label', strpos(csc_redact('pass/word: abcdefghij end'), 'abcdefghij') === false);
+check('redact MYCHALLENGE env', strpos(csc_redact('export MYCHALLENGE=abcdefghij end'), 'abcdefghij') === false);
+check('redact APPCHALLENGE env', strpos(csc_redact('export APPCHALLENGE=abcdefghij end'), 'abcdefghij') === false);
+check('redact MYVERIFIER env', strpos(csc_redact('export MYVERIFIER=abcdefghij end'), 'abcdefghij') === false);
+check('redact MYKEYSTORE env', strpos(csc_redact('export MYKEYSTORE=abcdefghij end'), 'abcdefghij') === false);
+check('redact mytoken bare', strpos(csc_redact('mytoken abcdefghij end'), 'abcdefghij') === false);
+check('redact mytoken quoted JSON', strpos(csc_redact('{"mytoken":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"mytoken":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact mytoken xml', strpos(csc_redact('<mytoken>abcdefghij</mytoken>'), 'abcdefghij') === false);
+check('redact bearer-equals form', strpos(csc_redact('Bearer=abcdefghij end'), 'abcdefghij') === false);
+check('redact basic-equals form', strpos(csc_redact('Basic=abcdefghij end'), 'abcdefghij') === false);
+check('redact htpasswd plain', strpos(csc_redact('htpasswd admin abcdefghij'), 'abcdefghij') === false);
+check('redact htpasswd -n', strpos(csc_redact('htpasswd -n admin abcdefghij'), 'abcdefghij') === false);
+check('htpasswd help readable', strpos(csc_redact('htpasswd help please'), 'help') !== false);
+check('redact redis AUTH two arg', strpos(csc_redact('AUTH admin abcdefghij'), 'abcdefghij') === false);
+check('redact credentials path', strpos(csc_redact('see https://example.com/credentials/abcdefghij end'), 'abcdefghij') === false);
+check('redact secret path', strpos(csc_redact('see https://example.com/secret/abcdefghij end'), 'abcdefghij') === false);
+check('redact session path', strpos(csc_redact('see https://example.com/session/abcdefghij end'), 'abcdefghij') === false);
+check('credentials help path readable', strpos(csc_redact('see https://example.com/credentials/help end'), 'help') !== false);
+check('session help path readable', strpos(csc_redact('see https://example.com/session/help end'), 'help') !== false);
+check('redact mothers maiden no apostrophe', strpos(csc_redact('mothers maiden name: abcdefghij end'), 'abcdefghij') === false);
+check('redact mothers maiden bare', strpos(csc_redact('mothers maiden abcdefghij end'), 'abcdefghij') === false);
+check('mothers day readable', strpos(csc_redact('mothers day gift ideas'), 'gift') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
