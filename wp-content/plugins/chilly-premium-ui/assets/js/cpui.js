@@ -675,7 +675,7 @@
       // standalone shortcode falls back to the document.
       var gate = box.closest ? (box.closest('.cpui-destination-plans') || box.closest('.cpui-purchase-panel') || document) : document;
       gate.addEventListener('click', function (ev) {
-        var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="add-to-cart"]') : null;
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="add-to-cart"], button.single_add_to_cart_button, button[name="add-to-cart"], #chilly-checkout') : null;
         if (!a) return;
         var st = box.getAttribute('data-cpui-device-status');
         if ((st === 'not-compatible' || st === 'unknown') && !ackBox.checked) {
