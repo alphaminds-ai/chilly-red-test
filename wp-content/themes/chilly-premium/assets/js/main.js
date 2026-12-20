@@ -593,53 +593,97 @@
 
 /* issue221 cart/checkout hydration gate (theme-owned, idempotent).
    Woo block cart server-renders Proceed to Checkout as an enabled link
-   while items/total are skeletons (Store API still in flight). CSS
-   :has(skeleton) already blocks pointer + dims it pre-JS; this adds
-   the accessible state (aria-disabled on Proceed, aria-busy on the
-   cart/checkout region) and blocks keyboard/programmatic clicks until
-   the skeleton is replaced by real items/total. Bounded safety
-   release after 15s so a failed Store API never dead-ends checkout. */
+   while items/total are skeletons (Store API still in flight). The
+   server guard pre-gates it (aria-disabled + tabindex=-1) and CSS
+   :has(skeleton) blocks pointer + dims it pre-JS; this keeps the
+   accessible state in sync for EVERY skeleton episode, including a
+   late quantity-update skeleton after first hydration: observer and
+   click/keyboard gates are installed unconditionally, sync() runs on
+   every mutation and before judging any activation, and nothing
+   disconnects permanently. Bounded safety release: after 15s of one
+   continuous episode, aria/tabindex clear AND the region gets
+   data-chilly-hydration-released so CSS overrides its :has pointer
+   gate -- pointer, keyboard and aria release together, never a
+   dead end. When the skeleton finally goes, the override clears and
+   the next episode gates again from scratch. */
 (function () {
 	'use strict';
-	var cart = document.querySelector('.wc-block-cart');
-	var checkout = document.querySelector('.wc-block-checkout');
-	if (!cart && !checkout) return;
-	var started = Date.now();
+	var episodeStart = null;
+	var released = false;
+	var timer = null;
+	function regions() {
+		return [document.querySelector('.wc-block-cart'),
+			document.querySelector('.wc-block-checkout')];
+	}
 	function hydrating(region) {
 		return !!(region && region.querySelector('.wc-block-components-skeleton__element'));
 	}
+	function setAttr(el, name, value) {
+		if (el.getAttribute(name) !== value) el.setAttribute(name, value);
+	}
+	function clearAttr(el, name) {
+		if (el.getAttribute(name) !== null) el.removeAttribute(name);
+	}
 	function sync() {
-		var busy = hydrating(cart) || hydrating(checkout);
-		if (Date.now() - started > 15000) busy = false;
-		[cart, checkout].forEach(function (region) {
+		var regs = regions();
+		var rawBusy = hydrating(regs[0]) || hydrating(regs[1]);
+		if (rawBusy) {
+			if (episodeStart === null) {
+				episodeStart = Date.now();
+				released = false;
+				timer = window.setTimeout(function () { timer = null; sync(); }, 15100);
+			}
+			if (Date.now() - episodeStart > 15000) released = true;
+		} else {
+			episodeStart = null;
+			released = false;
+			if (timer !== null) { window.clearTimeout(timer); timer = null; }
+		}
+		var busy = rawBusy && !released;
+		regs.forEach(function (region) {
 			if (!region) return;
-			if (busy) region.setAttribute('aria-busy', 'true');
-			else region.removeAttribute('aria-busy');
+			if (busy) setAttr(region, 'aria-busy', 'true');
+			else clearAttr(region, 'aria-busy');
+			if (rawBusy && released) setAttr(region, 'data-chilly-hydration-released', 'true');
+			else clearAttr(region, 'data-chilly-hydration-released');
 		});
 		document.querySelectorAll('.wc-block-cart__submit-button').forEach(function (btn) {
 			if (busy) {
-				btn.setAttribute('aria-disabled', 'true');
-				btn.setAttribute('data-chilly-hydrating', 'true');
-			} else if (btn.getAttribute('data-chilly-hydrating') === 'true') {
-				btn.removeAttribute('aria-disabled');
-				btn.removeAttribute('data-chilly-hydrating');
+				setAttr(btn, 'aria-disabled', 'true');
+				setAttr(btn, 'data-chilly-hydrating', 'true');
+				setAttr(btn, 'tabindex', '-1');
+			} else if (btn.getAttribute('data-chilly-hydrating') === 'true'
+				|| btn.getAttribute('aria-disabled') === 'true') {
+				clearAttr(btn, 'aria-disabled');
+				clearAttr(btn, 'data-chilly-hydrating');
+				clearAttr(btn, 'tabindex');
 			}
 		});
 		return busy;
 	}
-	document.addEventListener('click', function (event) {
-		var btn = event.target.closest ? event.target.closest('.wc-block-cart__submit-button') : null;
-		if (btn && btn.getAttribute('aria-disabled') === 'true' && sync()) {
+	function gate(event) {
+		var btn = event.target && event.target.closest
+			? event.target.closest('.wc-block-cart__submit-button') : null;
+		/* Sync first: a skeleton that appeared since the last mutation
+		   callback must block this activation even if aria is not set yet. */
+		if (btn && sync()) {
 			event.preventDefault();
 			event.stopPropagation();
 		}
+	}
+	document.addEventListener('click', gate, true);
+	document.addEventListener('keydown', function (event) {
+		if (event.key === 'Enter' || event.key === ' ') gate(event);
 	}, true);
-	if (!sync()) return;
-	var observer = new MutationObserver(function () {
-		if (!sync()) observer.disconnect();
-	});
-	[cart, checkout].forEach(function (region) {
-		if (region) observer.observe(region, { childList: true, subtree: true });
-	});
-	window.setTimeout(function () { sync(); observer.disconnect(); }, 15100);
+	/* Observer is unconditional on cart/checkout pages (never one-shot);
+	   body scope survives Woo replacing the region node itself. Other
+	   pages keep only the cheap activation gate above. */
+	var initial = regions();
+	if ((initial[0] || initial[1]) && document.body) {
+		var observer = new MutationObserver(function () { sync(); });
+		observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+			attributeFilter: ['aria-disabled', 'tabindex', 'aria-busy',
+				'data-chilly-hydration-released', 'data-chilly-hydrating'] });
+	}
+	sync();
 })();
