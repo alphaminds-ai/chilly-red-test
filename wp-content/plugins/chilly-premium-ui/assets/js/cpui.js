@@ -670,19 +670,39 @@
       function onChange() { ackBox.checked = false; render(); }
       model.addEventListener('input', onChange);
       lock.addEventListener('change', onChange);
-      // Gate the whole destination-plans container (grid plan cards +
-      // purchase panel), delegated so dynamic links are covered too;
-      // standalone shortcode falls back to the document.
-      var gate = box.closest ? (box.closest('.cpui-destination-plans') || box.closest('.cpui-purchase-panel') || document) : document;
-      gate.addEventListener('click', function (ev) {
-        var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="add-to-cart"]') : null;
-        if (!a) return;
+      // Delegate at document, not the checker container: when the
+      // checker renders inside .cpui-destination-plans, the purchase
+      // form can live outside that container (destination checkout
+      // form), so container-bound events never bubble through.
+      // Purchase-form/control scoping below keeps unrelated forms
+      // and links unblocked.
+      function blockGate(ev) {
         var st = box.getAttribute('data-cpui-device-status');
         if ((st === 'not-compatible' || st === 'unknown') && !ackBox.checked) {
           ev.preventDefault();
           ack.hidden = false;
           ackBox.focus();
+          return true;
         }
+        return false;
+      }
+      document.addEventListener('click', function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="add-to-cart"], button.single_add_to_cart_button, button[name="add-to-cart"], #chilly-checkout') : null;
+        if (!a) return;
+        blockGate(ev);
+      });
+      // Submit without a click (Enter in the quantity field) must not
+      // bypass the ack gate. Scope to purchase forms only -- a form
+      // carrying an add-to-cart/checkout control, or a WooCommerce
+      // cart/checkout form -- so search/coupon/newsletter forms and the
+      // no-device/compatible/acked paths stay unblocked.
+      document.addEventListener('submit', function (ev) {
+        var form = ev.target;
+        if (!form || form.tagName !== 'FORM') return;
+        var purchase = (form.matches && form.matches('form.cart, form.checkout, form.woocommerce-checkout'))
+          || (form.querySelector && form.querySelector('button.single_add_to_cart_button, button[name="add-to-cart"], input[name="add-to-cart"], #chilly-checkout'));
+        if (!purchase) return;
+        blockGate(ev);
       });
       render();
     });

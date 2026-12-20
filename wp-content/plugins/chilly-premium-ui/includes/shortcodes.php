@@ -200,6 +200,7 @@ add_shortcode( 'chilly_premium_destinations', 'cpui_sc_destinations' );
  * plus acknowledgement path instead of a silent dead-end.
  */
 function cpui_device_check_html() {
+	$GLOBALS['cpui_device_check_rendered'] = true;
 	$uid = function_exists( 'wp_unique_id' ) ? wp_unique_id( 'cpui-device-' ) : 'cpui-device-' . wp_rand( 1000, 9999 );
 	ob_start();
 	?>
@@ -230,7 +231,111 @@ function cpui_device_check_html() {
 	<?php
 	return ob_get_clean();
 }
-add_shortcode( 'chilly_premium_device_check', 'cpui_device_check_html' );
+
+/**
+ * Template wiring (issue #144 post-merge staging blocker): the checker
+ * previously rendered only inside [chilly_premium_destination_plans],
+ * which no staging destination/product template uses, so shoppers could
+ * not reach it before paying. Render it in the real templates instead:
+ * block product template (before the add-to-cart form block), classic
+ * product/category templates (WooCommerce hooks), and generated
+ * destination pages (content filter). Every path derives live from
+ * published products only -- no destination or product is hardcoded --
+ * and renders at most once per request.
+ */
+function cpui_device_check_already_rendered() {
+	return ! empty( $GLOBALS['cpui_device_check_rendered'] );
+}
+
+/** True when the current single product is a published product. */
+function cpui_device_check_product_is_published() {
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		return false;
+	}
+	global $product;
+	if ( $product && method_exists( $product, 'get_status' ) ) {
+		return 'publish' === $product->get_status();
+	}
+	$id = function_exists( 'get_the_ID' ) ? get_the_ID() : 0;
+	return $id && 'publish' === get_post_status( $id );
+}
+
+/** True when a destination slug has at least one published product. */
+function cpui_device_check_destination_has_published( $slug ) {
+	$slug = sanitize_title( (string) $slug );
+	// cpui_products() queries status=publish only.
+	return '' !== $slug && ! empty( cpui_products( $slug, 1 ) );
+}
+
+/** Block product template: checker directly before add-to-cart. */
+function cpui_device_check_before_add_to_cart_block( $block_content, $block ) {
+	if ( cpui_device_check_already_rendered()
+		|| ! isset( $block['blockName'] )
+		|| 'woocommerce/add-to-cart-form' !== $block['blockName']
+		|| ! cpui_device_check_product_is_published() ) {
+		return $block_content;
+	}
+	return cpui_device_check_html() . $block_content;
+}
+add_filter( 'render_block', 'cpui_device_check_before_add_to_cart_block', 10, 2 );
+
+/** Classic product template fallback (block path dedupes via flag). */
+function cpui_device_check_on_product_template() {
+	if ( ! cpui_device_check_already_rendered() && cpui_device_check_product_is_published() ) {
+		echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally.
+	}
+}
+add_action( 'woocommerce_before_add_to_cart_form', 'cpui_device_check_on_product_template' );
+
+/** Classic destination (product-category) archive, before plan loop. */
+function cpui_device_check_on_destination_archive() {
+	if ( cpui_device_check_already_rendered()
+		|| ! function_exists( 'is_product_category' ) || ! is_product_category() ) {
+		return;
+	}
+	$term = get_queried_object();
+	if ( $term && isset( $term->slug ) && cpui_device_check_destination_has_published( $term->slug ) ) {
+		echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally.
+	}
+}
+add_action( 'woocommerce_before_shop_loop', 'cpui_device_check_on_destination_archive', 5 );
+
+/**
+ * Generated destination pages: singular page content carrying the
+ * destination layout, whose page slug matches a product category with
+ * published products. Insert before the checkout control
+ * (fallback: static device-compatibility details) so it is usable before paying.
+ */
+function cpui_device_check_in_destination_content( $content ) {
+	if ( cpui_device_check_already_rendered() || ! is_string( $content )
+		|| false !== strpos( $content, 'data-cpui-device-check' )
+		|| false === strpos( $content, 'chilly-destination-page' )
+		|| ! function_exists( 'is_singular' ) || ! is_singular( 'page' )
+		|| ! function_exists( 'in_the_loop' ) || ! in_the_loop()
+		|| ! function_exists( 'is_main_query' ) || ! is_main_query() ) {
+		return $content;
+	}
+	$slug = get_post_field( 'post_name', get_the_ID() );
+	if ( ! cpui_device_check_destination_has_published( $slug ) ) {
+		return $content;
+	}
+	$checker = cpui_device_check_html();
+	foreach ( array( 'id="chilly-checkout"', '<details class="chilly-device">' ) as $anchor ) {
+		$pos = strpos( $content, $anchor );
+		if ( false !== $pos ) {
+			$start = 'id=' === substr( $anchor, 0, 3 ) ? strrpos( substr( $content, 0, $pos ), '<' ) : $pos;
+			return substr( $content, 0, $start ) . $checker . substr( $content, $start );
+		}
+	}
+	return $content . $checker;
+}
+add_filter( 'the_content', 'cpui_device_check_in_destination_content', 20 );
+
+/** Shortcode stays available, but never duplicates template wiring. */
+function cpui_sc_device_check() {
+	return cpui_device_check_already_rendered() ? '' : cpui_device_check_html();
+}
+add_shortcode( 'chilly_premium_device_check', 'cpui_sc_device_check' );
 
 /* ------------------------------------------------------------------ */
 /* Destination plans                                                   */
@@ -325,7 +430,7 @@ function cpui_sc_destination_plans( $atts ) {
 						<li><?php esc_html_e( 'Validity usually starts on first network connection — check the plan page.', 'chilly-premium-ui' ); ?></li>
 						<li><?php esc_html_e( 'Hotspot and local-IP are only promised where the plan page verifies them.', 'chilly-premium-ui' ); ?></li>
 					</ul>
-					<?php echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally. ?>
+					<?php echo cpui_sc_device_check(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally; deduped once per request vs template wiring. ?>
 				</aside>
 			</div>
 		<?php endif; ?>
