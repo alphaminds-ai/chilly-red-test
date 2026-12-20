@@ -977,6 +977,24 @@ $putty = "PuTTY-User-Key-File-2: ssh-rsa\nEncryption: none\nComment: test\nPubli
 check('redact putty private body', strpos(csc_redact($putty), 'abcdefghij') === false && strpos(csc_redact($putty), 'klmnopqrst') === false);
 check('putty header readable', strpos(csc_redact($putty), 'Encryption: none') !== false);
 
+// Pentest FAIL 7885715768: csrf/xsrf suffixed labels.
+check('redact csrf_value label', strpos(csc_redact('csrf_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact xsrf_value label', strpos(csc_redact('xsrf_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrf_hash bare', strpos(csc_redact('csrf_hash abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted xsrf_id JSON', strpos(csc_redact('{"xsrf_id":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"xsrf_id":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact csrf_digest label', strpos(csc_redact('csrf_digest=abcdefghij end'), 'abcdefghij') === false);
+check('redact xsrf_fingerprint label', strpos(csc_redact('xsrf_fingerprint: abcdefghij end'), 'abcdefghij') === false);
+check('redact xml csrf_value element', strpos(csc_redact('<csrf_value>abcdefghij</csrf_value>'), 'abcdefghij') === false);
+check('redact xml xsrf_hash element', strpos(csc_redact('<xsrf_hash>abcdefghij</xsrf_hash>'), 'abcdefghij') === false);
+check('redact underscore csrf_value bare', strpos(csc_redact('_csrf_value abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted underscore xsrf_value JSON', strpos(csc_redact('{"_xsrf_value":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"_xsrf_value":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact prefixed my_csrf_value label', strpos(csc_redact('my_csrf_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact camel csrfValue label', strpos(csc_redact('csrfValue: abcdefghij end'), 'abcdefghij') === false);
+check('csrf protection prose still readable', strpos(csc_redact('csrf protection is enabled on the form'), 'protection') !== false);
+check('csrf value missing prose still readable', strpos(csc_redact('the csrf value is missing from the form'), 'missing') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
