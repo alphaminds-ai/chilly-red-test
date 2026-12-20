@@ -46,15 +46,30 @@ function csc_mask_id($id) {
  */
 function csc_redact($text) {
     $text = (string) $text;
-    // Labelled secrets first: "password is X", "otp: X", "api key = X".
+    // Labelled secrets first. With a separator ("password is X",
+    // "secret is: X", "api key = X") consume the rest of the clause,
+    // so multi-word passphrases cannot leak past the first token.
+    $label = '(?:password|passphrase|passcode|pwd|otp|one[- ]time code'
+        . '|activation code|verification code|security code|auth code'
+        . '|api[- ]?key|secret(?:\s+key)?|private key|access token|token)';
     $text = preg_replace(
-        '/\b(password|passcode|otp|one[- ]time code|activation code|api[- ]?key|secret|token)\b\s*(is|:|=)?\s*\S+/i',
+        '/\b(' . $label . ')\b(?:\s*(?:is|:|=|-)\s*)+[^\n.;!?]+/i',
         '$1 [redacted]', $text);
+    // Bare "label value" only when the value looks like a secret
+    // (contains a digit), so "token expired" stays readable.
+    $text = preg_replace(
+        '/\b(' . $label . ')\s+(?=\S*\d)\S+/i', '$1 [redacted]', $text);
     $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
-    // Grouped card-style digits, then bare long identifiers, then codes.
-    $text = preg_replace('/\b\d{4}(?:[ -]\d{4}){2,3}\b/', '[identifier redacted]', $text);
+    // Phone numbers and grouped long identifiers (card, ICCID) in
+    // full, including the last group; then split one-time codes.
+    $text = preg_replace('/\(?\b\d{3}\)?[ -]\d{3}[ -]\d{4}\b/',
+        '[identifier redacted]', $text);
+    $text = preg_replace('/(?<!\d)\+?(?:\d[ -]?){9,}\d(?!\d)/',
+        '[identifier redacted]', $text);
+    $text = preg_replace('/\b\d{4}(?:[ -]\d{4})+\b/', '[identifier redacted]', $text);
+    $text = preg_replace('/\b\d{3}[ -]\d{3}\b/', '[code redacted]', $text);
     $text = preg_replace('/\b\d{13,}\b/', '[identifier redacted]', $text);
-    $text = preg_replace('/\b\d{4,8}\b/', '[code redacted]', $text);
+    $text = preg_replace('/\b\d{4,8}\b(?![-]\d)/', '[code redacted]', $text);
     return $text;
 }
 
@@ -97,7 +112,9 @@ function csc_alerts_rearm_after_topup($already_sent) {
  */
 function csc_usage_is_stale($updated_at, $now, $threshold_seconds = 900) {
     if (!$updated_at || !$now) { return true; }
-    return ((int) $now - (int) $updated_at) > (int) $threshold_seconds;
+    $age = (int) $now - (int) $updated_at;
+    // A future-dated reading is bogus, never fresh.
+    return $age < 0 || $age > (int) $threshold_seconds;
 }
 
 /**
