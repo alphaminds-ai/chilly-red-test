@@ -81,6 +81,8 @@ function csc_redact($text) {
         . '|backup[- ]codes?'
         . '|(?:signing|encryption|access|ssh)[- ]keys?'
         . '|(?:seed|recovery)[- ]phrases?'
+        . '|pass[- ](?:phrases?|words?)|seed[- ]words?'
+        . '|recovery[- ]codes?'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
         . '|verification_codes?|security_codes?|auth_codes?'
@@ -99,33 +101,61 @@ function csc_redact($text) {
         . '|codes?|pins?|phrases?))';
     // Weak labels redact with a separator or quoted (config form),
     // and bare only when the value looks like a secret (digit or a
-    // long token), so "keys to the office", "tokens expired",
-    // "pin this message" and "the phrase of the day is hello" stay
-    // readable. Singular "phrase" is weak while plural "phrases"
-    // stays strong above, so no spelling escapes.
+    // long token), so "keys to the office", "tokens expired" and
+    // "pin this message" stay readable.
     $weak = '(?:otps?|one[- ]time[- ]codes?|activation[- ]codes?'
         . '|verification[- ]codes?|security[- ]codes?|auth[- ]codes?'
         . '|access[- ]tokens?|auth[- ]tokens?|tokens?|codes?|keys?'
-        . '|pins?|phrase)';
-    $label = '(?:' . $strong . '|' . $weak . ')';
+        . '|pins?)';
+    // Separator-only strong labels: "phrase is X" / "mnemonic is X"
+    // redact, while bare prose ("phrase of the day") stays readable.
+    $strong_sep = '(?:phrase|mnemonics?)';
+    $label = '(?:' . $strong . '|' . $strong_sep . '|' . $weak . ')';
     // Pasted auth material redacts regardless of label adjacency:
-    // Authorization Basic/Bearer credentials, bare JWTs, and cookie
-    // session values.
+    // Authorization credentials under any scheme (Digest carries
+    // several parameters, so consume the rest of the line), bare
+    // Bearer values, bare JWTs, provider token prefixes, and
+    // cookie values. Any Cookie/Set-Cookie name=value pair
+    // redacts: session cookie names vary by stack (PHPSESSID,
+    // wordpress_logged_in_*, connect.sid), so a name allowlist
+    // always misses one. Known session-cookie names also redact
+    // bare, outside a Cookie header.
     $text = preg_replace(
-        '/\b(Authorization\s*:\s*(?:Basic|Bearer))\s+\S+/i',
-        '$1 [redacted]', $text);
+        '/\b(Authorization\s*:\s*[A-Za-z][A-Za-z0-9_-]*\s+)[^\n]+/i',
+        '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Authorization\s*:\s*)\S+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Bearer\s+)(?=\S*\d|[\w-]{8,}\b)\S+/i',
+        '$1[redacted]', $text);
     $text = preg_replace(
         '/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
         '[redacted]', $text);
     $text = preg_replace(
-        '/\b(Cookie\s*:\s*[^=\s;]*(?:session|auth|token|phpsessid'
-        . '|connect\.sid|sid)[^=\s;]*=)[^;\s]+/i',
-        '$1[redacted]', $text);
-    // Bare session-cookie assignments redact anywhere, including
-    // later cookies in a header ("theme=dark; PHPSESSID=x").
+        '/\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}'
+        . '|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}'
+        . '|xox[baprs]-[A-Za-z0-9-]{10,})\b/',
+        '[redacted]', $text);
+    $text = preg_replace_callback(
+        '/\b((?:Set-)?Cookie\s*:\s*)([^\n]*)/i',
+        function ($m) {
+            return $m[1] . preg_replace(
+                '/([A-Za-z0-9_.\-]+=)[^;\s]+/', '$1[redacted]', $m[2]);
+        }, $text);
     $text = preg_replace(
-        '/\b(session(?:id)?|phpsessid|connect\.sid|sid)=[^;\s&]+/i',
-        '$1=[redacted]', $text);
+        '/\b((?:PHPSESSID|JSESSIONID|connect\.sid'
+        . '|wordpress_(?:logged_in|sec)_[A-Za-z0-9]+'
+        . '|session(?:id)?)\s*=\s*)[^;\s&]+/i',
+        '$1[redacted]', $text);
+    // XML config elements ("<password>X</password>") carry the
+    // value between tags, where label/separator patterns miss it.
+    $text = preg_replace(
+        '/<((?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
+        . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?))'
+        . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
+        '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
     // ("client_secret": "x", 'api_key': 'x'): the quote breaks
     // label/separator adjacency, so redact the quoted value in
@@ -136,6 +166,14 @@ function csc_redact($text) {
         '/(["\'])(' . $label . ')\1(\s*[:=]\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
+    // "are" is a separator for strong labels only ("recovery codes
+    // are X", "seed words are X"); weak labels keep prose readable
+    // ("tokens are expired").
+    $text = preg_replace(
+        '/\b(' . $strong . '|' . $strong_sep . ')\b["\']?'
+        . '(?:\s*["\']?\s*(?:are|is|:|=|-)\s*["\']?\s*)+'
+        . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
     $text = preg_replace(
         '/\b(' . $label . ')\b["\']?'
         . '(?:\s*["\']?\s*(?:is|:|=|-)\s*["\']?\s*)+'
