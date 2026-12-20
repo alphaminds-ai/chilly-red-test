@@ -344,6 +344,55 @@ function cpui_guard_flag_rewrite() {
 }
 
 /* ------------------------------------------------------------------ */
+/* #221 cart hydration: server-rendered Proceed gate                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Woo block cart server-renders Proceed to Checkout as an enabled link
+ * while items/total are still skeletons. CSS :has(skeleton) blocks the
+ * pointer pre-JS, but cannot stop Tab+Enter or set the accessible
+ * state. When the rendered cart HTML contains a skeleton, pre-gate
+ * the Proceed link in the HTML itself (aria-disabled + tabindex=-1 +
+ * data-chilly-hydrating); theme JS (issue221 block in main.js) clears
+ * all three when totals hydrate, re-gates later skeleton episodes,
+ * and safety-releases after 15s. No href, price or cart data touched.
+ */
+add_action( 'template_redirect', 'cpui_guard_221_cart_hydration_gate', 3 );
+function cpui_guard_221_cart_hydration_gate() {
+	if ( is_admin() || wp_doing_ajax()
+		|| ( defined( 'REST_REQUEST' ) && REST_REQUEST )
+		|| ! function_exists( 'is_cart' ) || ! is_cart() ) {
+		return;
+	}
+	ob_start(
+		function ( $html ) {
+			if ( ! is_string( $html )
+				|| false === strpos( $html, 'wc-block-components-skeleton__element' )
+				|| false === strpos( $html, 'wc-block-cart__submit-button' ) ) {
+				return $html;
+			}
+			return preg_replace_callback(
+				'#<a\b([^>]*\bwc-block-cart__submit-button\b[^>]*)>#i',
+				function ( $m ) {
+					$attrs = $m[1];
+					if ( false === stripos( $attrs, 'aria-disabled=' ) ) {
+						$attrs .= ' aria-disabled="true"';
+					}
+					if ( false === stripos( $attrs, 'tabindex=' ) ) {
+						$attrs .= ' tabindex="-1"';
+					}
+					if ( false === stripos( $attrs, 'data-chilly-hydrating=' ) ) {
+						$attrs .= ' data-chilly-hydrating="true"';
+					}
+					return '<a' . $attrs . '>';
+				},
+				$html
+			);
+		}
+	);
+}
+
+/* ------------------------------------------------------------------ */
 /* 003 duplicate login + 006 cart header                              */
 /* ------------------------------------------------------------------ */
 
