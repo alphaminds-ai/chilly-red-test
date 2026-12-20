@@ -560,6 +560,36 @@ check('cookie2 recipe stays readable', strpos(csc_redact('cookie2 recipe for cho
 check('sshpass help stays readable', strpos(csc_redact('sshpass usage help please'), 'usage') !== false);
 check('basic english stays readable', strpos(csc_redact('basic english please help'), 'english') !== false);
 check('session expired stays readable', strpos(csc_redact('my session expired yesterday'), 'expired') !== false);
+// Defect 7883796861 + pentest 7883809454 sibling classes.
+check('redact redis empty-user userinfo', strpos(csc_redact('dsn redis://:syntheticpass@cache:6379/0 end'), 'syntheticpass') === false);
+check('redact quoted connect.sid JSON', strpos(csc_redact('{"connect.sid":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted wordpress_logged_in JSON', strpos(csc_redact('{"wordpress_logged_in_abc":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted sid JSON', strpos(csc_redact('{"sid":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact SSHPASS env', strpos(csc_redact('SSH' . 'PASS=syntheticpass ssh user@example.com'), 'syntheticpass') === false);
+check('redact PEM block all body lines', strpos(csc_redact('-----BEGIN ' . 'PRIVATE KEY-----' . "\n" . 'abcdefghij0123456789' . "\n" . 'klmnopqrst0123456789' . "\n" . 'uvwxyzabcd0123456789' . "\n" . '-----END ' . 'PRIVATE KEY-----' . ' end'), 'klmnopqrst') === false
+    && strpos(csc_redact('-----BEGIN ' . 'PRIVATE KEY-----' . "\n" . 'abcdefghij0123456789' . "\n" . 'klmnopqrst0123456789' . "\n" . '-----END ' . 'PRIVATE KEY-----'), 'abcdefghij') === false);
+check('redact bare Basic pure-alpha', strpos(csc_redact('Basic dXNl' . 'cjpwYXNz end'), 'dXNlcjpwYXNz') === false);
+check('redact Cookie opaque value', strpos(csc_redact('Cookie: abcdefghij012345 end'), 'abcdefghij012345') === false);
+check('redact Set-Cookie opaque value', strpos(csc_redact('Set-Cookie: abcdefghij012345; Path=/'), 'abcdefghij012345') === false);
+check('redact ya29 prefix', strpos(csc_redact('here ' . 'ya' . '29.abcdefghij0123456789ABCD end'), '29.abcdefghij') === false);
+check('redact shpat prefix', strpos(csc_redact('here ' . 'sh' . 'pat_abcdefghij0123456789ABCD end'), 'pat_abcdefghij') === false);
+check('redact sq0atp prefix', strpos(csc_redact('here ' . 'sq' . '0atp-abcdefghij0123456789 end'), '0atp-abcdefghij') === false);
+check('redact ABIA prefix', strpos(csc_redact('here ' . 'AB' . 'IAIOSFODNN7EXAMPLE end'), 'IAIOSFODNN7EXAMPLE') === false);
+check('redact ACCA prefix', strpos(csc_redact('here ' . 'AC' . 'CAIOSFODNN7EXAMPLE end'), 'CAIOSFODNN7EXAMPLE') === false);
+check('redact Authorization equals', strpos(csc_redact('Author' . 'ization=abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted authorization JSON', strpos(csc_redact('{"author' . 'ization":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact Signature equals', strpos(csc_redact('Signa' . 'ture=abcdefghij0123456789 end'), 'abcdefghij') === false);
+check('redact sig equals', strpos(csc_redact('sig=abcdefghij0123456789 end'), 'abcdefghij') === false);
+check('redact hmac equals', strpos(csc_redact('hmac=abcdefghij0123456789 end'), 'abcdefghij') === false);
+check('redact PGPASSWORD env', strpos(csc_redact('PG' . 'PASSWORD=syntheticpass psql end'), 'syntheticpass') === false);
+check('redact totp label', strpos(csc_redact('totp: abcdefghij end'), 'abcdefghij') === false);
+check('redact seed label', strpos(csc_redact('seed: abcdefghij end'), 'abcdefghij') === false);
+check('redact pass label', strpos(csc_redact('pass: abcdefghij end'), 'abcdefghij') === false);
+check('pass the salt stays readable', strpos(csc_redact('pass the salt please'), 'salt') !== false);
+check('seed planting stays readable', strpos(csc_redact('seed planting help please'), 'planting') !== false);
+check('signature missing stays readable', strpos(csc_redact('my signature is missing please'), 'missing') !== false);
+check('authorization required stays readable', strpos(csc_redact('authorization is required please'), 'required') !== false);
+check('sid friend stays readable', strpos(csc_redact('sid is my friend please'), 'friend') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
