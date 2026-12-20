@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Chilly Premium UI
  * Description:       Companion UI for the Chilly Premium theme: native WooCommerce data-driven destinations, plans, account, support, guides and demo dashboards. Dry-run only — no supplier calls, no orders, no provisioning.
- * Version:           1.1.52
+ * Version:           1.1.53
  * Author:            Chilly
  * Text Domain:       chilly-premium-ui
  * Requires at least: 6.0
@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'CPUI_VERSION', '1.1.52' );
+define( 'CPUI_VERSION', '1.1.53' );
 define( 'CPUI_FILE', __FILE__ );
 define( 'CPUI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'CPUI_URL', plugin_dir_url( __FILE__ ) );
@@ -55,6 +55,7 @@ require_once CPUI_DIR . 'includes/sitemap.php'; // ALP-87 XML sitemap chain.
 require_once CPUI_DIR . 'includes/support-route.php'; // ALP-88 support/contact route.
 require_once CPUI_DIR . 'includes/install-wizard.php'; // ALP-105 US-007 QR + SM-DP+ install wizard.
 require_once CPUI_DIR . 'includes/affiliate-landing.php'; // Issue #215 guest affiliate landing.
+require_once CPUI_DIR . 'includes/reseller-landing.php'; // Issue #216 guest reseller landing.
 
 /**
  * Enqueue scoped front-end assets. All selectors are prefixed .cpui-
