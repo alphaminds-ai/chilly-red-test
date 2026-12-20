@@ -628,7 +628,15 @@
      selected = no gate, checkout works as before. */
   function cpuiDeviceCheck(model, lock) {
     var m = String(model || '').toLowerCase().trim();
-    if (!m) return { status: 'none', message: '' };
+    if (!m) {
+      // Lock select alone must have a visible effect (QA FAIL
+      // 7885558135 select-no-effect on destination pages): locked
+      // warns immediately, unlocked prompts for the model, unsure
+      // stays silent so the optional checker never nags by default.
+      if (lock === 'locked') return { status: 'not-compatible', message: 'Not compatible yet: a carrier-locked phone cannot use another carrier\u2019s eSIM. Ask your carrier to unlock it first, then check again.' };
+      if (lock === 'unlocked') return { status: 'none', message: 'Carrier-unlocked confirmed. Enter your phone model above and we will check eSIM support.' };
+      return { status: 'none', message: '' };
+    }
     var base = 'unknown';
     var num;
     if (/iphone\s*(xr|xs)\b/.test(m)) base = 'compatible';
