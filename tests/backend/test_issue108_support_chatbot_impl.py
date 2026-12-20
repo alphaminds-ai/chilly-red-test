@@ -260,6 +260,11 @@ check('redact single-quoted accessToken equals', strpos(csc_redact("'accessToken
 check('redact quoted api_key JSON', strpos(csc_redact('{"api_key": "abcdefghij", "plan": "basic"}'), 'abcdefghij') === false);
 check('redact quoted password JSON', strpos(csc_redact('{"password":"abcdefghij"}'), 'abcdefghij') === false);
 check('redact quoted weak token JSON digit', strpos(csc_redact('{"token":"abc12345"}'), 'abc12345') === false);
+check('redact quoted user_pwd JSON', strpos(csc_redact('{"user_pwd": "abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted myOtp JSON', strpos(csc_redact('{"myOtp": "abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted label unquoted value', strpos(csc_redact('"password": correcthorse'), 'correcthorse') === false);
+check('redact bare quoted label', strpos(csc_redact('"api_key" abcdefghij'), 'abcdefghij') === false);
+check('quoted plan field kept', strpos(csc_redact('{"api_key": "abcdefghij", "plan": "basic"}'), 'basic') !== false);
 check('quoted monkey stays readable', strpos(csc_redact('"monkey": "business as usual"'), 'business') !== false);
 check('redact user_pwd bare', strpos(csc_redact('user_pwd abcdefghij'), 'abcdefghij') === false);
 check('redact user_pwd separator', strpos(csc_redact('user_pwd: abcdefghij'), 'abcdefghij') === false);
