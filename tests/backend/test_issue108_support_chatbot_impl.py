@@ -402,6 +402,12 @@ check('redact quoted pins JSON', strpos(csc_redact('{"pins":"abcdefghij"}'), 'ab
 check('redact bare phrases', strpos(csc_redact('phrases abcdefghij'), 'abcdefghij') === false);
 check('redact phrases separator', strpos(csc_redact('phrases: abcdefghij'), 'abcdefghij') === false);
 check('redact quoted phrases JSON', strpos(csc_redact('{"phrases":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact bare phrase', strpos(csc_redact('phrase abcdefghij'), 'abcdefghij') === false);
+check('redact phrase separator', strpos(csc_redact('phrase: abcdefghij'), 'abcdefghij') === false);
+check('redact phrase is separator', strpos(csc_redact('phrase is abcdefghij'), 'abcdefghij') === false);
+check('redact my phrase bare', strpos(csc_redact('my phrase abcdefghij'), 'abcdefghij') === false);
+check('redact quoted phrase JSON', strpos(csc_redact('{"phrase":"abcdefghij"}'), 'abcdefghij') === false);
+check('phrase of the day stays readable', strpos(csc_redact('the phrase of the day is hello'), 'hello') !== false);
 check('redact bare mycodes', strpos(csc_redact('mycodes abcdefghij'), 'abcdefghij') === false);
 check('redact mycodes separator', strpos(csc_redact('mycodes: abcdefghij'), 'abcdefghij') === false);
 check('redact quoted mycodes JSON', strpos(csc_redact('{"mycodes":"abcdefghij"}'), 'abcdefghij') === false);
@@ -446,6 +452,12 @@ check('redact Authorization Bearer', strpos(csc_redact('Authorization: Bearer ab
 check('redact bare JWT', strpos(csc_redact('here eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart end'), 'eyJhbGci') === false && strpos(csc_redact('here eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart end'), 'signaturepart') === false);
 check('redact Cookie session', strpos(csc_redact('Cookie: session=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('Cookie: session=abcdefghij; theme=dark'), 'dark') !== false);
 check('redact bare session cookie value', strpos(csc_redact('sessionid=abcdefghij end'), 'abcdefghij') === false);
+check('redact Cookie PHPSESSID', strpos(csc_redact('Cookie: PHPSESSID=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('Cookie: PHPSESSID=abcdefghij; theme=dark'), 'dark') !== false);
+check('redact Cookie connect.sid', strpos(csc_redact('Cookie: connect.sid=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('Cookie: connect.sid=abcdefghij; theme=dark'), 'dark') !== false);
+check('redact Cookie PHPSESSID second', strpos(csc_redact('Cookie: theme=dark; PHPSESSID=abcdefghij'), 'abcdefghij') === false && strpos(csc_redact('Cookie: theme=dark; PHPSESSID=abcdefghij'), 'dark') !== false);
+check('redact bare PHPSESSID value', strpos(csc_redact('PHPSESSID=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare connect.sid value', strpos(csc_redact('connect.sid=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare sid value', strpos(csc_redact('sid=abcdefghij end'), 'abcdefghij') === false);
 check('authorization basic scheme readable', strpos(csc_redact('we use Authorization Basic scheme here'), 'scheme') !== false);
 check('keys to the office stays readable', strpos(csc_redact('keys to the office please'), 'office') !== false);
 check('tokens expired stays readable', strpos(csc_redact('my tokens expired yesterday'), 'expired') !== false);
