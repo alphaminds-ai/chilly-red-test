@@ -1048,6 +1048,34 @@ check('redact xml csrfmiddlewaretoken element', strpos(csc_redact('<csrfmiddlewa
 check('anti csrf prose still readable', strpos(csc_redact('anti csrf protection is enabled on the form'), 'protection') !== false);
 check('anticsrf prose still readable', strpos(csc_redact('anticsrf protection is enabled on the form'), 'protection') !== false);
 
+// Defect FAIL 7886316221: concatenated lowercase value labels
+// (no separator, no camelCase boundary) leak.
+check('redact noncevalue label', strpos(csc_redact('noncevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfvalue label', strpos(csc_redact('csrfvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact xsrfvalue label', strpos(csc_redact('xsrfvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact anticsrfvalue label', strpos(csc_redact('anticsrfvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact noncehash bare', strpos(csc_redact('noncehash abcdefghij end'), 'abcdefghij') === false);
+check('redact nonceid equals', strpos(csc_redact('nonceid=abcdefghij end'), 'abcdefghij') === false);
+check('redact noncedigest label', strpos(csc_redact('noncedigest: abcdefghij end'), 'abcdefghij') === false);
+check('redact noncefingerprint label', strpos(csc_redact('noncefingerprint: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfhash label', strpos(csc_redact('csrfhash: abcdefghij end'), 'abcdefghij') === false);
+check('redact tokenvalue label', strpos(csc_redact('tokenvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact secretvalue label', strpos(csc_redact('secretvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact sessionvalue label', strpos(csc_redact('sessionvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact authvalue label', strpos(csc_redact('authvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact signaturevalue label', strpos(csc_redact('signaturevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore noncevalue bare', strpos(csc_redact('_noncevalue abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed my_noncevalue label', strpos(csc_redact('my_noncevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed mynoncevalue label', strpos(csc_redact('mynoncevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted noncevalue JSON', strpos(csc_redact('{"noncevalue":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"noncevalue":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted csrfvalue JSON', strpos(csc_redact('{"csrfvalue":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"csrfvalue":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml noncevalue element', strpos(csc_redact('<noncevalue>abcdefghij</noncevalue>'), 'abcdefghij') === false);
+check('redact xml csrfvalue element', strpos(csc_redact('<csrfvalue>abcdefghij</csrfvalue>'), 'abcdefghij') === false);
+check('keyvalue prose still readable', strpos(csc_redact('keyvalue pairs are stored in the cache'), 'pairs') !== false);
+check('nonce value missing prose still readable 2', strpos(csc_redact('the nonce value is missing from the form'), 'missing') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
