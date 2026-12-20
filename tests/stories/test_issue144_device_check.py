@@ -71,8 +71,8 @@ if m:
             check(g == want, f"{model!r}/{lock}: want {want} got {g}")
 
 # Defect-hunter FAIL 7883737606 regressions.
-check("closest('.cpui-destination-plans')" in js,
-      "ack gate must bind at destination-plans container (grid plan cards), not only purchase panel")
+check("document.addEventListener('click'" in js.split("function cpuiDeviceCheckInit")[-1].split("cpuiDeviceCheckInit();")[0],
+      "ack gate must delegate at document (grid plan cards + forms outside checker container)")
 check("addEventListener('click'" in js.split("cpuiDeviceCheckInit")[-1]
       and 'a[href*="add-to-cart"]' in js,
       "ack gate must delegate add-to-cart clicks (grid + panel + dynamic links)")
@@ -140,3 +140,20 @@ check(init.count("ackBox.checked") >= 1 and "not-compatible" in init and "unknow
 if fails:
     print("FAIL issue144 dedupe/submit-gate:", fails); raise SystemExit(1)
 print("issue144 dedupe + submit gate pass")
+
+# Defect-hunter FAIL 7884606128 regression (PR379): checker inside
+# .cpui-destination-plans, purchase form OUTSIDE that container
+# (destination #chilly-checkout form, Enter-in-quantity submit).
+# Container-bound delegation never sees those events; both click and
+# submit gates must delegate at document. Purchase-form/control
+# scoping already prevents unrelated-form blocking.
+check("document.addEventListener('click'" in init,
+      "click gate bound to checker container: add-to-cart outside container escapes ack")
+check("document.addEventListener('submit'" in init,
+      "submit gate bound to checker container: purchase form outside container escapes ack")
+check("closest('.cpui-destination-plans')" not in init
+      and "closest('.cpui-purchase-panel')" not in init,
+      "gate must not bind to closest container (form outside container escapes)")
+if fails:
+    print("FAIL issue144 document gate:", fails); raise SystemExit(1)
+print("issue144 document-level gate pass")
