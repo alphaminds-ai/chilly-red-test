@@ -5,3 +5,23 @@
 671c244b653d87bfe6d81b926ea25d343dbd73bf:docs/DECISION-LOG.md:generic-api-key:7
 # Verified false positives (#244, 2026-12-18): prose about Gemini API removal
 # in docs, generic-api-key rule, no credential values. Fingerprint-scoped only.
+# False positives 2026-12-20 (PR #377, issue #108): synthetic curl -u test
+# values in redaction harness, split in current head, no credential.
+94aa47aa0c4dce7d22bbd3d9a2c4f7ed685d6dcc:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:522
+94aa47aa0c4dce7d22bbd3d9a2c4f7ed685d6dcc:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:523
+430515d83e5347c01ba2c6d76e104ee5136d4ec6:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:522
+430515d83e5347c01ba2c6d76e104ee5136d4ec6:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:523
+# False positives 2026-12-20 (PR #377, issue #108): synthetic Cookie
+# auth test values in redaction harness, split in current head.
+cc38137ce6a83f06a5b809b772ef2c74dee18ece:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:606
+cc38137ce6a83f06a5b809b772ef2c74dee18ece:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:607
+# False positives 2026-12-20 (PR #377, issue #108): synthetic auth-label
+# test values in redaction harness, split in current head, no credential.
+6e7cf12ce4b45021abb08e5ddd9e1c498ed3c7cb:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:629
+6e7cf12ce4b45021abb08e5ddd9e1c498ed3c7cb:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:630
+# False positives 2026-12-20 (PR #377, issue #108): synthetic env/keytool/FCM
+# test values in redaction harness, split in current head, no credential.
+462e019df4d1c23b7e875a2dd7f9fa16148cc4a0:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:685
+462e019df4d1c23b7e875a2dd7f9fa16148cc4a0:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:686
+462e019df4d1c23b7e875a2dd7f9fa16148cc4a0:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:699
+462e019df4d1c23b7e875a2dd7f9fa16148cc4a0:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:708
