@@ -86,18 +86,29 @@ function csc_redact($text) {
         . '|verification[- ]code|security[- ]code|auth[- ]code'
         . '|access[- ]token|token)';
     $label = '(?:' . $strong . '|' . $weak . ')';
+    // Quoted config labels are the canonical pasted form
+    // ("client_secret": "x", 'api_key': 'x'): the quote breaks
+    // label/separator adjacency, so redact the quoted value in
+    // place first, keeping the surrounding structure readable.
     $text = preg_replace(
-        '/\b(' . $label . ')\b(?:\s*(?:is|:|=|-)\s*)+' . $clause . '/i',
+        '/(["\'])(' . $label . ')\1(\s*[:=]\s*)(["\'])(?:(?!\4).)*\4/i',
+        '$1$2$1$3$4[redacted]$4', $text);
+    $text = preg_replace(
+        '/\b(' . $label . ')\b["\']?'
+        . '(?:\s*["\']?\s*(?:is|:|=|-)\s*["\']?\s*)+'
+        . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // Bare strong label: adjacency is a volunteered secret whatever
     // it contains ("password correcthorse"), so consume the clause.
     $text = preg_replace(
-        '/\b(' . $strong . ')\s+' . $clause . '/i',
+        '/\b(' . $strong . ')["\']?\s+(?!\s*["\']?\[redacted\])'
+        . $clause . '/i',
         '$1 [redacted]', $text);
     // Bare weak label only when the value looks like a secret
     // (contains a digit), so "token expired" stays readable.
     $text = preg_replace(
-        '/\b(' . $weak . ')\s+(?=\S*\d)\S+/i', '$1 [redacted]', $text);
+        '/\b(' . $weak . ')["\']?\s+(?=\S*\d)\S+/i',
+        '$1 [redacted]', $text);
     $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
     // Phone numbers and grouped long identifiers (card, ICCID) in
     // full, including the last group; then split one-time codes.
