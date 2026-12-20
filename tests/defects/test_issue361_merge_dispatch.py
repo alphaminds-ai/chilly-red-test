@@ -50,6 +50,29 @@ for prefix in ("wp-content/", "docs/cycles/", "specs/", "scripts/",
 if "chilly.red" in auto.split("gh workflow run")[-1]:
     fails.append("dispatch step must not reference live chilly.red")
 
+# Failure modes must never exit 0 silently with no dispatch
+# (defect-hunter FAIL on PR #368): a transient poll API error is not
+# "auto-merge not enabled", a wait timeout cannot be recovered by a
+# later gate run (the gate blocks non-open PRs), and a failed dispatch
+# or PR-files lookup must fail the job, not echo success.
+step = auto.split("Dispatch CI and Deploy staging after merge")[-1]
+if "|| echo '{}'" in step:
+    fails.append("poll API error must not be masked as empty PR JSON")
+if "|| true" in step:
+    fails.append("dispatch step must not mask gh failures with || true")
+if "if ! PR_JSON=" not in step:
+    fails.append("poll must distinguish API error from auto_merge=null and retry")
+if "seq 1 24" in step:
+    fails.append("merge wait must extend beyond 24x15s toward the 20m job timeout")
+if "a later gate run dispatches" in step:
+    fails.append("timeout must not claim a later gate run dispatches (gate blocks non-open PRs)")
+if step.count("exit 1") < 4:
+    fails.append("timeout, dispatch failure and lookup failures must exit 1")
+for needle in ("if ! gh workflow run ci.yml", "if ! gh workflow run deploy.yml",
+               "if ! FILES=", "if ! EXISTING="):
+    if needle not in step:
+        fails.append(f"dispatch step must check failure: {needle}")
+
 if fails:
     print("FAIL issue361_merge_dispatch:", fails)
     sys.exit(1)
