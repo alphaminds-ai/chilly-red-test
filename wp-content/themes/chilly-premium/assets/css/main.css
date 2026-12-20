@@ -257,6 +257,8 @@ html[data-theme="dark"] .chilly-theme-toggle .chilly-icon-moon{display:none}
    runs and releases automatically when the skeleton is replaced. */
 .wc-block-cart:has(.wc-block-components-skeleton__element) .wc-block-cart__submit-button{pointer-events:none;opacity:.55;cursor:wait}
 .wc-block-cart .wc-block-cart__submit-button[aria-disabled="true"]{pointer-events:none;opacity:.55;cursor:wait}
+/* #221 safety release: JS sets data-chilly-hydration-released after 15s of one continuous skeleton episode; it must override the :has gate above so pointer, keyboard and aria release together. */
+.wc-block-cart[data-chilly-hydration-released="true"]:has(.wc-block-components-skeleton__element) .wc-block-cart__submit-button{pointer-events:auto;opacity:1;cursor:pointer}
 /* #221: Estimated-total row must shrink inside the sidebar; the
    Updating skeleton label clipped at the 390 right edge. */
 .wc-block-components-totals-footer-item{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;max-width:100%;box-sizing:border-box}
