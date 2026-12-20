@@ -817,11 +817,9 @@ function cpui_demo_dashboard( $title, $kpis, $charts, $note = '' ) {
  */
 function cpui_sc_reseller_dashboard( $atts ) {
 	if ( ! cpui_user_has_role_like( 'reseller' ) ) {
-		return '<div class="cpui">' . cpui_dry_run_banner() . cpui_notice(
-			__( 'The reseller dashboard is available to signed-in reseller accounts. This preview contains DEMO figures only.', 'chilly-premium-ui' ),
-			cpui_my_account_url(),
-			__( 'Sign in', 'chilly-premium-ui' )
-		) . '</div>';
+		// Issue #216: guests/non-resellers get the program landing
+		// with join/apply/pricing path, not a bare DEMO notice.
+		return cpui_reseller_landing_html();
 	}
 	return cpui_demo_dashboard(
 		__( 'Reseller dashboard', 'chilly-premium-ui' ),
