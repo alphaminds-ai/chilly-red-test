@@ -76,7 +76,11 @@ function csc_redact($text) {
     // "secretkeys"). Standalone "credentials" is strong, so a bare
     // volunteered value always redacts.
     $strong = '(?:passwords?|passphrases?|passcodes?|passwds?|pwds?'
-        . '|credentials?'
+        . '|pins|phrases|credentials?'
+        . '|(?:refresh|session|csrf|id)[- ]tokens?'
+        . '|backup[- ]codes?'
+        . '|(?:signing|encryption|access|ssh)[- ]keys?'
+        . '|(?:seed|recovery)[- ]phrases?'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
         . '|verification_codes?|security_codes?|auth_codes?'
@@ -91,7 +95,8 @@ function csc_redact($text) {
         . '|(?:bearer|csrf)tokens?'
         . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:db|user|admin|account|login|wifi|my)'
-        . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?))';
+        . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?'
+        . '|codes?|pins?|phrases?))';
     // Weak labels redact with a separator or quoted (config form),
     // and bare only when the value looks like a secret (digit or a
     // long token), so "keys to the office", "tokens expired" and
@@ -101,6 +106,20 @@ function csc_redact($text) {
         . '|access[- ]tokens?|auth[- ]tokens?|tokens?|codes?|keys?'
         . '|pins?)';
     $label = '(?:' . $strong . '|' . $weak . ')';
+    // Pasted auth material redacts regardless of label adjacency:
+    // Authorization Basic/Bearer credentials, bare JWTs, and cookie
+    // session values.
+    $text = preg_replace(
+        '/\b(Authorization\s*:\s*(?:Basic|Bearer))\s+\S+/i',
+        '$1 [redacted]', $text);
+    $text = preg_replace(
+        '/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
+        '[redacted]', $text);
+    $text = preg_replace(
+        '/\b(Cookie\s*:\s*[^=\s;]*(?:session|auth|token)[^=\s;]*=)'
+        . '[^;\s]+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(session(?:id)?=)[^;\s&]+/i', '$1[redacted]', $text);
     // Quoted config labels are the canonical pasted form
     // ("client_secret": "x", 'api_key': 'x'): the quote breaks
     // label/separator adjacency, so redact the quoted value in
