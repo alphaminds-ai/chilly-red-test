@@ -98,7 +98,8 @@ function csc_redact($text) {
         . '|client[-_.]?assertions?|xsrf[-_ ]?tokens?'
         . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
         . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
-        . '|pins?|phrases?|assertions?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|pins?|phrases?|assertions?|signatures?|sig|hmac|sessions?|auths?'
+        . '|cookies?|bearers?|authorizations?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
         . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
@@ -205,11 +206,13 @@ function csc_redact($text) {
     // Any login verb plus -p is a password flag, never a
     // port/profile: docker/podman/helm registry/crane auth/
     // oras/finch/bare "login -p" all share that shape, so match
-    // the verb generically (a few argument tokens may sit
-    // between login and the flag, e.g. "-u admin"). Prose
-    // ("please login - please retry") has no -p flag token.
+    // the verb generically. Any number of argument tokens may
+    // sit between login and the flag on the same line
+    // ("--username admin --config /tmp/x registry -p ..."), so
+    // never cap the token count: a cap is an escape hatch.
+    // Prose ("please login - please retry") has no -p token.
     $text = preg_replace(
-        '/(\blogin\b(?:\s+\S+){0,4}?'
+        '/(\blogin\b[^\n]*?'
         . '\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
