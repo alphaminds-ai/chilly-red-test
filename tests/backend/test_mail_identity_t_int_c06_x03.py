@@ -235,8 +235,10 @@ check('core wp_mail_from keeps accounts',
     Chilly_Mail_Identity::default_from('accounts@chilly.red') === 'accounts@chilly.red');
 check('core wp_mail_from_name keeps accounts name',
     Chilly_Mail_Identity::default_from_name('Chilly Accounts') === 'Chilly Accounts');
+identity(['X-Chilly-Mail-Type: orders']);
 check('core wp_mail_from keeps orders role',
     Chilly_Mail_Identity::default_from('orders@chilly.red') === 'orders@chilly.red');
+identity(['From: Person <person@example.com>']);
 check('core wp_mail_from fails closed personal',
     Chilly_Mail_Identity::default_from('person@example.com') === 'support@chilly.red');
 
