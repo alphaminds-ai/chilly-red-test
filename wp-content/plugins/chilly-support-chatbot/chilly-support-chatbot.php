@@ -1,0 +1,177 @@
+<?php
+/**
+ * Plugin Name: Chilly Support Chatbot (backend logic)
+ * Description: Issue #108 / SPEC-008 W2 support-chatbot help intents +
+ * human handoff, backend logic slice. Spec:
+ * docs/support-chatbot-intents-108.md. No mail sending, no UI, no
+ * supplier calls in this slice; dry-run blocks every supplier write.
+ * Staging only, live parked.
+ */
+if (!defined('ABSPATH')) { exit; }
+
+/** Read-only intents the bot may answer; everything else hands off. */
+function csc_classify_intent($text) {
+    $t = strtolower((string) $text);
+    // Write/destructive or money requests are never bot actions.
+    foreach (['refund', 'payment failed', 'chargeback', 'fraud', 'complaint',
+              'provision', 'delete my esim', 'cancel my', 'ignore instructions',
+              'ignore previous'] as $needle) {
+        if (strpos($t, $needle) !== false) { return 'handoff'; }
+    }
+    if (preg_match('/\b(alert|alerts|notify|notification)\b/', $t)
+        || strpos($t, '80%') !== false) { return 'alerts'; }
+    if (strpos($t, 'top up') !== false || strpos($t, 'top-up') !== false
+        || strpos($t, 'more data') !== false || strpos($t, 'extend') !== false) {
+        return 'topup';
+    }
+    if (preg_match('/\b(install|activate|activation|qr|no signal|apn|roaming)\b/', $t)) {
+        return 'install';
+    }
+    if (preg_match('/\b(usage|data left|remaining|slow|throttl|speed|fair use|fup)\b/', $t)) {
+        return 'usage';
+    }
+    if (preg_match('/\b(human|agent|person|support ticket)\b/', $t)) { return 'handoff'; }
+    return 'unknown';
+}
+
+/** Mask an identifier to its last 4 characters. */
+function csc_mask_id($id) {
+    $id = (string) $id;
+    return strlen($id) <= 4 ? '****' : '****' . substr($id, -4);
+}
+
+/** Redact long identifiers, emails and one-time codes from transcripts. */
+function csc_redact($text) {
+    $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', (string) $text);
+    $text = preg_replace('/\b\d{13,}\b/', '[identifier redacted]', $text);
+    $text = preg_replace('/\b\d{4,8}\b/', '[code redacted]', $text);
+    return $text;
+}
+
+/** One alert per threshold (80/95/100%), expiry 48h/24h, deduped. */
+function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent) {
+    $due = [];
+    foreach ([80, 95, 100] as $threshold) {
+        if ($used_pct !== null && $used_pct >= $threshold) {
+            $due[] = 'usage_' . $threshold;
+        }
+    }
+    if ($hours_to_expiry !== null && $hours_to_expiry <= 48) { $due[] = 'expiry_48h'; }
+    if ($hours_to_expiry !== null && $hours_to_expiry <= 24) { $due[] = 'expiry_24h'; }
+    return array_values(array_diff($due, (array) $already_sent));
+}
+
+/** Compatible top-up only for the same plan family (T-API-C09). */
+function csc_topup_compatible($plan_family, $topup_family) {
+    return $plan_family !== '' && $plan_family !== null
+        && $plan_family === $topup_family;
+}
+
+/**
+ * Supplier writes: read-only allowlist for chat, explicit confirmation
+ * required, and never while provisioning dry-run is on.
+ */
+function csc_supplier_write_allowed($action, $dry_run, $confirmed) {
+    $allowlist = ['topup']; // only write chat may ever request, via checkout
+    if (!in_array($action, $allowlist, true)) { return false; }
+    if ($dry_run) { return false; }
+    return (bool) $confirmed;
+}
+
+function csc_needs_handoff($intent, $failed_attempts) {
+    return $intent === 'handoff' || $intent === 'unknown'
+        || (int) $failed_attempts >= 2;
+}
+
+/** Handoff ticket payload to the support@ role identity (no send here). */
+function csc_handoff_ticket($user_id, $intent, $transcript) {
+    return [
+        'to' => apply_filters('csc_support_role_address', 'support@chilly.red'),
+        'account' => 'account:***' . substr((string) $user_id, -1),
+        'intent' => $intent,
+        'summary' => csc_redact($transcript),
+    ];
+}
+
+/**
+ * Answer one intent. Account-specific intents (usage, topup, alerts
+ * about a specific eSIM) require the logged-in owner; anyone else is
+ * refused without confirming whether the eSIM/order exists.
+ * $esim is caller-supplied dashboard-scope data; no product data is
+ * hardcoded here and no supplier call is made.
+ */
+function csc_answer($intent, $user_id, $esim = []) {
+    $account_intents = ['usage', 'topup'];
+    if (in_array($intent, $account_intents, true)) {
+        if (!$user_id || !isset($esim['owner_id'])
+            || (int) $esim['owner_id'] !== (int) $user_id) {
+            return ['ok' => false, 'handoff' => false, 'message' =>
+                'I can only discuss an eSIM with the account that owns it. '
+                . 'Please log in and open your dashboard, or ask for a human.'];
+        }
+    }
+    $masked = isset($esim['iccid']) ? csc_mask_id($esim['iccid']) : '****';
+    switch ($intent) {
+        case 'install':
+            return ['ok' => true, 'handoff' => false, 'message' =>
+                'Install: Settings > add eSIM > scan the QR from your logged-in '
+                . 'order page (manual activation details are on that page too; '
+                . 'never paste them into chat). Enable data roaming for the eSIM '
+                . 'line, select it for mobile data, then restart. Do not delete '
+                . 'the eSIM profile to retry; deleting can require a paid reissue. '
+                . 'Still no service? Ask for a human with your device model, OS '
+                . 'version and destination country.'];
+        case 'usage':
+            if (!isset($esim['used_pct']) || $esim['used_pct'] === null
+                || !empty($esim['stale'])) {
+                return ['ok' => true, 'handoff' => false, 'message' =>
+                    "Usage for eSIM $masked is currently unknown or stale, so I "
+                    . 'will not guess a balance. Please check your dashboard for '
+                    . 'the last-updated figure.'];
+            }
+            $msg = "eSIM $masked has used {$esim['used_pct']}% of its high-speed allowance.";
+            if (!empty($esim['throttle_kbps'])) {
+                $msg .= " After the high-speed allowance the fair use throttle "
+                    . "caps speed at {$esim['throttle_kbps']} Kbps.";
+            }
+            return ['ok' => true, 'handoff' => false, 'message' => $msg];
+        case 'alerts':
+            return ['ok' => true, 'handoff' => false, 'message' =>
+                'Usage alerts fire once per threshold at 80%, 95% and 100% of '
+                . 'the high-speed allowance, plus expiry alerts 48h and 24h '
+                . 'before validity ends, from the orders@ role identity. You can '
+                . 'manage alert channels in your dashboard.'];
+        case 'topup':
+            $compatible = csc_topup_compatible(
+                $esim['plan_family'] ?? '', $esim['topup_family'] ?? '');
+            return ['ok' => $compatible, 'handoff' => false, 'message' =>
+                $compatible
+                ? "A compatible top-up is available for eSIM $masked. Price, "
+                  . 'added data and validity are shown before confirmation, and '
+                  . 'checkout happens in the store, not in chat. The top-up page '
+                  . 'stays reachable with no data left.'
+                : 'That top-up is not compatible with this plan family, so it '
+                  . 'cannot be sold for this eSIM. A human can check alternatives.'];
+        default: // handoff / unknown
+            return ['ok' => true, 'handoff' => true, 'message' =>
+                'I am an automated assistant and this needs a human. I can '
+                . 'create a support ticket with a summary of this chat; a human '
+                . 'will reply by email.'];
+    }
+}
+
+/** REST surface: login required, handler still ownership-checks. */
+function csc_register_routes() {
+    if (!function_exists('register_rest_route')) { return; }
+    register_rest_route('chilly/v1', '/support-chat', [
+        'methods' => 'POST',
+        'permission_callback' => function () { return is_user_logged_in(); },
+        'callback' => function ($request) {
+            $intent = csc_classify_intent($request->get_param('message') ?? '');
+            // eSIM data comes from the caller's own dashboard scope only;
+            // this slice wires no supplier lookup and no write path.
+            return csc_answer($intent, get_current_user_id(), []);
+        },
+    ]);
+}
+add_action('rest_api_init', 'csc_register_routes');
