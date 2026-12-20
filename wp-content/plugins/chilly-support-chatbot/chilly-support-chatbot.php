@@ -58,12 +58,25 @@ function csc_redact($text) {
     // including weak-label joined forms, while spaced weak labels keep
     // the digit rule below. The join requirement keeps plain words
     // that merely end in those letters ("monkey") readable.
+    // CamelCase joins are the same config labels in JSON spelling
+    // ("clientSecret", "accessToken", "sessionKey"): a case-boundary
+    // joined label ending Key/Secret/Token/Password/Passwd/Code
+    // always redacts. That alternative is case-sensitive ((?-i:...))
+    // so plain words ending in those letters ("monkey") and spaced
+    // weak labels ("token expired") stay readable. Concatenated
+    // lowercase forms ("secretkey", "privatekey", "apikey") redact
+    // via enumerated prefixes, never a bare suffix match.
     $strong = '(?:password|passphrase|passcode|passwd|pwd'
         . '|api[-_ ]?key|secret(?:[-_ ]key)?|private[-_ ]key'
         . '|access_token|one_time_code|activation_code'
         . '|verification_code|security_code|auth_code'
         . '|[a-z0-9]+(?:[-_][a-z0-9]+)*[-_]'
-        . '(?:key|secret|token|password|passwd|code))';
+        . '(?:key|secret|token|password|passwd|code)'
+        . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
+        . '(?:Key|Secret|Token|Password|Passwd|Code))'
+        . '|(?:secret|private|api|client|access|auth|refresh|session)'
+        . '(?:key|secret|token)'
+        . '|(?:db|user|admin|account)(?:password|passwd))';
     $weak = '(?:otp|one[- ]time[- ]code|activation[- ]code'
         . '|verification[- ]code|security[- ]code|auth[- ]code'
         . '|access[- ]token|token)';
