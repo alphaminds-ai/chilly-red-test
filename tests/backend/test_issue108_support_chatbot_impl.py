@@ -24,6 +24,17 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / 'wp-content/plugins/chilly-support-chatbot/chilly-support-chatbot.php'
 if not PLUGIN.exists():
     print('FAIL issue108 chilly-support-chatbot plugin missing'); sys.exit(1)
+# The FTPS deploy never activates plugins; a staging-host-gated
+# must-use loader is what makes the merged plugin reachable.
+LOADER = ROOT / 'wp-content/mu-plugins/chilly-support-chatbot-loader.php'
+if not LOADER.exists():
+    print('FAIL issue108 staging mu-loader missing, plugin never activates'); sys.exit(1)
+loader_src = LOADER.read_text()
+for needle in ("test.blackbyte.net", "chilly-support-chatbot/chilly-support-chatbot.php"):
+    if needle not in loader_src:
+        print(f'FAIL issue108 mu-loader missing {needle}'); sys.exit(1)
+if 'chilly.red' in loader_src.replace('test.blackbyte.net', ''):
+    print('FAIL issue108 mu-loader must not load on live host'); sys.exit(1)
 php = shutil.which('php')
 if not php:
     print('FAIL issue108 php binary missing, plugin unverifiable'); sys.exit(1)
@@ -123,6 +134,45 @@ foreach (['install', 'usage', 'alerts', 'topup', 'handoff'] as $intent) {
 check('rest route registered', !empty($GLOBALS['routes'])
     && $GLOBALS['routes'][0][0] === 'chilly/v1'
     && isset($GLOBALS['routes'][0][2]['permission_callback']));
+
+// Full role addresses, never bare support@/orders@.
+$alerts = csc_answer('alerts', 7, []);
+check('alerts full orders address', strpos($alerts['message'], 'orders@chilly.red') !== false);
+
+// Volunteered secrets redacted before any summary is stored/emailed.
+check('redact volunteered password', strpos(csc_redact('my password is hunter2secret ok'), 'hunter2secret') === false);
+check('redact volunteered otp label', strpos(csc_redact('otp: abc12345'), 'abc12345') === false);
+check('redact grouped card digits', strpos(csc_redact('card 4111 1111 1111 1111 end'), '4111') === false);
+
+// Alert opt-out bound to the authenticated owner only.
+check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
+check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
+check('guest opt-out ignored', csc_alert_optout_applies(0, 7) === false);
+check('opted out owner gets no alerts', csc_due_alerts(100, 1, [], true) === []);
+
+// Alert re-arming after top-up: usage thresholds reset, expiry kept.
+check('rearm after topup', csc_alerts_rearm_after_topup(['usage_80', 'usage_95', 'expiry_48h']) === ['expiry_48h']);
+check('rearmed threshold fires again', csc_due_alerts(85, 200, csc_alerts_rearm_after_topup(['usage_80'])) === ['usage_80']);
+
+// Staleness threshold (15 min default) and stale usage never invented.
+check('fresh usage not stale', csc_usage_is_stale(1000, 1500) === false);
+check('old usage stale', csc_usage_is_stale(1000, 2000) === true);
+check('missing reading stale', csc_usage_is_stale(null, 2000) === true);
+$old = csc_answer('usage', 7, ['owner_id' => 7, 'iccid' => '8901234567890123456',
+    'used_pct' => 40, 'updated_at' => 1000, 'now' => 5000]);
+check('stale-by-age usage labelled unknown', stripos($old['message'], 'unknown') !== false
+    && strpos($old['message'], '40%') === false);
+
+// Confirmation quote expiry + idempotency.
+check('fresh confirmation valid', csc_confirmation_valid(2000, 1500, 'key-1', []) === true);
+check('expired quote refused', csc_confirmation_valid(1400, 1500, 'key-1', []) === false);
+check('replayed key refused', csc_confirmation_valid(2000, 1500, 'key-1', ['key-1']) === false);
+check('missing key refused', csc_confirmation_valid(2000, 1500, '', []) === false);
+
+// Install edge cases named honestly.
+$install = csc_answer('install', 0, []);
+check('install already-installed edge', stripos($install['message'], 'already shows as installed') !== false);
+check('install carrier-locked edge', stripos($install['message'], 'carrier-locked') !== false);
 
 if ($fails) { echo 'FAIL ' . implode('; ', $fails) . "\n"; exit(1); }
 echo "issue108 support-chatbot implementation ok\n";
