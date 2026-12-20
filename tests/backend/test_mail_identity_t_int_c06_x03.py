@@ -61,17 +61,50 @@ else:
     if 'X-Chilly-Mail-Type: accounts' not in login:
         fails.append('login-code sender does not tag X-Chilly-Mail-Type: accounts')
 
+# Issue #105 SMTP wiring (2026-12-20): accounts-type mail only must go
+# out over authenticated SMTP mail.chilly.red:587 STARTTLS as
+# accounts@chilly.red with envelope Sender accounts@chilly.red, so Exim
+# DKIM-signs with an aligned envelope. Password comes only from the
+# CHILLY_SMTP_PASS constant in the private config outside public_html
+# (/home/xdev/.chilly-private/staging-mail.php); never repo/DB/logs.
+for needle, label in [
+    ('phpmailer_init', 'phpmailer_init SMTP hook not registered'),
+    ('mail.chilly.red', 'SMTP host mail.chilly.red missing'),
+    ('587', 'SMTP port 587 missing'),
+    ("'tls'", 'SMTP STARTTLS (tls) missing'),
+    ('isSMTP', 'PHPMailer isSMTP() not used'),
+    ('SMTPAuth', 'SMTPAuth not set'),
+    ('CHILLY_SMTP_PASS', 'CHILLY_SMTP_PASS constant not read'),
+    ('/home/xdev/.chilly-private/staging-mail.php',
+     'private staging-mail.php path missing'),
+    ('->Sender', 'envelope Sender not set'),
+    ('smtp_config_status', 'redacted smtp_config_status read-back missing'),
+]:
+    if needle not in s:
+        fails.append(label)
+if re.search(r"get_option\([^)]*(pass|smtp)", s, re.I):
+    fails.append('SMTP password must never come from a DB option')
+if re.search(r"Password\s*=\s*['\"]", s):
+    fails.append('SMTP password literal in plugin source')
+
 HARNESS = r'''<?php
 define('ABSPATH', '/tmp/');
 $GLOBALS['marketing_enabled'] = 'no';
-function add_filter(...$a) { return true; }
+$GLOBALS['hooks'] = [];
+function add_filter(...$a) { $GLOBALS['hooks'][$a[0]][] = $a[1]; return true; }
 function get_option($k, $d = false) {
     return $k === 'chilly_mail_identity_marketing_enabled'
         ? $GLOBALS['marketing_enabled'] : $d;
 }
 // Stubs for executing the real login-code sender (argv[2]) below.
-function add_action(...$a) { return true; }
-function remove_action(...$a) { return true; }
+function add_action(...$a) { $GLOBALS['hooks'][$a[0]][] = $a[1]; return true; }
+function remove_action(...$a) {
+    $GLOBALS['hooks'][$a[0]] = array_values(array_filter(
+        $GLOBALS['hooks'][$a[0]] ?? [], static function ($cb) use ($a) {
+            return $cb !== $a[1];
+        }));
+    return true;
+}
 function add_shortcode(...$a) { return true; }
 function register_activation_hook(...$a) { return true; }
 function register_deactivation_hook(...$a) { return true; }
@@ -93,6 +126,9 @@ function wp_mail($to, $subject, $message, $headers = []) {
     $GLOBALS['captured_mail'] = ['to' => $to, 'subject' => $subject,
                                  'message' => $message, 'headers' => $headers];
     return true;
+}
+if (($argv[3] ?? 'none') !== 'none') {
+    define('CHILLY_SMTP_PRIVATE_CONFIG_FILE', $argv[3]);
 }
 require $argv[1];
 $fails = [];
@@ -193,6 +229,112 @@ $final = identity($raw);
 check('login final From accounts', values($final, 'From') === ['Chilly Accounts <accounts@chilly.red>']);
 check('login final Reply-To support', values($final, 'Reply-To') === ['support@chilly.red']);
 check('login final tag stripped', values($final, 'X-Chilly-Mail-Type') === []);
+// WP core then filters the parsed From through wp_mail_from: the
+// accounts identity must survive (Gmail resend arrived support@).
+check('core wp_mail_from keeps accounts',
+    Chilly_Mail_Identity::default_from('accounts@chilly.red') === 'accounts@chilly.red');
+check('core wp_mail_from_name keeps accounts name',
+    Chilly_Mail_Identity::default_from_name('Chilly Accounts') === 'Chilly Accounts');
+identity(['X-Chilly-Mail-Type: orders']);
+check('core wp_mail_from keeps orders role',
+    Chilly_Mail_Identity::default_from('orders@chilly.red') === 'orders@chilly.red');
+identity(['From: Person <person@example.com>']);
+check('core wp_mail_from fails closed personal',
+    Chilly_Mail_Identity::default_from('person@example.com') === 'support@chilly.red');
+
+
+// --- Issue #105 SMTP wiring: accounts-type only, private-config pass ---
+class FakeMailer {
+    public $Host = 'localhost'; public $Port = 25; public $SMTPSecure = '';
+    public $SMTPAuth = false; public $SMTPAutoTLS = true; public $Username = ''; public $Password = '';
+    public $Sender = 'xdev@blackbyte.net'; public $From = '';
+    public $FromName = ''; public $Mailer = 'mail';
+    public $reply_to = ['support@chilly.red']; public $AltBody = '';
+    public function isSMTP() { $this->Mailer = 'smtp'; }
+}
+function mailer_for($headers, $from, $name) {
+    identity($headers);
+    // WP core sequence (issue #105 Gmail FAIL 2026-12-20): wp_mail()
+    // parses the From header, then applies wp_mail_from /
+    // wp_mail_from_name filters to the parsed values before
+    // phpmailer_init. Simulate exactly that; bypassing it hid the bug
+    // where default_from() unconditionally returned support@.
+    $from = Chilly_Mail_Identity::default_from($from);
+    $name = Chilly_Mail_Identity::default_from_name($name);
+    $m = new FakeMailer(); $m->From = $from; $m->FromName = $name;
+    $cbs = $GLOBALS['hooks']['phpmailer_init'] ?? [];
+    check('phpmailer_init hook registered', $cbs !== []);
+    foreach ($cbs as $cb) call_user_func($cb, $m);
+    return $m;
+}
+$with_pass = (($argv[3] ?? 'none') !== 'none');
+$m = mailer_for(['X-Chilly-Mail-Type: accounts'], 'accounts@chilly.red', 'Chilly Accounts');
+if ($with_pass) {
+    check('accounts uses SMTP', $m->Mailer === 'smtp');
+    check('accounts SMTP host', $m->Host === 'mail.chilly.red');
+    check('accounts SMTP port 587', $m->Port === 587);
+    check('accounts SMTP STARTTLS', $m->SMTPSecure === 'tls');
+    check('accounts SMTP auth on', $m->SMTPAuth === true);
+    check('accounts SMTP username', $m->Username === 'accounts@chilly.red');
+    check('accounts SMTP password from private config',
+        $m->Password === str_repeat('x', 8));
+    check('accounts envelope Sender', $m->Sender === 'accounts@chilly.red');
+    // Flag is consumed: a second phpmailer_init with no fresh accounts
+    // identity must not reuse SMTP even if From says accounts@.
+    $m2 = new FakeMailer(); $m2->From = 'accounts@chilly.red';
+    foreach ($GLOBALS['hooks']['phpmailer_init'] ?? [] as $cb) {
+        call_user_func($cb, $m2);
+    }
+    check('SMTP flag consumed after one send', $m2->Mailer === 'mail'
+        && $m2->Sender === 'xdev@blackbyte.net');
+    // Untagged mail already From exact accounts@ (login shape) also wires.
+    $m3 = mailer_for(['From: Chilly Accounts <accounts@chilly.red>'],
+        'accounts@chilly.red', 'Chilly Accounts');
+    check('untagged accounts From uses SMTP', $m3->Mailer === 'smtp'
+        && $m3->Sender === 'accounts@chilly.red');
+    // Defence in depth: bypassing the core From filters, an accounts
+    // identity whose transport From is not accounts@ is not wired.
+    identity(['X-Chilly-Mail-Type: accounts']);
+    $m4 = new FakeMailer(); $m4->From = 'support@chilly.red';
+    foreach ($GLOBALS['hooks']['phpmailer_init'] ?? [] as $cb) {
+        call_user_func($cb, $m4);
+    }
+    check('From mismatch not wired', $m4->Mailer === 'mail'
+        && $m4->Sender === 'xdev@blackbyte.net');
+} else {
+    check('no private password: accounts transport unchanged',
+        $m->Mailer === 'mail' && $m->Host === 'localhost'
+        && $m->Sender === 'xdev@blackbyte.net' && $m->Password === '');
+}
+check('accounts From unchanged', $m->From === 'accounts@chilly.red'
+    && $m->FromName === 'Chilly Accounts');
+check('accounts Reply-To unchanged', $m->reply_to === ['support@chilly.red']);
+// Other mail types keep the existing transport untouched.
+foreach ([['orders', 'orders@chilly.red', 'Chilly Orders'],
+          ['support', 'support@chilly.red', 'Chilly Support'],
+          ['partners', 'partners@chilly.red', 'Chilly Partners'],
+          ['marketing', 'support@chilly.red', 'Chilly']] as [$t, $f, $n]) {
+    $o = mailer_for(["X-Chilly-Mail-Type: $t"], $f, $n);
+    check("$t transport unchanged", $o->Mailer === 'mail'
+        && $o->Host === 'localhost' && $o->Port === 25
+        && $o->SMTPAuth === false && $o->Username === ''
+        && $o->Password === '' && $o->Sender === 'xdev@blackbyte.net'
+        && $o->From === $f && $o->FromName === $n);
+}
+$o = mailer_for(["From: $personal"], 'support@chilly.red', 'Chilly Support');
+check('untagged personal transport unchanged', $o->Mailer === 'mail'
+    && $o->Sender === 'xdev@blackbyte.net');
+// Redacted read-back: config present, password boolean only.
+$status = Chilly_Mail_Identity::smtp_config_status();
+check('status host/port/secure', ($status['host'] ?? '') === 'mail.chilly.red'
+    && ($status['port'] ?? 0) === 587 && ($status['secure'] ?? '') === 'tls');
+check('status user/from/envelope',
+    ($status['username'] ?? '') === 'accounts@chilly.red'
+    && ($status['from'] ?? '') === 'accounts@chilly.red'
+    && ($status['envelope'] ?? '') === 'accounts@chilly.red');
+check('status password boolean only',
+    ($status['password_present'] ?? null) === $with_pass
+    && strpos(json_encode($status), str_repeat('x', 8)) === false);
 
 if ($fails) { echo 'FAIL behavioral: ' . implode('; ', $fails) . "\n"; exit(1); }
 echo "PASS behavioral mail identity\n";
@@ -205,11 +347,17 @@ else:
     with tempfile.TemporaryDirectory() as td:
         harness = pathlib.Path(td) / 'harness.php'
         harness.write_text(HARNESS)
-        r = subprocess.run([php, str(harness), str(PLUGIN), str(LOGIN)],
-                           capture_output=True, text=True, timeout=60)
-        if r.returncode != 0 or 'PASS behavioral' not in r.stdout:
-            fails.append('behavioral harness: ' + (r.stdout + r.stderr).strip()[-800:])
+        priv = pathlib.Path(td) / '.chilly-private' / 'staging-mail.php'
+        priv.parent.mkdir()
+        priv.write_text("<?php define('CHILLY_SMTP_PASS', str_repeat('x', 8));")
+        for mode, extra in [('with-private-pass', str(priv)),
+                            ('without-private-pass', 'none')]:
+            r = subprocess.run([php, str(harness), str(PLUGIN), str(LOGIN), extra],
+                               capture_output=True, text=True, timeout=60)
+            if r.returncode != 0 or 'PASS behavioral' not in r.stdout:
+                fails.append(f'behavioral harness {mode}: '
+                             + (r.stdout + r.stderr).strip()[-800:])
 
 if fails:
     print('FAIL T-INT-C06/T-INT-X03: ' + '; '.join(fails)); sys.exit(1)
-print('PASS T-INT-C06/T-INT-X03 role-mail identity map, filters, marketing gate, behavioral string/unknown/personal cases')
+print('PASS T-INT-C06/T-INT-X03 role-mail identity map, filters, marketing gate, behavioral string/unknown/personal cases, accounts-only SMTP wiring (private-config password, other types unchanged)')

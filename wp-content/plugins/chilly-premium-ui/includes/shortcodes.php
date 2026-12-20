@@ -187,6 +187,194 @@ function cpui_sc_destinations( $atts ) {
 }
 add_shortcode( 'chilly_premium_destinations', 'cpui_sc_destinations' );
 
+
+/* ------------------------------------------------------------------ */
+/* Device eSIM compatibility + carrier-lock check (issue #144)         */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Advisory, optional, local-only checker shown before payment.
+ * No supplier/payment call, no form submission, nothing stored.
+ * Result logic lives in cpui.js (cpuiDeviceCheck); unknown is stated
+ * honestly and incompatible/unknown/locked shows an explicit warning
+ * plus acknowledgement path instead of a silent dead-end.
+ */
+function cpui_device_check_html() {
+	$GLOBALS['cpui_device_check_rendered'] = true;
+	$uid = function_exists( 'wp_unique_id' ) ? wp_unique_id( 'cpui-device-' ) : 'cpui-device-' . wp_rand( 1000, 9999 );
+	ob_start();
+	?>
+	<div class="cpui cpui-device-check" data-cpui-device-check>
+		<h4><?php esc_html_e( 'Check your device before paying (optional)', 'chilly-premium-ui' ); ?></h4>
+		<p class="cpui-muted"><?php esc_html_e( 'Search your phone model and tell us if it is carrier-unlocked. This check is advisory only — support varies by model and region of purchase, so it is not a guarantee. You can still check out without it.', 'chilly-premium-ui' ); ?></p>
+		<label for="<?php echo esc_attr( $uid . 'model' ); ?>"><?php esc_html_e( 'Device model', 'chilly-premium-ui' ); ?></label>
+		<input class="cpui-device-model" id="<?php echo esc_attr( $uid . 'model' ); ?>" type="search" list="<?php echo esc_attr( $uid . 'list' ); ?>" placeholder="<?php esc_attr_e( 'e.g. iPhone 15, Galaxy S24, Pixel 8', 'chilly-premium-ui' ); ?>" autocomplete="off">
+		<datalist id="<?php echo esc_attr( $uid . 'list' ); ?>">
+			<option value="iPhone 16"></option><option value="iPhone 15"></option><option value="iPhone 13"></option><option value="iPhone XR"></option><option value="iPhone 8"></option>
+			<option value="Samsung Galaxy S24"></option><option value="Samsung Galaxy S23"></option><option value="Samsung Galaxy Z Flip 6"></option><option value="Samsung Galaxy S9"></option>
+			<option value="Google Pixel 9"></option><option value="Google Pixel 8"></option><option value="Google Pixel 7"></option><option value="Google Pixel 2"></option>
+		</datalist>
+		<label for="<?php echo esc_attr( $uid . 'lock' ); ?>"><?php esc_html_e( 'Is your phone carrier-unlocked?', 'chilly-premium-ui' ); ?></label>
+		<select class="cpui-device-lock" id="<?php echo esc_attr( $uid . 'lock' ); ?>">
+			<option value="unsure"><?php esc_html_e( 'Not sure', 'chilly-premium-ui' ); ?></option>
+			<option value="unlocked"><?php esc_html_e( 'Yes, carrier-unlocked', 'chilly-premium-ui' ); ?></option>
+			<option value="locked"><?php esc_html_e( 'No, carrier-locked', 'chilly-premium-ui' ); ?></option>
+		</select>
+		<p class="cpui-device-result" role="status" aria-live="polite"></p>
+		<label class="cpui-device-ack" hidden>
+			<input type="checkbox" class="cpui-device-ack-box">
+			<?php esc_html_e( 'I understand this device may not work with an eSIM (or may be carrier-locked) and I want to continue anyway. To check carrier lock: look for an “Add eSIM / Add mobile plan” option in Settings, or ask your carrier to unlock the phone first.', 'chilly-premium-ui' ); ?>
+		</label>
+		<p class="cpui-muted"><?php esc_html_e( 'Unsure? Ask us before buying:', 'chilly-premium-ui' ); ?>
+			<a href="mailto:<?php echo esc_attr( CPUI_SUPPORT_EMAIL ); ?>"><?php echo esc_html( CPUI_SUPPORT_EMAIL ); ?></a></p>
+	</div>
+	<?php
+	return ob_get_clean();
+}
+
+/**
+ * Template wiring (issue #144 post-merge staging blocker): the checker
+ * previously rendered only inside [chilly_premium_destination_plans],
+ * which no staging destination/product template uses, so shoppers could
+ * not reach it before paying. Render it in the real templates instead:
+ * block product template (before the add-to-cart form block), classic
+ * product/category templates (WooCommerce hooks), and generated
+ * destination pages (content filter). Every path derives live from
+ * published products only -- no destination or product is hardcoded --
+ * and renders at most once per request.
+ */
+function cpui_device_check_already_rendered() {
+	return ! empty( $GLOBALS['cpui_device_check_rendered'] );
+}
+
+/** True when the current single product is a published product. */
+function cpui_device_check_product_is_published() {
+	if ( ! function_exists( 'is_product' ) || ! is_product() ) {
+		return false;
+	}
+	global $product;
+	if ( $product && method_exists( $product, 'get_status' ) ) {
+		return 'publish' === $product->get_status();
+	}
+	$id = function_exists( 'get_the_ID' ) ? get_the_ID() : 0;
+	return $id && 'publish' === get_post_status( $id );
+}
+
+/** True when a destination slug has at least one published product. */
+function cpui_device_check_destination_has_published( $slug ) {
+	$slug = sanitize_title( (string) $slug );
+	// cpui_products() queries status=publish only.
+	return '' !== $slug && ! empty( cpui_products( $slug, 1 ) );
+}
+
+/** Block product template: checker directly before add-to-cart. */
+function cpui_device_check_before_add_to_cart_block( $block_content, $block ) {
+	if ( cpui_device_check_already_rendered()
+		|| ! isset( $block['blockName'] )
+		|| 'woocommerce/add-to-cart-form' !== $block['blockName']
+		|| ! cpui_device_check_product_is_published() ) {
+		return $block_content;
+	}
+	return cpui_device_check_html() . $block_content;
+}
+add_filter( 'render_block', 'cpui_device_check_before_add_to_cart_block', 10, 2 );
+
+/** Classic product template fallback (block path dedupes via flag). */
+function cpui_device_check_on_product_template() {
+	if ( ! cpui_device_check_already_rendered() && cpui_device_check_product_is_published() ) {
+		echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally.
+	}
+}
+add_action( 'woocommerce_before_add_to_cart_form', 'cpui_device_check_on_product_template' );
+
+/** Classic destination (product-category) archive, before plan loop. */
+function cpui_device_check_on_destination_archive() {
+	if ( cpui_device_check_already_rendered()
+		|| ! function_exists( 'is_product_category' ) || ! is_product_category() ) {
+		return;
+	}
+	$term = get_queried_object();
+	if ( $term && isset( $term->slug ) && cpui_device_check_destination_has_published( $term->slug ) ) {
+		echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally.
+	}
+}
+add_action( 'woocommerce_before_shop_loop', 'cpui_device_check_on_destination_archive', 5 );
+
+/**
+ * Destination slug candidates for generated destination pages.
+ * Staging /destination/<slug>/ URLs are virtual: they all render the
+ * same destination-plans page, so post_name never matches a product
+ * category. Derive the slug from the request path segment after
+ * 'destination' (locale prefixes included), then the pagename query
+ * var, then post_name for real destination pages. Nothing hardcoded;
+ * every candidate is still checked against published products.
+ */
+function cpui_device_check_destination_slug_candidates() {
+	$paths = array();
+	if ( isset( $_SERVER['REQUEST_URI'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sanitised per segment below.
+		$uri     = function_exists( 'wp_unslash' ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : $_SERVER['REQUEST_URI']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$paths[] = (string) wp_parse_url( (string) $uri, PHP_URL_PATH );
+	}
+	if ( function_exists( 'get_query_var' ) ) {
+		$paths[] = (string) get_query_var( 'pagename' );
+	}
+	$candidates = array();
+	foreach ( $paths as $path ) {
+		$segments = array_values( array_filter( explode( '/', trim( $path, '/' ) ) ) );
+		$pos      = array_search( 'destination', $segments, true );
+		if ( false !== $pos && isset( $segments[ $pos + 1 ] ) ) {
+			$candidates[] = sanitize_title( $segments[ $pos + 1 ] );
+		}
+	}
+	$candidates[] = sanitize_title( (string) get_post_field( 'post_name', get_the_ID() ) );
+	return array_values( array_unique( array_filter( $candidates ) ) );
+}
+
+/**
+ * Generated destination pages: singular page content carrying the
+ * destination layout for a category with published products. Insert
+ * before the checkout control (fallback: static device-compatibility
+ * details) so it is usable before paying. Runs late on the_content
+ * because the destination markup itself is generated by a content
+ * filter; at the default priority it may not exist yet.
+ */
+function cpui_device_check_in_destination_content( $content ) {
+	if ( cpui_device_check_already_rendered() || ! is_string( $content )
+		|| false !== strpos( $content, 'data-cpui-device-check' )
+		|| false === strpos( $content, 'chilly-destination-page' )
+		|| ! function_exists( 'is_singular' ) || ! is_singular( 'page' )
+		|| ! function_exists( 'in_the_loop' ) || ! in_the_loop()
+		|| ! function_exists( 'is_main_query' ) || ! is_main_query() ) {
+		return $content;
+	}
+	$has_published = false;
+	foreach ( cpui_device_check_destination_slug_candidates() as $slug ) {
+		if ( cpui_device_check_destination_has_published( $slug ) ) {
+			$has_published = true;
+			break;
+		}
+	}
+	if ( ! $has_published ) {
+		return $content;
+	}
+	$checker = cpui_device_check_html();
+	foreach ( array( 'id="chilly-checkout"', '<details class="chilly-device">' ) as $anchor ) {
+		$pos = strpos( $content, $anchor );
+		if ( false !== $pos ) {
+			$start = 'id=' === substr( $anchor, 0, 3 ) ? strrpos( substr( $content, 0, $pos ), '<' ) : $pos;
+			return substr( $content, 0, $start ) . $checker . substr( $content, $start );
+		}
+	}
+	return $content . $checker;
+}
+add_filter( 'the_content', 'cpui_device_check_in_destination_content', 999 );
+
+/** Shortcode stays available, but never duplicates template wiring. */
+function cpui_sc_device_check() {
+	return cpui_device_check_already_rendered() ? '' : cpui_device_check_html();
+}
+add_shortcode( 'chilly_premium_device_check', 'cpui_sc_device_check' );
+
 /* ------------------------------------------------------------------ */
 /* Destination plans                                                   */
 /* ------------------------------------------------------------------ */
@@ -280,13 +468,7 @@ function cpui_sc_destination_plans( $atts ) {
 						<li><?php esc_html_e( 'Validity usually starts on first network connection — check the plan page.', 'chilly-premium-ui' ); ?></li>
 						<li><?php esc_html_e( 'Hotspot and local-IP are only promised where the plan page verifies them.', 'chilly-premium-ui' ); ?></li>
 					</ul>
-					<details class="cpui-details">
-						<summary><?php esc_html_e( 'Device compatibility', 'chilly-premium-ui' ); ?></summary>
-						<div class="cpui-details-body">
-							<p><?php esc_html_e( 'Most recent iPhone, Samsung Galaxy, Google Pixel and other flagship phones support eSIM, but support varies by model and region of purchase. Before buying, check Settings for an “Add eSIM / Add mobile plan” option, and confirm the phone is not carrier-locked. If you are unsure, ask us first:', 'chilly-premium-ui' ); ?>
-								<a href="mailto:<?php echo esc_attr( CPUI_SUPPORT_EMAIL ); ?>"><?php echo esc_html( CPUI_SUPPORT_EMAIL ); ?></a></p>
-						</div>
-					</details>
+					<?php echo cpui_sc_device_check(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally; deduped once per request vs template wiring. ?>
 				</aside>
 			</div>
 		<?php endif; ?>

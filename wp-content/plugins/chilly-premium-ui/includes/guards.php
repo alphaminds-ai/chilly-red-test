@@ -695,7 +695,7 @@ function cpui_guard_seo_uniform_shell() {
 	$path = isset( $_SERVER['REQUEST_URI'] )
 		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
 		: '';
-	$stripped = preg_replace( '#^[a-z]{2}(?:-[a-z]{2})?(/|$)#', '', $path );
+	$stripped = preg_replace( '#^(?:fil|[a-z]{2}(?:-[a-z]{2})?)(/|$)#', '', $path );
 	// ALP-86 round 3 sibling: locale home (/es/, /fr/, ...) is the same
 	// legacy shell (no data-theme/universal controls); uniformise it too.
 	// Plain home (no locale prefix) is the premium theme, never buffered.
@@ -711,6 +711,96 @@ function cpui_guard_seo_uniform_shell() {
 		return; // plain home: premium theme owns it
 	}
 	ob_start( 'cpui_guard_seo_uniform_shell_transform' );
+}
+
+
+/**
+ * Issue #350: shell UI labels per locale. The universal shell header
+ * and the locale-home section below render server-side, so Google
+ * Translate never sees them as English source on a locale document;
+ * known locales get real labels, unknown locales keep English.
+ */
+function cpui_guard_locale_ui_labels( $locale_code ) {
+	$labels = array(
+		'de'    => array( 'destinations' => 'Reiseziele', 'guides' => 'Ratgeber', 'support' => 'Support', 'login' => 'Anmelden', 'search_label' => 'Reiseziele suchen', 'search_placeholder' => 'Wohin reisen Sie?', 'search_button' => 'eSIMs suchen', 'heading' => 'Alle Reiseziele', 'plan' => '1 Tarif', 'plans' => '%d Tarife', 'from' => 'ab %s' ),
+		'es'    => array( 'destinations' => 'Destinos', 'guides' => 'Guías', 'support' => 'Soporte', 'login' => 'Iniciar sesión', 'search_label' => 'Buscar destinos', 'search_placeholder' => '¿Adónde viajas?', 'search_button' => 'Buscar eSIM', 'heading' => 'Todos los destinos', 'plan' => '1 plan', 'plans' => '%d planes', 'from' => 'desde %s' ),
+		'fr'    => array( 'destinations' => 'Destinations', 'guides' => 'Guides', 'support' => 'Assistance', 'login' => 'Se connecter', 'search_label' => 'Rechercher des destinations', 'search_placeholder' => 'Où voyagez-vous ?', 'search_button' => 'Rechercher des eSIM', 'heading' => 'Toutes les destinations', 'plan' => '1 forfait', 'plans' => '%d forfaits', 'from' => 'à partir de %s' ),
+		'pt'    => array( 'destinations' => 'Destinos', 'guides' => 'Guias', 'support' => 'Suporte', 'login' => 'Entrar', 'search_label' => 'Pesquisar destinos', 'search_placeholder' => 'Para onde você viaja?', 'search_button' => 'Pesquisar eSIMs', 'heading' => 'Todos os destinos', 'plan' => '1 plano', 'plans' => '%d planos', 'from' => 'a partir de %s' ),
+		'it'    => array( 'destinations' => 'Destinazioni', 'guides' => 'Guide', 'support' => 'Supporto', 'login' => 'Accedi', 'search_label' => 'Cerca destinazioni', 'search_placeholder' => 'Dove viaggi?', 'search_button' => 'Cerca eSIM', 'heading' => 'Tutte le destinazioni', 'plan' => '1 piano', 'plans' => '%d piani', 'from' => 'da %s' ),
+		'nl'    => array( 'destinations' => 'Bestemmingen', 'guides' => 'Gidsen', 'support' => 'Ondersteuning', 'login' => 'Inloggen', 'search_label' => 'Bestemmingen zoeken', 'search_placeholder' => 'Waar reis je naartoe?', 'search_button' => 'eSIMs zoeken', 'heading' => 'Alle bestemmingen', 'plan' => '1 abonnement', 'plans' => '%d abonnementen', 'from' => 'vanaf %s' ),
+		'pl'    => array( 'destinations' => 'Kierunki', 'guides' => 'Poradniki', 'support' => 'Pomoc', 'login' => 'Zaloguj się', 'search_label' => 'Szukaj kierunków', 'search_placeholder' => 'Dokąd podróżujesz?', 'search_button' => 'Szukaj eSIM', 'heading' => 'Wszystkie kierunki', 'plan' => '1 plan', 'plans' => '%d planów', 'from' => 'od %s' ),
+		'ru'    => array( 'destinations' => 'Направления', 'guides' => 'Гиды', 'support' => 'Поддержка', 'login' => 'Войти', 'search_label' => 'Поиск направлений', 'search_placeholder' => 'Куда вы едете?', 'search_button' => 'Найти eSIM', 'heading' => 'Все направления', 'plan' => '1 тариф', 'plans' => '%d тарифов', 'from' => 'от %s' ),
+		'ar'    => array( 'destinations' => 'الوجهات', 'guides' => 'الأدلة', 'support' => 'الدعم', 'login' => 'تسجيل الدخول', 'search_label' => 'ابحث عن الوجهات', 'search_placeholder' => 'إلى أين تسافر؟', 'search_button' => 'ابحث عن eSIM', 'heading' => 'جميع الوجهات', 'plan' => 'باقة واحدة', 'plans' => '%d باقات', 'from' => 'ابتداءً من %s' ),
+		'hi'    => array( 'destinations' => 'गंतव्य', 'guides' => 'गाइड', 'support' => 'सहायता', 'login' => 'लॉग इन करें', 'search_label' => 'गंतव्य खोजें', 'search_placeholder' => 'आप कहाँ यात्रा कर रहे हैं?', 'search_button' => 'eSIM खोजें', 'heading' => 'सभी गंतव्य', 'plan' => '1 प्लान', 'plans' => '%d प्लान', 'from' => '%s से' ),
+		'ur'    => array( 'destinations' => 'منزلیں', 'guides' => 'رہنما', 'support' => 'معاونت', 'login' => 'لاگ ان کریں', 'search_label' => 'منزلیں تلاش کریں', 'search_placeholder' => 'آپ کہاں سفر کر رہے ہیں؟', 'search_button' => 'eSIM تلاش کریں', 'heading' => 'تمام منزلیں', 'plan' => '1 پلان', 'plans' => '%d پلان', 'from' => '%s سے' ),
+		'ja'    => array( 'destinations' => '目的地', 'guides' => 'ガイド', 'support' => 'サポート', 'login' => 'ログイン', 'search_label' => '目的地を検索', 'search_placeholder' => 'どこへ旅行しますか？', 'search_button' => 'eSIMを検索', 'heading' => 'すべての目的地', 'plan' => '1プラン', 'plans' => '%dプラン', 'from' => '%sから' ),
+		'ko'    => array( 'destinations' => '목적지', 'guides' => '가이드', 'support' => '지원', 'login' => '로그인', 'search_label' => '목적지 검색', 'search_placeholder' => '어디로 여행하시나요?', 'search_button' => 'eSIM 검색', 'heading' => '모든 목적지', 'plan' => '요금제 1개', 'plans' => '요금제 %d개', 'from' => '%s부터' ),
+		'zh-cn' => array( 'destinations' => '目的地', 'guides' => '指南', 'support' => '支持', 'login' => '登录', 'search_label' => '搜索目的地', 'search_placeholder' => '您要去哪里旅行？', 'search_button' => '搜索 eSIM', 'heading' => '所有目的地', 'plan' => '1 个套餐', 'plans' => '%d 个套餐', 'from' => '%s 起' ),
+		'zh-tw' => array( 'destinations' => '目的地', 'guides' => '指南', 'support' => '支援', 'login' => '登入', 'search_label' => '搜尋目的地', 'search_placeholder' => '您要去哪裡旅行？', 'search_button' => '搜尋 eSIM', 'heading' => '所有目的地', 'plan' => '1 個方案', 'plans' => '%d 個方案', 'from' => '%s 起' ),
+		'th'    => array( 'destinations' => 'จุดหมาย', 'guides' => 'คู่มือ', 'support' => 'ฝ่ายสนับสนุน', 'login' => 'เข้าสู่ระบบ', 'search_label' => 'ค้นหาจุดหมาย', 'search_placeholder' => 'คุณเดินทางไปไหน?', 'search_button' => 'ค้นหา eSIM', 'heading' => 'จุดหมายทั้งหมด', 'plan' => '1 แพ็กเกจ', 'plans' => '%d แพ็กเกจ', 'from' => 'เริ่มต้น %s' ),
+		'vi'    => array( 'destinations' => 'Điểm đến', 'guides' => 'Hướng dẫn', 'support' => 'Hỗ trợ', 'login' => 'Đăng nhập', 'search_label' => 'Tìm điểm đến', 'search_placeholder' => 'Bạn đi du lịch ở đâu?', 'search_button' => 'Tìm eSIM', 'heading' => 'Tất cả điểm đến', 'plan' => '1 gói', 'plans' => '%d gói', 'from' => 'từ %s' ),
+		'id'    => array( 'destinations' => 'Destinasi', 'guides' => 'Panduan', 'support' => 'Dukungan', 'login' => 'Masuk', 'search_label' => 'Cari destinasi', 'search_placeholder' => 'Anda bepergian ke mana?', 'search_button' => 'Cari eSIM', 'heading' => 'Semua destinasi', 'plan' => '1 paket', 'plans' => '%d paket', 'from' => 'mulai %s' ),
+		'ms'    => array( 'destinations' => 'Destinasi', 'guides' => 'Panduan', 'support' => 'Sokongan', 'login' => 'Log masuk', 'search_label' => 'Cari destinasi', 'search_placeholder' => 'Anda melancong ke mana?', 'search_button' => 'Cari eSIM', 'heading' => 'Semua destinasi', 'plan' => '1 pelan', 'plans' => '%d pelan', 'from' => 'dari %s' ),
+		'tl'    => array( 'destinations' => 'Mga destinasyon', 'guides' => 'Mga gabay', 'support' => 'Suporta', 'login' => 'Mag-log in', 'search_label' => 'Maghanap ng destinasyon', 'search_placeholder' => 'Saan ka maglalakbay?', 'search_button' => 'Maghanap ng eSIM', 'heading' => 'Lahat ng destinasyon', 'plan' => '1 plano', 'plans' => '%d plano', 'from' => 'mula %s' ),
+		'fil'   => array( 'destinations' => 'Mga destinasyon', 'guides' => 'Mga gabay', 'support' => 'Suporta', 'login' => 'Mag-log in', 'search_label' => 'Maghanap ng destinasyon', 'search_placeholder' => 'Saan ka maglalakbay?', 'search_button' => 'Maghanap ng eSIM', 'heading' => 'Lahat ng destinasyon', 'plan' => '1 plano', 'plans' => '%d plano', 'from' => 'mula %s' ),
+	);
+	$english = array( 'destinations' => 'Destinations', 'guides' => 'Guides', 'support' => 'Support', 'login' => 'Log in', 'search_label' => 'Search destinations', 'search_placeholder' => 'Where are you travelling?', 'search_button' => 'Search eSIMs', 'heading' => 'All destinations', 'plan' => '1 plan', 'plans' => '%d plans', 'from' => 'from %s' );
+	return $labels[ strtolower( (string) $locale_code ) ] ?? $english;
+}
+
+/**
+ * Issue #350: locale home (/de/, /es/, ...) is a legacy SEO document
+ * with hero text and destination links only -- no destination cards,
+ * prices or search, unlike the English home. Derive the section live
+ * from published product categories and their from-prices (same
+ * helpers the English home cards use); nothing product-related is
+ * hardcoded. Card links prefer the locale destination page when one
+ * exists, else the live product-category archive.
+ */
+function cpui_guard_locale_home_section( $locale_code ) {
+	if ( ! function_exists( 'cpui_destination_categories' ) || ! function_exists( 'cpui_category_from_prices' ) ) {
+		return '';
+	}
+	$categories = cpui_destination_categories( 8 );
+	if ( ! $categories ) {
+		return '';
+	}
+	$ui          = cpui_guard_locale_ui_labels( $locale_code );
+	$from_prices = cpui_category_from_prices();
+	$cards       = '';
+	foreach ( $categories as $term ) {
+		$locale_page = function_exists( 'get_page_by_path' )
+			? get_page_by_path( $locale_code . '/destination/' . $term->slug )
+			: null;
+		if ( $locale_page ) {
+			$href = home_url( '/' . $locale_code . '/destination/' . $term->slug . '/' );
+		} else {
+			$term_link = function_exists( 'get_term_link' ) ? get_term_link( $term ) : '';
+			$href      = ( $term_link && ! is_wp_error( $term_link ) )
+				? $term_link
+				: home_url( '/product-category/' . $term->slug . '/' );
+		}
+		$meta = sprintf( 1 === (int) $term->count ? $ui['plan'] : $ui['plans'], (int) $term->count );
+		if ( isset( $from_prices[ (int) $term->term_id ] ) && $from_prices[ (int) $term->term_id ] > 0 ) {
+			$price = function_exists( 'wc_price' )
+				? wp_strip_all_tags( wc_price( $from_prices[ (int) $term->term_id ] ) )
+				: number_format_i18n( $from_prices[ (int) $term->term_id ], 2 );
+			$meta .= ' · ' . sprintf( $ui['from'], $price );
+		}
+		$initial = function_exists( 'mb_substr' ) ? mb_substr( $term->name, 0, 1 ) : substr( $term->name, 0, 1 );
+		$cards  .= '<article class="cpui-card cpui-dest-card"><a class="cpui-dest-link" href="' . esc_url( $href ) . '">'
+			. '<span class="cpui-dest-initial" aria-hidden="true">' . esc_html( $initial ) . '</span>'
+			. '<span class="cpui-dest-name">' . esc_html( $term->name ) . '</span>'
+			. '<span class="cpui-dest-meta">' . esc_html( $meta ) . '</span></a></article>';
+	}
+	return '<section class="cpui-locale-home" data-cpui-locale-home="">'
+		. '<form class="chilly-search chilly-locale-search" role="search" method="get" action="' . esc_url( home_url( '/shop/' ) ) . '">'
+		. '<label class="screen-reader-text" for="cpui-locale-search">' . esc_html( $ui['search_label'] ) . '</label>'
+		. '<input id="cpui-locale-search" type="search" name="s" placeholder="' . esc_attr( $ui['search_placeholder'] ) . '" autocomplete="off">'
+		. '<input type="hidden" name="post_type" value="product">'
+		. '<button type="submit" class="chilly-btn chilly-btn--primary">' . esc_html( $ui['search_button'] ) . '</button></form>'
+		. '<h2>' . esc_html( $ui['heading'] ) . '</h2>'
+		. '<div class="cpui-grid cpui-grid-dest">' . $cards . '</div></section>';
 }
 
 function cpui_guard_seo_uniform_shell_transform( $html ) {
@@ -732,14 +822,14 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 	$req_path     = isset( $_SERVER['REQUEST_URI'] )
 		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
 		: '';
-	if ( preg_match( '#^([a-z]{2}(?:-[a-z]{2})?)(/|$)#', $req_path, $lm )
+	if ( preg_match( '#^((?:fil|[a-z]{2}(?:-[a-z]{2})?))(/|$)#', $req_path, $lm )
 		&& ! in_array( $lm[1], cpui_guard_seo_slugs(), true ) ) {
 		$locale_code = $lm[1];
 	}
 	$locale_flags  = array(
 		'en' => 'us', 'es' => 'es', 'ar' => 'ae', 'hi' => 'in', 'ur' => 'pk',
 		'zh-cn' => 'cn', 'zh-tw' => 'tw', 'ko' => 'kr', 'ja' => 'jp',
-		'th' => 'th', 'vi' => 'vn', 'id' => 'id', 'ms' => 'my', 'tl' => 'ph',
+		'th' => 'th', 'vi' => 'vn', 'id' => 'id', 'ms' => 'my', 'tl' => 'ph', 'fil' => 'ph',
 		'my' => 'mm', 'km' => 'kh', 'lo' => 'la', 'bn' => 'bd', 'ta' => 'in',
 		'te' => 'in', 'ml' => 'in', 'fr' => 'fr', 'de' => 'de', 'pt' => 'pt',
 		'ru' => 'ru',
@@ -749,12 +839,13 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		'hi' => 'हिन्दी', 'ur' => 'اردو', 'zh-cn' => '简体中文',
 		'zh-tw' => '繁體中文', 'ko' => '한국어', 'ja' => '日本語',
 		'th' => 'ไทย', 'vi' => 'Tiếng Việt', 'id' => 'Bahasa Indonesia',
-		'ms' => 'Bahasa Melayu', 'tl' => 'Filipino', 'my' => 'မြန်မာ',
+		'ms' => 'Bahasa Melayu', 'tl' => 'Filipino', 'fil' => 'Filipino', 'my' => 'မြန်မာ',
 		'km' => 'ខ្មែរ', 'lo' => 'ລາວ', 'bn' => 'বাংলা', 'ta' => 'தமிழ்',
 		'te' => 'తెలుగు', 'ml' => 'മലയാളം', 'fr' => 'Français',
 		'de' => 'Deutsch', 'pt' => 'Português', 'ru' => 'Русский',
 	);
 	$locale_flag  = $locale_flags[ $locale_code ] ?? 'us';
+	$ui_labels    = cpui_guard_locale_ui_labels( $locale_code );
 	$locale_label = $locale_labels[ $locale_code ] ?? strtoupper( $locale_code );
 	$locale_short = strtoupper( explode( '-', $locale_code )[0] );
 
@@ -793,14 +884,21 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		}
 	}
 	if ( ! $has_language ) {
-		$selects .= '<select class="chilly-language-select" data-cpui-seo-language="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Language">'
-			. '<option value="en" selected>English</option><option value="ar">العربية</option>'
-			. '<option value="es">Español</option><option value="hi">हिन्दी</option>'
-			. '<option value="ur">اردو</option><option value="zh-CN">简体中文</option>'
-			. '<option value="zh-TW">繁體中文</option><option value="fr">Français</option>'
-			. '<option value="de">Deutsch</option><option value="pt">Português</option>'
-			. '<option value="ru">Русский</option><option value="ja">日本語</option>'
-			. '<option value="ko">한국어</option></select>';
+		// Issue #350: selected = actual page locale, never stale English.
+		$lang_options = array(
+			'en' => 'English', 'ar' => 'العربية', 'es' => 'Español',
+			'hi' => 'हिन्दी', 'ur' => 'اردو', 'zh-CN' => '简体中文',
+			'zh-TW' => '繁體中文', 'fr' => 'Français', 'de' => 'Deutsch',
+			'pt' => 'Português', 'ru' => 'Русский', 'ja' => '日本語',
+			'ko' => '한국어',
+		);
+		$selects     .= '<select class="chilly-language-select" data-cpui-seo-language="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Language">';
+		foreach ( $lang_options as $code => $label ) {
+			$selects .= '<option value="' . esc_attr( $code ) . '"'
+				. ( strtolower( $code ) === strtolower( $locale_code ) ? ' selected' : '' )
+				. '>' . esc_html( $label ) . '</option>';
+		}
+		$selects .= '</select>';
 	}
 	if ( ! $has_currency ) {
 		$selects .= '<select class="chilly-currency-select" data-cpui-seo-currency="" style="display:none!important" aria-hidden="true" tabindex="-1" aria-label="Currency">'
@@ -817,9 +915,9 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<a class="chilly-logo" href="' . esc_url( $home ) . '" rel="home" aria-label="Chilly — home">'
 		. '<img decoding="async" class="chilly-logo__img" data-chilly-logo="" data-logo-light="' . esc_url( $logo ) . '" data-logo-dark="' . esc_url( $logo_dark ) . '" src="' . esc_url( $logo ) . '" alt="Chilly.RED" width="196" height="44"></a>'
 		. '<nav class="chilly-nav" aria-label="Primary"><ul class="chilly-nav__list">'
-		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">Destinations</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">Guides</a></li>'
-		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">Support</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/destinations/' ) ) . '">' . esc_html( $ui_labels['destinations'] ) . '</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/guides/' ) ) . '">' . esc_html( $ui_labels['guides'] ) . '</a></li>'
+		. '<li><a href="' . esc_url( home_url( '/support/' ) ) . '">' . esc_html( $ui_labels['support'] ) . '</a></li>'
 		. '</ul></nav>'
 		. '<div class="chilly-header__actions">' . $selects
 		. '<button class="chilly-pill chilly-currency-pill" type="button" data-chilly-currency="" aria-haspopup="menu" aria-expanded="false" aria-label="Change currency">'
@@ -832,7 +930,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. '<a class="chilly-icon-btn chilly-cart-link" href="' . esc_url( home_url( '/cart/' ) ) . '" aria-label="Cart">'
 		. '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12.4a1 1 0 0 0 1 .6h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg>'
 		. '<span class="chilly-cart-count"' . ( $cart_n ? '' : ' hidden' ) . '>' . esc_html( $cart_n ) . '</span></a>'
-		. '<a class="chilly-btn chilly-btn--primary chilly-login-btn" href="' . esc_url( home_url( '/my-account/' ) ) . '">Log in</a>'
+		. '<a class="chilly-btn chilly-btn--primary chilly-login-btn" href="' . esc_url( home_url( '/my-account/' ) ) . '">' . esc_html( $ui_labels['login'] ) . '</a>'
 		. '</div></div></header>';
 	$html = preg_replace( '#<header class="(?:top|chilly-loc-header)">.*?</header>#is', $header, $html, 1 );
 
@@ -920,6 +1018,15 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'if(code&&!label&&sel){Array.prototype.forEach.call(sel.options,function(o){'
 		. 'if(String(o.value).toLowerCase()===String(code).toLowerCase())label=o.textContent.trim();});}'
 		. 'if(code)syncLangPill(code,label);}'
+		// Issue #350: code-valued choice on a locale path must navigate
+		// (English strips the prefix, another locale swaps it); reload
+		// kept the German document forever. Non-locale paths return
+		// null and keep the googtrans+reload behaviour below.
+		. 'function cpuiLocaleTarget(path,value){var LOC={ar:1,es:1,hi:1,"zh-cn":1,"zh-tw":1,th:1,ms:1,ja:1,ko:1,vi:1,id:1,tl:1,fil:1,fr:1,de:1,pt:1,it:1,nl:1,pl:1,ru:1,uk:1,tr:1,el:1,cs:1,hu:1,ro:1,bg:1,hr:1,sr:1,da:1,sv:1,no:1,fi:1,fa:1,ur:1,he:1,az:1,ka:1,hy:1,kk:1,uz:1,mn:1,ne:1,si:1,bn:1,ta:1,te:1,mr:1,gu:1,pa:1,kn:1,ml:1,my:1,km:1,lo:1,sw:1,ha:1,yo:1,ig:1,am:1,af:1,so:1,zu:1,ht:1,qu:1};'
+		. 'var m=String(path||"").match(/^\/(fil|[a-z]{2}(?:-[a-z]{2})?)(\/.*)?$/);if(!m||!LOC[m[1]])return null;'
+		. 'var rest=(m[2]||"/").replace(/^[\\\\/]+/,"/");if(value==="en")return rest;'
+		. 'var nl=String(value||"").toLowerCase();if(nl==="tl")nl="fil";'
+		. 'if(LOC[nl]&&nl!==m[1])return "/"+nl+rest;return null;}'
 		. 'function openMenu(btn,sel){var was=btn.getAttribute("aria-expanded")==="true";closeMenus();if(was||!sel)return;'
 		. 'var menu=document.createElement("div");menu.className="chilly-picker-menu";menu.setAttribute("role","menu");'
 		. 'Array.prototype.forEach.call(sel.options,function(o){var item=document.createElement("button");item.type="button";'
@@ -930,7 +1037,9 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'if(/^https?:\/\//.test(o.value)){location.href=o.value;return;}'
 		. 'if(sel.hasAttribute("data-cpui-seo-language")&&/^[a-z]{2,3}(-[A-Za-z]{2})?$/.test(o.value)){'
 		. 'document.cookie="googtrans="+(o.value==="en"?"/en/en":"/en/"+o.value)+";path=/;max-age=31536000;SameSite=Lax";'
-		. 'try{localStorage.setItem("chilly_language",o.value);}catch(e){}location.reload();return;}'
+		. 'try{localStorage.setItem("chilly_language",o.value);}catch(e){}'
+		. 'var target=cpuiLocaleTarget(location.pathname,o.value);'
+		. 'if(target){location.href=target;return;}location.reload();return;}'
 		. 'sel.value=o.value;sel.dispatchEvent(new Event("change",{bubbles:true}));});'
 		. 'menu.appendChild(item);});'
 		. 'document.body.appendChild(menu);var r=btn.getBoundingClientRect();'
@@ -951,6 +1060,17 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		. 'if(b&&dr){b.addEventListener("click",function(){'
 		. 'var open=dr.hidden;dr.hidden=!open;b.setAttribute("aria-expanded",open?"true":"false");});}'
 		. '})();</script>';
+	// Issue #350: locale home gains live destination cards/prices/search.
+	if ( $req_path === $locale_code && 'en' !== $locale_code
+		&& false === strpos( $html, 'data-cpui-locale-home' )
+		&& false === strpos( $html, 'cpui-dest-card' ) ) {
+		$locale_section = cpui_guard_locale_home_section( $locale_code );
+		if ( '' !== $locale_section && false !== strpos( $html, '</main>' ) ) {
+			// Callback return is literal: a replacement string would
+			// eat $3 in "ab $3.50" as a backreference.
+			$html = preg_replace_callback( '#</main>#i', function () use ( $locale_section ) { return $locale_section . '</main>'; }, $html, 1 );
+		}
+	}
 	$html = str_replace( '</body>', $bottom . '</body>', $html );
 
 	// Shell CSS mirrors theme main.css universal header / floating
@@ -1023,6 +1143,21 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		// (legacy dark ink on the dark shell background).
 		. 'html[data-theme="dark"] main h1,html[data-theme="dark"] main h2,html[data-theme="dark"] main h3,html[data-theme="dark"] main h4{color:#F2F6FC}'
 		. 'html[data-theme="dark"] main li,html[data-theme="dark"] main td,html[data-theme="dark"] main th{color:#cbd5e1}'
+		// Issue #350: locale-home search + destination cards.
+		. '.cpui-locale-home,.cpui-locale-home *{box-sizing:border-box}'
+		. '.cpui-locale-home{max-width:900px;margin:0 auto;padding:8px 16px 32px;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}'
+		. '.chilly-locale-search{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 24px}'
+		. '.chilly-locale-search input[type="search"]{flex:1 1 220px;min-height:44px;padding:10px 16px;border:1px solid #E8EDF4;border-radius:999px;font:inherit;min-width:0}'
+		. '.cpui-locale-home .cpui-grid-dest{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}'
+		. '.cpui-locale-home .cpui-dest-card{border:1px solid #E8EDF4;border-radius:16px;background:#fff}'
+		. '.cpui-locale-home .cpui-dest-link{display:flex;flex-direction:column;gap:4px;padding:16px;text-decoration:none;color:#0B1526;min-height:44px}'
+		. '.cpui-locale-home .cpui-dest-initial{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:#EEF3F9;font-weight:800}'
+		. '.cpui-locale-home .cpui-dest-name{font-weight:700}'
+		. '.cpui-locale-home .cpui-dest-meta{color:#52637A;font-size:.9rem}'
+		. 'html[data-theme="dark"] .cpui-locale-home .cpui-dest-card{background:#111c30;border-color:#24344d}'
+		. 'html[data-theme="dark"] .cpui-locale-home .cpui-dest-link{color:#F2F6FC}'
+		. 'html[data-theme="dark"] .cpui-locale-home .cpui-dest-meta{color:#B3C2D6}'
+		. 'html[data-theme="dark"] .chilly-locale-search input[type="search"]{background:#111c30;color:#F2F6FC;border-color:#24344d}'
 		. '</style>';
 	// Issue #198: legacy documents never fire wp_head, so the ALP-89
 	// og:image never emits. Inject the theme logo only when absent;
