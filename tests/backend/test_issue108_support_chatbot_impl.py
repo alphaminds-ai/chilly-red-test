@@ -253,6 +253,14 @@ check('redact generic camelCase key label', strpos(csc_redact('sessionKey abcdef
 check('redact generic camelCase password label', strpos(csc_redact('dbPassword abcdefghij'), 'abcdefghij') === false);
 check('redact generic camelCase code label', strpos(csc_redact('otpCode abcdefghij'), 'abcdefghij') === false);
 check('redact generic camelCase passwd label', strpos(csc_redact('userPasswd abcdefghij'), 'abcdefghij') === false);
+check('redact double-quoted JSON clientSecret', strpos(csc_redact('"clientSecret": "abcdefghij"'), 'abcdefghij') === false);
+check('redact braced JSON apiKey', strpos(csc_redact('{"apiKey":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact single-quoted accessToken', strpos(csc_redact("'accessToken': 'abcdefghij'"), 'abcdefghij') === false);
+check('redact single-quoted accessToken equals', strpos(csc_redact("'accessToken' = 'abcdefghij'"), 'abcdefghij') === false);
+check('redact quoted api_key JSON', strpos(csc_redact('{"api_key": "abcdefghij", "plan": "basic"}'), 'abcdefghij') === false);
+check('redact quoted password JSON', strpos(csc_redact('{"password":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted weak token JSON digit', strpos(csc_redact('{"token":"abc12345"}'), 'abc12345') === false);
+check('quoted monkey stays readable', strpos(csc_redact('"monkey": "business as usual"'), 'business') !== false);
 check('monkey stays readable', strpos(csc_redact('monkey business as usual'), 'business') !== false);
 check('access token expired stays readable', strpos(csc_redact('my access token expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
