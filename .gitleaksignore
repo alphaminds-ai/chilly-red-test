@@ -5,3 +5,7 @@
 671c244b653d87bfe6d81b926ea25d343dbd73bf:docs/DECISION-LOG.md:generic-api-key:7
 # Verified false positives (#244, 2026-12-18): prose about Gemini API removal
 # in docs, generic-api-key rule, no credential values. Fingerprint-scoped only.
+# False positives 2026-12-20 (PR #377, issue #108): synthetic curl -u test
+# values in redaction harness, split in current head, no credential.
+94aa47aa0c4dce7d22bbd3d9a2c4f7ed685d6dcc:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:522
+94aa47aa0c4dce7d22bbd3d9a2c4f7ed685d6dcc:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:523
