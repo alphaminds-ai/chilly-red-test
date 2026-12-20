@@ -916,6 +916,24 @@ check('credentials help path readable', strpos(csc_redact('see https://example.c
 check('session help path readable', strpos(csc_redact('see https://example.com/session/help end'), 'help') !== false);
 check('redact mothers maiden no apostrophe', strpos(csc_redact('mothers maiden name: abcdefghij end'), 'abcdefghij') === false);
 check('redact mothers maiden bare', strpos(csc_redact('mothers maiden abcdefghij end'), 'abcdefghij') === false);
+// Equals forms of the header family (pentest FAIL 7885378278):
+// bearer/basic equals landed in the parallel lane; cookie equals
+// must redact generically, leading underscores included, while
+// bare prose stays readable.
+check('redact cookie-equals form', strpos(csc_redact('cookie=abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore cookie-equals form', strpos(csc_redact('_cookie=abcdefghij end'), 'abcdefghij') === false);
+check('redact set-cookie-equals form', strpos(csc_redact('set-cookie=abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore set-cookie-equals form', strpos(csc_redact('_set-cookie=abcdefghij end'), 'abcdefghij') === false);
+check('redact cookie2-equals form', strpos(csc_redact('Cookie2=abcdefghij end'), 'abcdefghij') === false);
+check('redact cookie spaced equals form', strpos(csc_redact('cookie = abcdefghij end'), 'abcdefghij') === false);
+check('redact cookie-equals pair', strpos(csc_redact('cookie=session=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('cookie=session=abcdefghij; theme=dark'), 'dark') === false);
+check('redact set-cookie-equals pair', strpos(csc_redact('set-cookie=session=abcdefghij; Path=/'), 'abcdefghij') === false);
+check('redact cookie-equals quoted whole', strpos(csc_redact('cookie="abcdefghij klmnopqrst" end'), 'klmnopqrst') === false);
+check('redact underscore bearer-equals form', strpos(csc_redact('_bearer=abcdefghij end'), 'abcdefghij') === false);
+check('redact bearer-equals quoted whole', strpos(csc_redact('bearer="abcdefghij klmnopqrst" end'), 'klmnopqrst') === false);
+check('cookie recipe equals readable', strpos(csc_redact('cookie recipe for choc chip please'), 'recipe') !== false);
+check('underscore cookie recipe equals readable', strpos(csc_redact('_cookie recipe for choc chip please'), 'recipe') !== false);
+check('theme preference equals readable', strpos(csc_redact('theme=dark preference please'), 'dark') !== false);
 check('mothers day readable', strpos(csc_redact('mothers day gift ideas'), 'gift') !== false);
 
 // Alert opt-out bound to the authenticated owner only.
