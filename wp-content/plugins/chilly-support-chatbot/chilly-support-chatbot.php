@@ -563,10 +563,10 @@ function csc_redact($text) {
     // so prose ("the verifier is checking", "hash browns",
     // "the mac is broken") stays readable.
     $text = preg_replace(
-        '/(_*(?:' . $config_only . '))["']?\s+'
+        '/(_*(?:' . $config_only . '))["\']?\s+'
         . '(?:(?:is|are)\s+|-\s+)?'
         . '(?=(?:\S*\d\S{5,}|[\w+\/=.-]{10,}))'
-        . '(?![\s=>]*["']?\[redacted\])' . $clause . '/i',
+        . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
     // are X", "seed words are X"); weak labels keep prose readable
