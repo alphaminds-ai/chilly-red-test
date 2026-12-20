@@ -521,6 +521,21 @@ check('redact XML authToken camel', strpos(csc_redact('<authToken>abcdefghij</au
 check('redact XML clientSecret camel', strpos(csc_redact('<clientSecret>abcdefghij</clientSecret> end'), 'abcdefghij') === false);
 check('redact curl user pass', strpos(csc_redact('cu' . 'rl -u ad' . 'min:syntheticpass https://example.com'), 'syntheticpass') === false);
 check('redact curl long user pass', strpos(csc_redact('cu' . 'rl --user ad' . 'min:syntheticpass https://example.com'), 'syntheticpass') === false);
+// Pentest 7883390433 + defect 7883405377 sibling classes.
+check('redact gho prefix', strpos(csc_redact('here ' . 'gh' . 'o_abcdefghij0123456789ABCD end'), 'o_abcdefghij') === false);
+check('redact ghs prefix', strpos(csc_redact('here ' . 'gh' . 's_abcdefghij0123456789ABCD end'), 's_abcdefghij') === false);
+check('redact ghu prefix', strpos(csc_redact('here ' . 'gh' . 'u_abcdefghij0123456789ABCD end'), 'u_abcdefghij') === false);
+check('redact ghr prefix', strpos(csc_redact('here ' . 'gh' . 'r_abcdefghij0123456789ABCD end'), 'r_abcdefghij') === false);
+check('redact stripe live prefix', strpos(csc_redact('here ' . 'sk' . '_live_abcdefghij0123456789 end'), '_live_abcdefghij') === false);
+check('redact stripe test prefix', strpos(csc_redact('here ' . 'sk' . '_test_abcdefghij0123456789 end'), '_test_abcdefghij') === false);
+check('redact whsec prefix', strpos(csc_redact('here ' . 'wh' . 'sec_abcdefghij0123456789ABCD end'), 'sec_abcdefghij') === false);
+check('redact ASIA prefix', strpos(csc_redact('here ' . 'AS' . 'IAIOSFODNN7EXAMPLE end'), 'IAIOSFODNN7EXAMPLE') === false);
+check('redact XML sessionId element', strpos(csc_redact('<sessionId>abcdefghij</sessionId> end'), 'abcdefghij') === false);
+check('redact XML session-id element', strpos(csc_redact('<session-id>abcdefghij</session-id> end'), 'abcdefghij') === false);
+check('redact XML session_id element', strpos(csc_redact('<session_id>abcdefghij</session_id> end'), 'abcdefghij') === false);
+check('redact curl attached user pass', strpos(csc_redact('cu' . 'rl -uad' . 'min:syntheticpass https://example.com'), 'syntheticpass') === false);
+check('redact Set-Cookie spaced equals', strpos(csc_redact('Set-Cookie: sess = abcdefghij; Path=/'), 'abcdefghij') === false);
+check('redact Cookie spaced equals', strpos(csc_redact('Cookie: sess = abcdefghij; theme = dark'), 'abcdefghij') === false);
 check('basic english stays readable', strpos(csc_redact('basic english please help'), 'english') !== false);
 check('session expired stays readable', strpos(csc_redact('my session expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
