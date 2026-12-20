@@ -430,7 +430,7 @@ function cpui_sc_destination_plans( $atts ) {
 						<li><?php esc_html_e( 'Validity usually starts on first network connection — check the plan page.', 'chilly-premium-ui' ); ?></li>
 						<li><?php esc_html_e( 'Hotspot and local-IP are only promised where the plan page verifies them.', 'chilly-premium-ui' ); ?></li>
 					</ul>
-					<?php echo cpui_device_check_html(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally. ?>
+					<?php echo cpui_sc_device_check(); // phpcs:ignore WordPress.Security.EscapeOutput -- escaped internally; deduped once per request vs template wiring. ?>
 				</aside>
 			</div>
 		<?php endif; ?>
