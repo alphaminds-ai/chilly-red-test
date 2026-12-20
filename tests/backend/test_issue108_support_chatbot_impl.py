@@ -384,6 +384,49 @@ $install = csc_answer('install', 0, []);
 check('install already-installed edge', stripos($install['message'], 'already shows as installed') !== false);
 check('install carrier-locked edge', stripos($install['message'], 'carrier-locked') !== false);
 
+
+// Label-family matrix: singular/plural x joined/camel/quoted/
+// concatenated/dotted, bare + separator + quoted forms. Strong
+// labels redact any value; weak labels redact digit-bearing values
+// bare and any value with separator/quotes, benign prose readable.
+$strongLabels = ['client_passwords','user_codes','clientPasscodes',
+  'userPassphrases','client_password','user_code','clientPasscode',
+  'userPassphrase','db_pwds','user_otps','dbPwds','userOtps',
+  'secretkeys','userpasswords','client.secrets','user.codes',
+  'client.secret','user.code','db-passwds','user-pins','dbPasswds',
+  'userPins','seed_phrases','seedPhrases','client_credentials',
+  'clientCredentials'];
+foreach ($strongLabels as $lbl) {
+    foreach (["$lbl abcdefghij", "$lbl: abcdefghij",
+              "$lbl is abcdefghij",
+              '"' . $lbl . '": "abcdefghij"'] as $form) {
+        check("matrix strong $form",
+            strpos(csc_redact($form), 'abcdefghij') === false);
+    }
+}
+$weakLabels = ['tokens','codes','keys','credentials','pin','otps',
+  'access tokens','auth tokens','token','code','key','credential',
+  'access token','auth token','my credentials','login credentials',
+  'user credentials'];
+foreach ($weakLabels as $lbl) {
+    foreach (["$lbl abc12345xyz", "$lbl: abc12345xyz",
+              "$lbl is abc12345xyz",
+              '"' . $lbl . '": "abc12345xyz"',
+              "$lbl: abcdefghij",
+              '"' . $lbl . '": "abcdefghij"'] as $form) {
+        check("matrix weak $form",
+            strpos(csc_redact($form), 'abc12345xyz') === false
+            && strpos(csc_redact($form), 'abcdefghij') === false);
+    }
+}
+foreach (['tokens expired yesterday','codes expired yesterday',
+  'keys are missing today','credentials expired yesterday',
+  'access tokens expired yesterday','auth tokens expired yesterday',
+  'my credentials expired yesterday','monkey business as usual',
+  'keyboard is broken today','token expired yesterday'] as $prose) {
+    check("readable $prose", csc_redact($prose) === $prose);
+}
+
 if ($fails) { echo 'FAIL ' . implode('; ', $fails) . "\n"; exit(1); }
 echo "issue108 support-chatbot implementation ok\n";
 '''
