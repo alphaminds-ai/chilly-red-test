@@ -101,12 +101,14 @@ function csc_redact($text) {
         . '|codes?|pins?|phrases?))';
     // Weak labels redact with a separator or quoted (config form),
     // and bare only when the value looks like a secret (digit or a
-    // long token), so "keys to the office", "tokens expired" and
-    // "pin this message" stay readable.
+    // long token), so "keys to the office", "tokens expired",
+    // "pin this message" and "the phrase of the day is hello" stay
+    // readable. Singular "phrase" is weak for the bare form while
+    // plural "phrases" stays strong above.
     $weak = '(?:otps?|one[- ]time[- ]codes?|activation[- ]codes?'
         . '|verification[- ]codes?|security[- ]codes?|auth[- ]codes?'
         . '|access[- ]tokens?|auth[- ]tokens?|tokens?|codes?|keys?'
-        . '|pins?)';
+        . '|pins?|phrase)';
     // Separator-only strong labels: "phrase is X" / "mnemonic is X"
     // redact, while bare prose ("phrase of the day") stays readable.
     $strong_sep = '(?:phrase|mnemonics?)';
@@ -145,7 +147,7 @@ function csc_redact($text) {
                 '/([A-Za-z0-9_.\-]+=)[^;\s]+/', '$1[redacted]', $m[2]);
         }, $text);
     $text = preg_replace(
-        '/\b((?:PHPSESSID|JSESSIONID|connect\.sid'
+        '/\b((?:PHPSESSID|JSESSIONID|connect\.sid|sid'
         . '|wordpress_(?:logged_in|sec)_[A-Za-z0-9]+'
         . '|session(?:id)?)\s*=\s*)[^;\s&]+/i',
         '$1[redacted]', $text);
