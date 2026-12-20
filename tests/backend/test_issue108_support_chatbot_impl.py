@@ -936,6 +936,47 @@ check('underscore cookie recipe equals readable', strpos(csc_redact('_cookie rec
 check('theme preference equals readable', strpos(csc_redact('theme=dark preference please'), 'dark') !== false);
 check('mothers day readable', strpos(csc_redact('mothers day gift ideas'), 'gift') !== false);
 
+// Defect FAIL 7885542693 + pentest FAIL 7885570810 sibling families.
+check('redact htpasswd single arg', strpos(csc_redact('htpasswd abcdefghij'), 'abcdefghij') === false);
+check('redact htpasswd single arg trailing prose', strpos(csc_redact('htpasswd abcdefghij end'), 'abcdefghij') === false);
+check('redact define DB_PASS', strpos(csc_redact("define('DB_" . "PASS', 'abcdefghij');"), 'abcdefghij') === false);
+check('redact MYDSN env', strpos(csc_redact('export MYDSN=abcdefghij end'), 'abcdefghij') === false);
+check('redact APPVAULT env', strpos(csc_redact('export APPVAULT=abcdefghij end'), 'abcdefghij') === false);
+check('redact MYKUBECONFIG env', strpos(csc_redact('export MYKUBECONFIG=abcdefghij end'), 'abcdefghij') === false);
+check('redact MYSESSION env', strpos(csc_redact('export MYSESSION=abcdefghij end'), 'abcdefghij') === false);
+check('redact MYBEARER env', strpos(csc_redact('export MYBEARER=abcdefghij end'), 'abcdefghij') === false);
+check('redact myvault bare', strpos(csc_redact('myvault abcdefghij end'), 'abcdefghij') === false);
+check('redact generic user flag', strpos(csc_redact('tool --user admin:' . 'abcdefghij end'), 'abcdefghij') === false);
+check('redact pass tilde word label', strpos(csc_redact('pass~word: abcdefghij end'), 'abcdefghij') === false);
+check('redact pass pipe word label', strpos(csc_redact('pass|word: abcdefghij end'), 'abcdefghij') === false);
+check('redact pass plus word label', strpos(csc_redact('pass+word: abcdefghij end'), 'abcdefghij') === false);
+check('redact sessions path', strpos(csc_redact('see https://example.com/sessions/abcdefghij end'), 'abcdefghij') === false);
+check('redact password path', strpos(csc_redact('see https://example.com/password/abcdefghij end'), 'abcdefghij') === false);
+check('redact reset-token path', strpos(csc_redact('see https://example.com/reset-token/abcdefghij end'), 'abcdefghij') === false);
+check('sessions help path readable', strpos(csc_redact('see https://example.com/sessions/help end'), 'help') !== false);
+check('reset-token help path readable', strpos(csc_redact('see https://example.com/reset-token/help end'), 'help') !== false);
+check('redact define mixed quote value', strpos(csc_redact("define('DB_" . "PASSWORD', " . chr(34) . 'abcdefghij' . chr(34) . ');'), 'abcdefghij') === false);
+check('redact define mixed quote label', strpos(csc_redact('define(' . chr(34) . 'DB_' . 'PASSWORD' . chr(34) . ", 'abcdefghij');"), 'abcdefghij') === false);
+check('redact cfg index mixed quote value', strpos(csc_redact("\$cfg['blowfish_" . "secret'] = " . chr(34) . 'abcdefghij' . chr(34) . ';'), 'abcdefghij') === false);
+check('redact cfg index mixed quote label', strpos(csc_redact('\$cfg[' . chr(34) . 'blowfish_' . 'secret' . chr(34) . "] = 'abcdefghij';"), 'abcdefghij') === false);
+check('redact define dsn container', strpos(csc_redact("define('DSN', 'abcdefghij');"), 'abcdefghij') === false);
+check('redact define kubeconfig container', strpos(csc_redact("define('KUBE" . "CONFIG', 'abcdefghij');"), 'abcdefghij') === false);
+check('redact cfg dsn index', strpos(csc_redact("\$cfg['dsn'] = 'abcdefghij';"), 'abcdefghij') === false);
+check('redact cfg vault index', strpos(csc_redact('$cfg["vault"] = "abcdefghij";'), 'abcdefghij') === false);
+check('redact db_pass variable', strpos(csc_redact('$db_' . 'pass = abcdefghij;'), 'abcdefghij') === false);
+check('redact db_pass variable quoted', strpos(csc_redact('$db_' . 'pass = "abcdefghij";'), 'abcdefghij') === false);
+check('redact salt variable', strpos(csc_redact('$salt = abcdefghij;'), 'abcdefghij') === false);
+check('redact salt variable quoted', strpos(csc_redact('$salt = "abcdefghij";'), 'abcdefghij') === false);
+check('variable name readable', strpos(csc_redact('$name = wordpress;'), 'wordpress') !== false);
+check('redact www-authenticate digest response', strpos(csc_redact('WWW-Authenticate: Digest response="abcdefghij" end'), 'abcdefghij') === false);
+check('redact pscale prefix', strpos(csc_redact('value pscale_' . 'tkn_abcdefghij0123456789 end'), 'abcdefghij0123456789') === false);
+check('redact csk prefix', strpos(csc_redact('value csk' . '-abcdefghij0123456789 end'), 'abcdefghij0123456789') === false);
+check('redact fw prefix', strpos(csc_redact('value fw_' . 'abcdefghij0123456789 end'), 'abcdefghij0123456789') === false);
+check('redact mfa prefix', strpos(csc_redact('value mfa.' . 'abcdefghij0123456789 end'), 'abcdefghij0123456789') === false);
+$putty = "PuTTY-User-Key-File-2: ssh-rsa\nEncryption: none\nComment: test\nPublic-Lines: 1\nAAAAB3publicline\nPrivate-Lines: 2\nabcdefghij\nklmnopqrst\nPrivate-MAC: abcdefghij";
+check('redact putty private body', strpos(csc_redact($putty), 'abcdefghij') === false && strpos(csc_redact($putty), 'klmnopqrst') === false);
+check('putty header readable', strpos(csc_redact($putty), 'Encryption: none') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
