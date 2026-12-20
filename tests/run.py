@@ -122,6 +122,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_custom_chec
 if r.returncode: fails.append('issue201_coupon_custom_checkout: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue361_merge_dispatch.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue361_merge_dispatch: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue350_locale_home.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue350_locale_home: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_seven_stage_assembly_line.py'],capture_output=True,text=True)
 if r.returncode: fails.append('seven_stage: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/agents/test_factory_handover.py'],capture_output=True,text=True)
