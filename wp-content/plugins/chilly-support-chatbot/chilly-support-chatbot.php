@@ -101,6 +101,18 @@ function csc_redact($text) {
         . '|pins?|phrases?|assertions?|signatures?|sig|hmac|sessions?|auths?'
         . '|cookies?|bearers?|authorizations?|[a-z0-9]*[a-z]?srfs?|nonces?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
         . '|fingerprints?)'
+        // Concatenated lowercase spelling of the same suffixed
+        // labels ("noncevalue", "csrfvalue", "anticsrfvalue",
+        // "tokenhash"): no separator and no camelCase boundary,
+        // so neither family above matches. Same base family and
+        // same tails, never a new enumerated list; "keys?" is
+        // excluded so the generic data term "keyvalue pairs"
+        // stays readable prose.
+        . '|(?:(?:[a-z0-9]+[-_.])*(?:my|app)?)(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
+        . '|credentials?|codes?|passphrases?|passcodes?|otps?'
+        . '|pins?|phrases?|signatures?|sig|hmac|sessions?|auths?'
+        . '|cookies?|bearers?|authorizations?|[a-z0-9]*[a-z]?srfs?|nonces?)(?:values?|hash(?:es)?|ids?|digests?'
+        . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
         . '|access_tokens?|one_time_codes?|activation_codes?'
