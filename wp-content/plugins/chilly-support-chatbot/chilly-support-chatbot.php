@@ -71,20 +71,21 @@ function csc_redact($text) {
         . '|access_tokens?|one_time_codes?|activation_codes?'
         . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
-        . '(?:keys?|secrets?|tokens?|password|passwd|code|pwd'
-        . '|passphrase|passcode|otp|credentials?|pin|phrase)'
+        . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
+        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Keys?|Secrets?|Tokens?|Password|Passwd|Code|Pwd'
-        . '|Passphrase|Passcode|Otp|Credentials?|Pin|Phrase))'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?'
+        . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
-        . '|master|encryption|signing)(?:key|secret|token)'
-        . '|(?:bearer|csrf)token'
-        . '|(?:otp|verification|auth|security|activation)code'
+        . '|master|encryption|signing)(?:keys?|secrets?|tokens?)'
+        . '|(?:bearer|csrf)tokens?'
+        . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:db|user|admin|account|login|wifi|my)'
-        . '(?:password|passwd|pwd|passphrase|passcode|otp))';
-    $weak = '(?:otp|one[- ]time[- ]code|activation[- ]code'
-        . '|verification[- ]code|security[- ]code|auth[- ]code'
-        . '|access[- ]token|token)';
+        . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?))';
+    $weak = '(?:otps?|one[- ]time[- ]codes?|activation[- ]codes?'
+        . '|verification[- ]codes?|security[- ]codes?|auth[- ]codes?'
+        . '|access[- ]tokens?|auth[- ]tokens?|tokens?|codes?|keys?'
+        . '|(?:my |login |user )?credentials?|pin)';
     $label = '(?:' . $strong . '|' . $weak . ')';
     // Quoted config labels are the canonical pasted form
     // ("client_secret": "x", 'api_key': 'x'): the quote breaks
@@ -107,7 +108,8 @@ function csc_redact($text) {
     // Bare weak label only when the value looks like a secret
     // (contains a digit), so "token expired" stays readable.
     $text = preg_replace(
-        '/\b(' . $weak . ')["\']?\s+(?=\S*\d)\S+/i',
+        '/\\b(' . $weak . ')["\']?\\s+(?=\\S*\\d)'
+        . '(?!\\s*["\']?\\[redacted\\])' . $clause . '/i',
         '$1 [redacted]', $text);
     $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
     // Phone numbers and grouped long identifiers (card, ICCID) in
