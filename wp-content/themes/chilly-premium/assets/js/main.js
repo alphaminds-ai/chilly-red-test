@@ -675,15 +675,16 @@
 	document.addEventListener('keydown', function (event) {
 		if (event.key === 'Enter' || event.key === ' ') gate(event);
 	}, true);
-	/* Observer is unconditional on cart/checkout pages (never one-shot);
-	   body scope survives Woo replacing the region node itself. Other
-	   pages keep only the cheap activation gate above. */
-	var initial = regions();
-	if ((initial[0] || initial[1]) && document.body) {
-		var observer = new MutationObserver(function () { sync(); });
-		observer.observe(document.body, { childList: true, subtree: true, attributes: true,
-			attributeFilter: ['aria-disabled', 'tabindex', 'aria-busy',
-				'data-chilly-hydration-released', 'data-chilly-hydrating'] });
-	}
+	/* Observer is unconditional (never one-shot, never conditional on
+	   the region existing yet): main.js can run before .wc-block-cart
+	   is parsed or before document.body exists, and gating the install
+	   on either left late skeletons ungated and the button stuck
+	   aria-disabled after removal (qa FAIL 7880808282). documentElement
+	   always exists and its subtree survives Woo replacing body/region
+	   nodes; sync() is a no-op without a region or submit button. */
+	var observer = new MutationObserver(function () { sync(); });
+	observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true,
+		attributeFilter: ['aria-disabled', 'tabindex', 'aria-busy',
+			'data-chilly-hydration-released', 'data-chilly-hydrating'] });
 	sync();
 })();
