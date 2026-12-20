@@ -117,12 +117,16 @@ function csc_redact($text) {
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
         . '|(?:bearer|csrf|xsrf)tokens?|(?:[a-z0-9]+)?middlewaretokens?'
-        . '|(?:(?:my|app)[-_.]?)?(?:nonce|csrf|xsrf|password|passwd|secret|token|credential'
-        . '|assertion|signature|session|auth|cookie|bearer|salt|hash'
-        . '|challenge|verifier|answer|response|seed|mnemonic|keystore'
-        . '|totp|cvv|cvc|psk|sig|hmac)'
-        . '(?:values?|hash(?:es)?|ids?|digests?|fingerprints?|data|text|string|material|content)'
-        . '|(?:anti[-_.]?|[a-z0-9]+[-_.])[a-z]?srf'
+        // Concatenated lowercase spelling of the suffixed labels
+        // above ("noncevalue", "csrfvalue", "anticsrfvalue",
+        // "mynoncevalue"): no separator, no camelCase boundary.
+        // Same base family (keys? excluded so the generic data
+        // term "keyvalue pairs" stays readable), same tails.
+        . '|(?:(?:[a-z0-9]+[-_.])*(?:my|app)?)(?:nonces?|[a-z0-9]*[a-z]?srfs?|passwords?|passwds?|secrets?|tokens?|credentials?'
+        . '|assertions?|signatures?|sessions?|auths?|cookies?|bearers?|salts?|hash(?:es)?'
+        . '|challenges?|verifiers?|answers?|responses?|seeds?|mnemonics?|keystores?'
+        . '|totps?|(?:cvv|cvc)2?|psk|sig|hmac|codes?|otps?|pins?|phrases?'
+        . '|passphrases?|passcodes?|authorizations?)'
         . '(?:values?|hash(?:es)?|ids?|digests?|fingerprints?|data|text|string|material|content)'
         . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|nonces?|dsn|vault|kubeconfig|sessions?|bearers?)'
