@@ -202,6 +202,20 @@ check('redact phone full', strpos(csc_redact('call +971 50 123 4567 please'), '4
     && strpos(csc_redact('call +971 50 123 4567 please'), '971') === false);
 check('redact phone paren', strpos(csc_redact('call (555) 123-4567 please'), '4567') === false);
 check('token expired stays readable', strpos(csc_redact('my token expired yesterday'), 'expired') !== false);
+// Bare strong label: adjacency is a secret even with no digit in it.
+check('redact bare strong no-digit', strpos(csc_redact('password correcthorse'), 'correcthorse') === false);
+check('redact bare passphrase no-digit', strpos(csc_redact('passphrase correct horse battery'), 'horse') === false
+    && strpos(csc_redact('passphrase correct horse battery'), 'battery') === false);
+check('redact bare pwd no-digit', strpos(csc_redact('pwd correcthorse'), 'correcthorse') === false);
+check('redact bare secret key no-digit', strpos(csc_redact('secret key correcthorse'), 'correcthorse') === false);
+check('redact bare api key no-digit', strpos(csc_redact('api key correcthorse'), 'correcthorse') === false);
+// Period inside the value is part of the secret, not a sentence end.
+check('redact period in value', strpos(csc_redact('password is correct.horse staple'), 'horse') === false
+    && strpos(csc_redact('password is correct.horse staple'), 'staple') === false);
+check('sentence after secret kept', strpos(csc_redact('password is correct.horse staple. My eSIM stopped'), 'staple') === false
+    && strpos(csc_redact('password is correct.horse staple. My eSIM stopped'), 'eSIM stopped') !== false);
+check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
+    && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
