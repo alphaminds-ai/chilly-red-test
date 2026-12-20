@@ -54,6 +54,12 @@ else:
         fails.append('T-INT-C06 login code expiry missing')
     if 'csl_magic_rate_' not in login:
         fails.append('T-INT-C06 login code rate limit missing')
+    # Issue #105 header proof 2026-12-20: staging login-code mail arrived
+    # From Chilly <support@chilly.red>. The sender must tag itself as the
+    # accounts role so chilly-mail-identity enforces the role map, and a
+    # stored support@ From config must never win over the role map.
+    if 'X-Chilly-Mail-Type: accounts' not in login:
+        fails.append('login-code sender does not tag X-Chilly-Mail-Type: accounts')
 
 HARNESS = r'''<?php
 define('ABSPATH', '/tmp/');
@@ -62,6 +68,31 @@ function add_filter(...$a) { return true; }
 function get_option($k, $d = false) {
     return $k === 'chilly_mail_identity_marketing_enabled'
         ? $GLOBALS['marketing_enabled'] : $d;
+}
+// Stubs for executing the real login-code sender (argv[2]) below.
+function add_action(...$a) { return true; }
+function remove_action(...$a) { return true; }
+function add_shortcode(...$a) { return true; }
+function register_activation_hook(...$a) { return true; }
+function register_deactivation_hook(...$a) { return true; }
+function sanitize_email($e) { return trim((string) $e); }
+function sanitize_text_field($t) { return trim((string) $t); }
+function esc_html($t) { return htmlspecialchars((string) $t, ENT_QUOTES); }
+function get_site_option($k, $d = false) {
+    // Exact staging shape behind the 2026-12-20 header FAIL: stored
+    // config says From Chilly <support@chilly.red>, Reply-To support@.
+    return $k === 'chilly_social_login'
+        ? ['magiclink' => ['enabled' => 'yes', 'include_link' => 'no',
+                           'from_name' => 'Chilly',
+                           'from_email' => 'support@chilly.red',
+                           'reply_to' => 'support@chilly.red']]
+        : $d;
+}
+$GLOBALS['captured_mail'] = null;
+function wp_mail($to, $subject, $message, $headers = []) {
+    $GLOBALS['captured_mail'] = ['to' => $to, 'subject' => $subject,
+                                 'message' => $message, 'headers' => $headers];
+    return true;
 }
 require $argv[1];
 $fails = [];
@@ -142,6 +173,27 @@ $GLOBALS['marketing_enabled'] = 'no';
 $woo = Chilly_Mail_Identity::woo_headers("Content-Type: text/html\r\nReply-To: person@example.com");
 check('woo string Reply-To', values(explode("\n", $woo), 'Reply-To') === ['support@chilly.red']);
 
+// Real login-code sender under the staging stored config above: raw
+// headers must already be the accounts role (correct even if the
+// identity plugin were inactive), tagged accounts, subject clean;
+// after the identity filter the tag is stripped and identity holds.
+require $argv[2];
+$send = new ReflectionMethod('Chilly_Social_Login', 'send_login_email');
+$send->setAccessible(true);
+check('login sender returns sent', $send->invoke(null, 'user@example.com', '123456', '') === true);
+$mail = $GLOBALS['captured_mail'];
+check('login subject clean', $mail !== null
+    && $mail['subject'] === 'Your Chilly login code'
+    && strpos($mail['subject'], '123456') === false);
+$raw = $mail['headers'] ?? [];
+check('login raw From accounts', values($raw, 'From') === ['Chilly Accounts <accounts@chilly.red>']);
+check('login raw Reply-To support', values($raw, 'Reply-To') === ['support@chilly.red']);
+check('login raw tagged accounts', values($raw, 'X-Chilly-Mail-Type') === ['accounts']);
+$final = identity($raw);
+check('login final From accounts', values($final, 'From') === ['Chilly Accounts <accounts@chilly.red>']);
+check('login final Reply-To support', values($final, 'Reply-To') === ['support@chilly.red']);
+check('login final tag stripped', values($final, 'X-Chilly-Mail-Type') === []);
+
 if ($fails) { echo 'FAIL behavioral: ' . implode('; ', $fails) . "\n"; exit(1); }
 echo "PASS behavioral mail identity\n";
 '''
@@ -153,7 +205,7 @@ else:
     with tempfile.TemporaryDirectory() as td:
         harness = pathlib.Path(td) / 'harness.php'
         harness.write_text(HARNESS)
-        r = subprocess.run([php, str(harness), str(PLUGIN)],
+        r = subprocess.run([php, str(harness), str(PLUGIN), str(LOGIN)],
                            capture_output=True, text=True, timeout=60)
         if r.returncode != 0 or 'PASS behavioral' not in r.stdout:
             fails.append('behavioral harness: ' + (r.stdout + r.stderr).strip()[-800:])
