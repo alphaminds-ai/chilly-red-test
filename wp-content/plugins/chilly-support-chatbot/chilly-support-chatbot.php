@@ -99,7 +99,7 @@ function csc_redact($text) {
         . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
         . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
         . '|pins?|phrases?|assertions?|signatures?|sig|hmac|sessions?|auths?'
-        . '|cookies?|bearers?|authorizations?|[a-z]?srfs?|nonces?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|cookies?|bearers?|authorizations?|[a-z0-9]*[a-z]?srfs?|nonces?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
         . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
@@ -113,7 +113,7 @@ function csc_redact($text) {
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
-        . '|(?:bearer|csrf|xsrf)tokens?'
+        . '|(?:bearer|csrf|xsrf)tokens?|(?:[a-z0-9]+)?middlewaretokens?'
         . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|nonces?|dsn|vault|kubeconfig|sessions?|bearers?)'
         . '|(?:db|user|admin|account|login|wifi|my)'
@@ -492,7 +492,7 @@ function csc_redact($text) {
     // namespace prefix ("<wsse:Password>", "<saml:Assertion>").
     $text = preg_replace(
         '/<((?:[A-Za-z][A-Za-z0-9_.-]*:)?_*(?:' . $label
-        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|[a-z]?srf|nonces?|' . $container . '))'
+        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $container . '))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
@@ -502,16 +502,17 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|[a-z]?srf|nonces?|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
+        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
-    // Bare session/auth/csrf/xsrf/nonce labels redact only in config
+    // Bare session/auth/csrf/xsrf/nonce labels, and joined labels
+    // ending in csrf/xsrf ("anti_csrf:", "anticsrf:"), redact only in config
     // form ("session: X", "auth=X", "csrf: X", "nonce: X"); prose
     // ("auth is required", "session expired", "csrf protection is
     // enabled", "nonce protection is enabled")
     // stays readable. Quoted forms above.
     $text = preg_replace(
-        '/\b(_*(?:session|auth|[a-z]?srf|nonces?))["\']?\s*[:=]\s*'
+        '/\b(_*(?:session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?))["\']?\s*[:=]\s*'
         . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
