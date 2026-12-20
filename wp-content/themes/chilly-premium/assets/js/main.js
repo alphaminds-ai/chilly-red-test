@@ -294,6 +294,23 @@
 		if (first) first.focus({ preventScroll: true });
 	}
 	function restorePicker(kind) { try { return window.localStorage.getItem(PICKERS[kind].key); } catch (e) { return null; } }
+	/* Issue #181: intentional stored language vs stale switch-back
+	   cookies. Intent needs stored non-en code + matching cookie and
+	   no chilly_language=en (English switch-back sets en, round 2). */
+	function chillyStoredLanguageIntent(stored, cookie) {
+		if (!stored || stored === 'en' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(stored)) return null;
+		var vals = [], re = /(?:^|;\s*)chilly_language=([^;]+)/g, m;
+		/* Malformed percent-encoding (e.g. chilly_language=%) must not
+		   throw URIError and kill the initial picker sync; keep the raw value,
+		   which simply never matches en/stored. */
+		while ((m = re.exec(cookie || ''))) { try { vals.push(decodeURIComponent(m[1])); } catch (e) { vals.push(m[1]); } }
+		if (vals.indexOf('en') > -1) return null;
+		if (vals.indexOf(stored) > -1) return stored;
+		/* Exact cookie boundary: googtrans=/en/est or xgoogtrans=/en/es
+		   or another cookie's value must not count as intent for es.
+		   stored is allowlisted above ([a-z-]), safe inside RegExp. */
+		return new RegExp('(?:^|;\\s*)googtrans=/en/' + stored + '(?:;|$)').test(cookie || '') ? stored : null;
+	}
 	function syncPickerInitial() {
 		['currency', 'language'].forEach(function (kind) {
 			var data = pickerOptions(kind), stored = restorePicker(kind);
@@ -314,7 +331,16 @@
 			} else {
 				current = stored || 'USD';
 			}
-			if (kind === 'language' && actual === 'en') {
+			var intent = kind === 'language' && actual === 'en' ? chillyStoredLanguageIntent(stored, document.cookie) : null;
+			if (intent) {
+				/* Issue #181: cart/checkout are server-English; restore the
+				   language the user already chose instead of clearing it.
+				   Pill syncs to intent below; Translate loads only because
+				   a prior explicit choice exists (fresh page stays lazy). */
+				current = intent;
+				data.opts.forEach(function (o) { if (o.value.toLowerCase() === intent.toLowerCase()) current = o.value; });
+				applyLanguage(intent);
+			} else if (kind === 'language' && actual === 'en') {
 				/* ALP-98 round 2: English page + stale translation cookies
 				   (switch-back from /es/ or /fr/) self-heals before legacy
 				   Translate can re-translate: clear every variant, sync

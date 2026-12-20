@@ -106,6 +106,8 @@ r=subprocess.run([sys.executable,'tests/defects/test_issue231_exact_store_path_n
 if r.returncode: fails.append('issue231_exact_store_path_nocache: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue244_universal_header.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue244_universal_header: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/defects/test_issue181_language_persistence.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue181_language_persistence: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue199_guides_index.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue199_guides_index: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/defects/test_issue201_coupon_entry.py'],capture_output=True,text=True)
