@@ -70,6 +70,10 @@ function csc_redact($text) {
     // weak labels ("token expired") stay readable. Concatenated
     // lowercase forms ("secretkey", "privatekey", "apikey") redact
     // via enumerated prefixes, never a bare suffix match.
+    // Leading underscores are part of the config label
+    // ("_password", "_client_secret"): label patterns below
+    // allow optional leading underscores, because the word
+    // boundary cannot match between "_" and the label.
     // Every suffix in every spelling family (standalone, joined,
     // camelCase, concatenated) is plural-tolerant: a trailing "s"
     // never escapes redaction ("client_passwords", "userCodes",
@@ -77,7 +81,7 @@ function csc_redact($text) {
     // volunteered value always redacts.
     $strong = '(?:passwords?|[a-z]+passwords?|passphrases?|passcodes?|passwds?|pwds?'
         . '|totps?|connect\.sid|wordpress_(?:logged_in|sec)_[a-z0-9]+'
-        . '|pins|phrases|credentials?'
+        . '|pins|phrases|credentials?|assertions?'
         . '|(?:refresh|session|csrf|id)[- ]tokens?'
         . '|backup[- ]codes?'
         . '|(?:signing|encryption|access|ssh)[- ]keys?'
@@ -150,7 +154,7 @@ function csc_redact($text) {
     // Signature-family assignment labels (equals/colon/quoted);
     // bare prose ("signature is missing") stays readable.
     $text = preg_replace(
-        '/\b((?:signature|sig|hmac)\s*[:=]\s*)'
+        '/\b(_*(?:signature|sig|hmac)\s*[:=]\s*)'
         . '(?:"[^"]*"|\'[^\']*\'|[^\s;,}&]+)/i',
         '$1[redacted]', $text);
     // Environment assignment form (SSHPASS=, PGPASSWORD=,
@@ -183,12 +187,14 @@ function csc_redact($text) {
     $text = preg_replace(
         '/(\b[a-z0-9_-]*dump\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
         '$1[redacted]', $text);
-    // Any "<tool> [registry] login -p" family (docker, podman,
-    // helm registry, nerdctl, buildah, skopeo): the login verb
-    // plus -p is a password flag, never a port/profile.
+    // Any login verb plus -p is a password flag, never a
+    // port/profile: docker/podman/helm registry/crane auth/
+    // oras/finch/bare "login -p" all share that shape, so match
+    // the verb generically (a few argument tokens may sit
+    // between login and the flag, e.g. "-u admin"). Prose
+    // ("please login - please retry") has no -p flag token.
     $text = preg_replace(
-        '/(\b(?:(?:docker|podman|nerdctl|buildah|skopeo|crane|helm)'
-        . '(?:\s+registry)?\s+login|registry\s+login)\b[^\n]*?'
+        '/(\blogin\b(?:\s+\S+){0,4}?'
         . '\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
         '$1[redacted]', $text);
     $text = preg_replace(
@@ -296,7 +302,7 @@ function csc_redact($text) {
     // XML config elements ("<password>X</password>") carry the
     // value between tags, where label/separator patterns miss it.
     $text = preg_replace(
-        '/<((?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
+        '/<(_*(?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
         . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?'
         . '|auth[-_]?tokens?|session[-_.]?ids?|session|auth'
         . '|authorization|signature|hmac|cookie|bearer|assertions?)'
@@ -312,26 +318,26 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])((?:authorization|signature|sig|hmac|sid|session|auth)|' . $label . ')\1(\s*[:=]\s*)(["\'])'
+        '/(["\'])(_*(?:(?:authorization|signature|sig|hmac|sid|session|auth)|' . $label . '))\1(\s*[:=]\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
     // Bare session/auth labels redact only in config form
     // ("session: X", "auth=X"); prose ("auth is required",
     // "session expired") stays readable. Quoted forms above.
     $text = preg_replace(
-        '/\b(session|auth)["\']?\s*[:=]\s*'
+        '/\b(_*(?:session|auth))["\']?\s*[:=]\s*'
         . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
     // are X", "seed words are X"); weak labels keep prose readable
     // ("tokens are expired").
     $text = preg_replace(
-        '/\b(' . $strong . '|' . $strong_sep . ')\b["\']?'
+        '/\b(_*(?:' . $strong . '|' . $strong_sep . '))\b["\']?'
         . '(?:\s*["\']?\s*(?:are|is|:|=|-)\s*["\']?\s*)+'
         . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     $text = preg_replace(
-        '/\b(' . $label . ')\b["\']?'
+        '/\b(_*(?:' . $label . '))\b["\']?'
         . '(?:\s*["\']?\s*(?:is|:|=|-)\s*["\']?\s*)+'
         . '(?!\s*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
@@ -339,7 +345,7 @@ function csc_redact($text) {
     // "pass X"); common prose continuations stay readable
     // ("seed planting", "pass the salt", "pass this message").
     $text = preg_replace(
-        '/\b(seed|pass)\s+'
+        '/\b(_*(?:seed|pass))\s+'
         . '(?!(?:planting|the|this|that|it|me|us|along|through|over'
         . '|phrase|phrases|words?|is|are|was|to|for|a|an|my|your'
         . '|help|please|message|salt|along)\b)'
@@ -348,7 +354,7 @@ function csc_redact($text) {
     // Bare strong label: adjacency is a volunteered secret whatever
     // it contains ("password correcthorse"), so consume the clause.
     $text = preg_replace(
-        '/\b(' . $strong . ')["\']?\s+(?!\s*["\']?\[redacted\])'
+        '/\b(_*(?:' . $strong . '))["\']?\s+(?!\s*["\']?\[redacted\])'
         . $clause . '/i',
         '$1 [redacted]', $text);
     // Bare weak label only when the value looks like a secret
@@ -356,7 +362,7 @@ function csc_redact($text) {
     // and "keys to the office" stay readable; then consume the
     // clause so a multi-word value cannot leak past its first token.
     $text = preg_replace(
-        '/\b(' . $weak . ')["\']?\s+'
+        '/\b(_*(?:' . $weak . '))["\']?\s+'
         . '(?=\S*\d|[\w-]{8,}\b)(?!\s*["\']?\[redacted\])'
         . $clause . '/i',
         '$1 [redacted]', $text);
