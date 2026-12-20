@@ -1025,6 +1025,29 @@ check('redact xml nonce element', strpos(csc_redact('<nonce>abcdefghij</nonce>')
 check('nonce protection prose still readable', strpos(csc_redact('nonce protection is enabled on the form'), 'protection') !== false);
 check('nonce value missing prose still readable', strpos(csc_redact('the nonce value is missing from the form'), 'missing') !== false);
 
+// QA FAIL 7886161936: joined labels ending in csrf/xsrf in config
+// form, plus the concatenated middleware-token form.
+check('redact anti_csrf config separator', strpos(csc_redact('anti_csrf: abcdefghij end'), 'abcdefghij') === false);
+check('redact anticsrf config separator', strpos(csc_redact('anticsrf: abcdefghij end'), 'abcdefghij') === false);
+check('redact anti-xsrf config equals', strpos(csc_redact('anti-xsrf=abcdefghij end'), 'abcdefghij') === false);
+check('redact my_csrf config separator', strpos(csc_redact('my_csrf: abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore anti_csrf config', strpos(csc_redact('_anti_csrf: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted anti_csrf JSON', strpos(csc_redact('{"anti_csrf":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"anti_csrf":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted anticsrf JSON', strpos(csc_redact('{"anticsrf":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"anticsrf":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml anti_csrf element', strpos(csc_redact('<anti_csrf>abcdefghij</anti_csrf>'), 'abcdefghij') === false);
+check('redact xml anticsrf element', strpos(csc_redact('<anticsrf>abcdefghij</anticsrf>'), 'abcdefghij') === false);
+check('redact anticsrf_value label', strpos(csc_redact('anticsrf_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfmiddlewaretoken separator', strpos(csc_redact('csrfmiddlewaretoken: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfmiddlewaretoken equals', strpos(csc_redact('csrfmiddlewaretoken=abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfmiddlewaretoken bare', strpos(csc_redact('csrfmiddlewaretoken abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted csrfmiddlewaretoken JSON', strpos(csc_redact('{"csrfmiddlewaretoken":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"csrfmiddlewaretoken":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml csrfmiddlewaretoken element', strpos(csc_redact('<csrfmiddlewaretoken>abcdefghij</csrfmiddlewaretoken>'), 'abcdefghij') === false);
+check('anti csrf prose still readable', strpos(csc_redact('anti csrf protection is enabled on the form'), 'protection') !== false);
+check('anticsrf prose still readable', strpos(csc_redact('anticsrf protection is enabled on the form'), 'protection') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
