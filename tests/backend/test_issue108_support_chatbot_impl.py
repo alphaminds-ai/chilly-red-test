@@ -1048,6 +1048,23 @@ check('redact xml csrfmiddlewaretoken element', strpos(csc_redact('<csrfmiddlewa
 check('anti csrf prose still readable', strpos(csc_redact('anti csrf protection is enabled on the form'), 'protection') !== false);
 check('anticsrf prose still readable', strpos(csc_redact('anticsrf protection is enabled on the form'), 'protection') !== false);
 
+// Defect FAIL 7886316221: concatenated lowercase value labels.
+check('redact anticsrfvalue label', strpos(csc_redact('anticsrfvalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact nonceid equals', strpos(csc_redact('nonceid=abcdefghij end'), 'abcdefghij') === false);
+check('redact noncedigest label', strpos(csc_redact('noncedigest: abcdefghij end'), 'abcdefghij') === false);
+check('redact noncefingerprint label', strpos(csc_redact('noncefingerprint: abcdefghij end'), 'abcdefghij') === false);
+check('redact csrfhash label', strpos(csc_redact('csrfhash: abcdefghij end'), 'abcdefghij') === false);
+check('redact underscore noncevalue bare', strpos(csc_redact('_noncevalue abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed my_noncevalue label', strpos(csc_redact('my_noncevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact prefixed mynoncevalue label', strpos(csc_redact('mynoncevalue: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted noncevalue JSON', strpos(csc_redact('{"noncevalue":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"noncevalue":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted csrfvalue JSON', strpos(csc_redact('{"csrfvalue":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"csrfvalue":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml noncevalue element', strpos(csc_redact('<noncevalue>abcdefghij</noncevalue>'), 'abcdefghij') === false);
+check('redact xml csrfvalue element', strpos(csc_redact('<csrfvalue>abcdefghij</csrfvalue>'), 'abcdefghij') === false);
+check('keyvalue prose still readable', strpos(csc_redact('keyvalue pairs are stored in the cache'), 'pairs') !== false);
+
 
 // Defect FAIL 7886239943 + pentest FAIL 7886282046: suffixed strong
 // bases, standalone config labels, widened value suffixes,
