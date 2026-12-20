@@ -590,3 +590,56 @@
 		});
 	}
 })();
+
+/* issue221 cart/checkout hydration gate (theme-owned, idempotent).
+   Woo block cart server-renders Proceed to Checkout as an enabled link
+   while items/total are skeletons (Store API still in flight). CSS
+   :has(skeleton) already blocks pointer + dims it pre-JS; this adds
+   the accessible state (aria-disabled on Proceed, aria-busy on the
+   cart/checkout region) and blocks keyboard/programmatic clicks until
+   the skeleton is replaced by real items/total. Bounded safety
+   release after 15s so a failed Store API never dead-ends checkout. */
+(function () {
+	'use strict';
+	var cart = document.querySelector('.wc-block-cart');
+	var checkout = document.querySelector('.wc-block-checkout');
+	if (!cart && !checkout) return;
+	var started = Date.now();
+	function hydrating(region) {
+		return !!(region && region.querySelector('.wc-block-components-skeleton__element'));
+	}
+	function sync() {
+		var busy = hydrating(cart) || hydrating(checkout);
+		if (Date.now() - started > 15000) busy = false;
+		[cart, checkout].forEach(function (region) {
+			if (!region) return;
+			if (busy) region.setAttribute('aria-busy', 'true');
+			else region.removeAttribute('aria-busy');
+		});
+		document.querySelectorAll('.wc-block-cart__submit-button').forEach(function (btn) {
+			if (busy) {
+				btn.setAttribute('aria-disabled', 'true');
+				btn.setAttribute('data-chilly-hydrating', 'true');
+			} else if (btn.getAttribute('data-chilly-hydrating') === 'true') {
+				btn.removeAttribute('aria-disabled');
+				btn.removeAttribute('data-chilly-hydrating');
+			}
+		});
+		return busy;
+	}
+	document.addEventListener('click', function (event) {
+		var btn = event.target.closest ? event.target.closest('.wc-block-cart__submit-button') : null;
+		if (btn && btn.getAttribute('aria-disabled') === 'true' && sync()) {
+			event.preventDefault();
+			event.stopPropagation();
+		}
+	}, true);
+	if (!sync()) return;
+	var observer = new MutationObserver(function () {
+		if (!sync()) observer.disconnect();
+	});
+	[cart, checkout].forEach(function (region) {
+		if (region) observer.observe(region, { childList: true, subtree: true });
+	});
+	window.setTimeout(function () { sync(); observer.disconnect(); }, 15100);
+})();
