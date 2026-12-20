@@ -635,10 +635,12 @@
     else if (/iphone\s*se\b/.test(m)) base = 'unknown'; // 2016 SE has no eSIM; SE 2020+ does.
     else if ((num = m.match(/iphone\s*(\d+)/))) base = (+num[1] >= 11) ? 'compatible' : 'not-compatible';
     else if (/iphone\s*x\b/.test(m)) base = 'not-compatible';
-    else if (/galaxy\s*z\s*(flip|fold)/.test(m)) base = 'compatible';
+    else if ((num = m.match(/galaxy\s*z\s*(?:flip|fold)\s*(\d+)/))) base = (+num[1] >= 2) ? 'compatible' : 'unknown';
+    else if (/galaxy\s*z\s*(flip|fold)\b/.test(m)) base = 'unknown'; // generation-less: first-gen has no eSIM.
+    else if (/galaxy\s*s\s*20\s*fe\b/.test(m)) base = 'unknown'; // S20 FE eSIM is variant/carrier dependent.
     else if ((num = m.match(/galaxy\s*s\s*(\d+)/))) base = (+num[1] >= 20) ? 'compatible' : 'not-compatible';
     else if (/pixel\s*3a\b/.test(m)) base = 'unknown';
-    else if ((num = m.match(/pixel\s*(\d+)/))) base = (+num[1] >= 3) ? 'compatible' : 'not-compatible';
+    else if ((num = m.match(/pixel\s*(\d+)/))) base = (+num[1] >= 4) ? 'compatible' : ((+num[1] === 3) ? 'unknown' : 'not-compatible'); // Pixel 3 eSIM was carrier-dependent.
     if (lock === 'locked') return { status: 'not-compatible', message: 'Not compatible yet: a carrier-locked phone cannot use another carrier\u2019s eSIM. Ask your carrier to unlock it first, then check again.' };
     if (base === 'not-compatible') return { status: 'not-compatible', message: 'Not compatible: this model does not support eSIM. Please use an eSIM-ready, carrier-unlocked phone.' };
     if (lock !== 'unlocked') return { status: 'unknown', message: 'Unknown: we cannot confirm this device until you confirm it is carrier-unlocked. Check Settings for \u201cAdd eSIM / Add mobile plan\u201d, or ask your carrier.' };
@@ -665,18 +667,22 @@
         if (!warn) ackBox.checked = false;
         box.setAttribute('data-cpui-device-status', r.status);
       }
-      model.addEventListener('input', render);
-      lock.addEventListener('change', render);
-      var panel = box.closest ? (box.closest('.cpui-purchase-panel') || box.parentElement) : box.parentElement;
-      if (panel) panel.querySelectorAll('a[href*="add-to-cart"]').forEach(function (a) {
-        a.addEventListener('click', function (ev) {
-          var st = box.getAttribute('data-cpui-device-status');
-          if ((st === 'not-compatible' || st === 'unknown') && !ackBox.checked) {
-            ev.preventDefault();
-            ack.hidden = false;
-            ackBox.focus();
-          }
-        });
+      function onChange() { ackBox.checked = false; render(); }
+      model.addEventListener('input', onChange);
+      lock.addEventListener('change', onChange);
+      // Gate the whole destination-plans container (grid plan cards +
+      // purchase panel), delegated so dynamic links are covered too;
+      // standalone shortcode falls back to the document.
+      var gate = box.closest ? (box.closest('.cpui-destination-plans') || box.closest('.cpui-purchase-panel') || document) : document;
+      gate.addEventListener('click', function (ev) {
+        var a = ev.target && ev.target.closest ? ev.target.closest('a[href*="add-to-cart"]') : null;
+        if (!a) return;
+        var st = box.getAttribute('data-cpui-device-status');
+        if ((st === 'not-compatible' || st === 'unknown') && !ackBox.checked) {
+          ev.preventDefault();
+          ack.hidden = false;
+          ackBox.focus();
+        }
       });
       render();
     });
