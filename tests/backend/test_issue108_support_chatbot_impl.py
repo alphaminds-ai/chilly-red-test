@@ -48,6 +48,9 @@ function check($name, $cond) { if (!$cond) { $GLOBALS['fails'][] = $name; } }
 // Intent classification
 check('install intent', csc_classify_intent('how do I install the eSIM, QR not scanning') === 'install');
 check('usage intent', csc_classify_intent('how much data left, it is slow and throttled') === 'usage');
+check('throttled-only usage intent', csc_classify_intent('my data is throttled') === 'usage');
+check('throttle-only usage intent', csc_classify_intent('is there a throttle') === 'usage');
+check('throttling-only usage intent', csc_classify_intent('why is this throttling') === 'usage');
 check('alerts intent', csc_classify_intent('when will I get a usage alert at 80%?') === 'alerts');
 check('topup intent', csc_classify_intent('I want to top up, more data please') === 'topup');
 check('refund handoff intent', csc_classify_intent('I want a refund, payment failed') === 'handoff');
