@@ -81,7 +81,10 @@ function csc_redact($text) {
     // volunteered value always redacts.
     $strong = '(?:passwords?|[a-z]+passwords?|passphrases?|passcodes?|passwds?|pwds?'
         . '|totps?|connect\.sid|wordpress_(?:logged_in|sec)_[a-z0-9]+'
-        . '|pins|phrases|credentials?|assertions?'
+        . '|pins|phrases|credentials?|assertions?|cvv|cvc|psk'
+        . '|code[-_.]?verifiers?|saml[-_. ]?responses?'
+        . '|security[-_. ]answers?|mother[- ]maiden(?:[- ]name)?'
+        . '|(?:server|fcm)[- ]keys?'
         . '|(?:refresh|session|csrf|id)[- ]tokens?'
         . '|backup[- ]codes?'
         . '|(?:signing|encryption|access|ssh)[- ]keys?'
@@ -103,7 +106,7 @@ function csc_redact($text) {
         . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
         . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Hash|Value|Id|Digest|Fingerprint'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Verifiers?|Answers?|Responses?|Hash|Value|Id|Digest|Fingerprint'
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing)(?:keys?|secrets?|tokens?)'
@@ -141,6 +144,10 @@ function csc_redact($text) {
     $text = preg_replace(
         '/(-----BEGIN [A-Z0-9 ]+-----)(?:\n[A-Za-z0-9+\/=]{8,})+/',
         "$1\n[redacted]", $text);
+    // Ansible Vault blocks: header plus hex body lines.
+    $text = preg_replace(
+        '/(\$ANSIBLE_VAULT;[^\n]*)(?:\n[0-9a-fA-F]{16,})+/',
+        "$1\n[redacted]", $text);
     // Authorization: consume rest of line unconditionally, any
     // scheme charset (dotted/plus schemes included).
     $text = preg_replace(
@@ -161,7 +168,8 @@ function csc_redact($text) {
     // DB_PASSWORD=): any *_PASSWORD/*_SECRET/*_TOKEN name.
     $text = preg_replace(
         '/\b((?:SSHPASS|PGPASSWORD'
-        . '|[A-Z][A-Z0-9]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY|AUTH|CREDENTIAL|ASSERTION))'
+        . '|[A-Z][A-Z0-9]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY|AUTH|CREDENTIAL|ASSERTION)'
+        . '|[A-Z][A-Z0-9]*(?:PASSWORD|PASSWD|SECRET|TOKEN|APIKEY|CREDENTIAL))'
         . '\s*=\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/',
         '$1[redacted]', $text);
     // Bare Basic credentials: plain user:password, or base64
@@ -199,6 +207,10 @@ function csc_redact($text) {
         '$1[redacted]', $text);
     $text = preg_replace(
         '/(\s--password(?:=|\s+))\S+/i', '$1[redacted]', $text);
+    // keytool -storepass/-keypass (spaced, attached, equals).
+    $text = preg_replace(
+        '/(\s--?(?:store|key)[-_]?pass(?:word)?(?:=|\s+))\S+/i',
+        '$1[redacted]', $text);
     // curl -u/--user user:password.
     $text = preg_replace(
         '/(\bcurl\b[^\n]*?\s(?:-u\s*|--user(?:\s+|=))[^\s:]+:)[^\s]+/i',
@@ -237,7 +249,7 @@ function csc_redact($text) {
     $text = preg_replace(
         '#(\bhttps?://[^\s/]+(?:/[^\s/]+)*?/(?:password[-_]?reset'
         . '|reset[-_]?password|reset|verify|verification|confirm'
-        . '|activate|activation|magic[-_]?link|invite)/)[^\s/?\#]+#i',
+        . '|activate|activation|magic[-_]?link|magic|hook|invite)/)[^\s/?\#]+#i',
         '$1[redacted]', $text);
     // Telegram bot tokens: numeric bot id, colon, AA-prefixed key.
     $text = preg_replace(
@@ -256,6 +268,10 @@ function csc_redact($text) {
         . '|whsec_[A-Za-z0-9]{10,}|ya29\.[A-Za-z0-9_-]{10,}'
         . '|sh(?:pat|ppa|pss|pca)_[A-Za-z0-9]{10,}'
         . '|dckr_pat_[A-Za-z0-9_-]{10,}|gldt-[A-Za-z0-9_-]{10,}'
+        . '|tskey-[A-Za-z0-9_-]{10,}|gsk_[A-Za-z0-9]{10,}'
+        . '|lin_api_[A-Za-z0-9]{10,}|secret_[A-Za-z0-9]{10,}'
+        . '|ntn_[A-Za-z0-9]{10,}|gl(?:rt|soat)-[A-Za-z0-9_-]{10,}'
+        . '|AAAA[A-Za-z0-9_-]{6,}:[A-Za-z0-9_-]{20,}'
         . '|sq0[a-z]{3}-[A-Za-z0-9_-]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
@@ -299,16 +315,14 @@ function csc_redact($text) {
         . '|session(?:id)?)\s*=\s*)'
         . '(?:"(?:\\\\.|[^"])*"|[^;\s&]+)/i',
         '$1[redacted]', $text);
-    // XML config elements ("<password>X</password>") carry the
-    // value between tags, where label/separator patterns miss it.
+    // XML config elements carry the value between tags, where
+    // label/separator patterns miss it. Element names derive from
+    // the same strong/weak label set as every other form (never a
+    // second enumerated list that drifts), with an optional XML
+    // namespace prefix ("<wsse:Password>", "<saml:Assertion>").
     $text = preg_replace(
-        '/<(_*(?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
-        . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?'
-        . '|auth[-_]?tokens?|session[-_.]?ids?|session|auth'
-        . '|authorization|signature|hmac|cookie|bearer|assertions?)'
-        . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Tokens?|Secrets?|Keys?|Passwords?|Credentials?))'
-        . '|(?-i:sessionIds?))'
+        '/<((?:[A-Za-z][A-Za-z0-9_.-]*:)?_*(?:' . $label
+        . '|authorization|signature|hmac|cookie|bearer|session|auth))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
