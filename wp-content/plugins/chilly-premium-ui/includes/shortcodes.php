@@ -203,7 +203,7 @@ function cpui_device_check_html() {
 	$uid = function_exists( 'wp_unique_id' ) ? wp_unique_id( 'cpui-device-' ) : 'cpui-device-' . wp_rand( 1000, 9999 );
 	ob_start();
 	?>
-	<div class="cpui-device-check" data-cpui-device-check>
+	<div class="cpui cpui-device-check" data-cpui-device-check>
 		<h4><?php esc_html_e( 'Check your device before paying (optional)', 'chilly-premium-ui' ); ?></h4>
 		<p class="cpui-muted"><?php esc_html_e( 'Search your phone model and tell us if it is carrier-unlocked. This check is advisory only — support varies by model and region of purchase, so it is not a guarantee. You can still check out without it.', 'chilly-premium-ui' ); ?></p>
 		<label for="<?php echo esc_attr( $uid . 'model' ); ?>"><?php esc_html_e( 'Device model', 'chilly-premium-ui' ); ?></label>
