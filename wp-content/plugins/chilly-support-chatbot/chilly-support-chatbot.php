@@ -122,11 +122,22 @@ function csc_redact($text) {
     // wordpress_logged_in_*, connect.sid), so a name allowlist
     // always misses one. Known session-cookie names also redact
     // bare, outside a Cookie header.
+    // Authorization: consume rest of line unconditionally, any
+    // scheme charset (dotted/plus schemes included).
     $text = preg_replace(
-        '/\b(Authorization\s*:\s*[A-Za-z][A-Za-z0-9_-]*\s+)[^\n]+/i',
+        '/\b(Authorization\s*:\s*)[^\n]+/i', '$1[redacted]', $text);
+    $text = preg_replace(
+        '/\b(X-Auth(?:-[A-Za-z]+)*\s*:\s*)[^\n]+/i',
         '$1[redacted]', $text);
+    // Bare Basic base64 credentials (padding or digit-bearing).
     $text = preg_replace(
-        '/\b(Authorization\s*:\s*)\S+/i', '$1[redacted]', $text);
+        '/\b(Basic\s+)(?=[A-Za-z0-9+\/]{8,}={0,2}(?:\s|$))'
+        . '(?=[A-Za-z0-9+\/]*[0-9=])[A-Za-z0-9+\/]+={0,2}/',
+        '$1[redacted]', $text);
+    // curl -u/--user user:password.
+    $text = preg_replace(
+        '/(\bcurl\b[^\n]*?\s(?:-u|--user)(?:\s+|=)[^\s:]+:)[^\s]+/i',
+        '$1[redacted]', $text);
     $text = preg_replace(
         '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
     $text = preg_replace(
@@ -138,24 +149,43 @@ function csc_redact($text) {
     $text = preg_replace(
         '/\b(?:AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}'
         . '|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}'
-        . '|xox[baprs]-[A-Za-z0-9-]{10,})\b/',
+        . '|xox[baprs]-[A-Za-z0-9-]{10,}|xapp-[A-Za-z0-9-]{10,}'
+        . '|glpat-[A-Za-z0-9_-]{10,}|AIza[A-Za-z0-9_-]{10,}'
+        . '|SG\.[A-Za-z0-9_-]{10,}(?:\.[A-Za-z0-9_-]+)?'
+        . '|npm_[A-Za-z0-9]{10,}|pypi-[A-Za-z0-9_-]{10,}'
+        . '|dapi[A-Za-z0-9]{10,}|hf_[A-Za-z0-9]{10,}'
+        . '|r8_[A-Za-z0-9]{10,}|dop_v1_[A-Za-z0-9]{10,}'
+        . '|xai-[A-Za-z0-9_-]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
-        '/\b((?:Set-)?Cookie\s*:\s*)([^\n]*)/i',
+        '/\b((?:Set-)?Cookie\s*:?\s+)([^\n]*)/i',
         function ($m) {
+            // Quoted cookie values consumed whole, spaces included.
             return $m[1] . preg_replace(
-                '/([A-Za-z0-9_.\-]+=)[^;\s]+/', '$1[redacted]', $m[2]);
+                '/([A-Za-z0-9_.\-]+=)(?:"(?:\\\\.|[^"])*"'
+                . "|'(?:\\\\.|[^'])*'|[^;\s]+)/",
+                '$1[redacted]', $m[2]);
         }, $text);
+    // Session-id label family in all spellings/prefixes, bare or
+    // with separator (session_id, sessionId, ASP.NET_SessionId).
+    $text = preg_replace(
+        '/\b((?:[A-Za-z0-9]+[._-])?session[-_.]?id)'
+        . '(?:\s*[:=]\s*|\s+)(?:"[^"]*"|[^;\s&]+)/i',
+        '$1 [redacted]', $text);
     $text = preg_replace(
         '/\b((?:PHPSESSID|JSESSIONID|connect\.sid|sid'
         . '|wordpress_(?:logged_in|sec)_[A-Za-z0-9]+'
-        . '|session(?:id)?)\s*=\s*)[^;\s&]+/i',
+        . '|session(?:id)?)\s*=\s*)'
+        . '(?:"(?:\\\\.|[^"])*"|[^;\s&]+)/i',
         '$1[redacted]', $text);
     // XML config elements ("<password>X</password>") carry the
     // value between tags, where label/separator patterns miss it.
     $text = preg_replace(
         '/<((?:[a-z0-9]+[-_])?(?:passwords?|passwds?|pwds?|secrets?'
-        . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?))'
+        . '|tokens?|api[-_]?keys?|private[-_]?keys?|credentials?'
+        . '|auth[-_]?tokens?)'
+        . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
+        . '(?:Tokens?|Secrets?|Keys?|Passwords?|Credentials?)))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
