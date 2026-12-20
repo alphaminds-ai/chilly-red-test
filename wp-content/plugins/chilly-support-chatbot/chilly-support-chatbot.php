@@ -99,7 +99,7 @@ function csc_redact($text) {
         . '|(?:[a-z0-9]+[-_.])*(?:passwords?|passwds?|secrets?|tokens?|assertions?|challenges?'
         . '|keys?|credentials?|codes?|passphrases?|passcodes?|otps?'
         . '|pins?|phrases?|assertions?|signatures?|sig|hmac|sessions?|auths?'
-        . '|cookies?|bearers?|authorizations?|[a-z]?srfs?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
+        . '|cookies?|bearers?|authorizations?|[a-z]?srfs?|nonces?)[-_.](?:values?|hash(?:es)?|ids?|digests?'
         . '|fingerprints?)'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
@@ -107,15 +107,15 @@ function csc_redact($text) {
         . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
         . '(?:keys?|secrets?|tokens?|passwords?|passwds?|pass|codes?|pwds?|assertions?|challenges?|(?:cvv|cvc)2?|keystores?|truststores?|keyfiles?|salts?'
-        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?|assertions?)'
+        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?|assertions?|nonces?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Challenges?|Verifiers?|Answers?|Questions?|Responses?|Hash|Value|Id|Digest|Fingerprint|Keystores?|Truststores?|Keyfiles?'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?|Assertions?|Nonces?|Challenges?|Verifiers?|Answers?|Questions?|Responses?|Hash|Value|Id|Digest|Fingerprint|Keystores?|Truststores?|Keyfiles?'
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
         . '|(?:bearer|csrf|xsrf)tokens?'
         . '|(?:otp|verification|auth|security|activation)codes?'
-        . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|dsn|vault|kubeconfig|sessions?|bearers?)'
+        . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|nonces?|dsn|vault|kubeconfig|sessions?|bearers?)'
         . '|(?:db|user|admin|account|login|wifi|my)'
         . '(?:passwords?|passwds?|pwds?|passphrases?|passcodes?|otps?'
         . '|codes?|pins?|phrases?))';
@@ -131,7 +131,7 @@ function csc_redact($text) {
         . '|pins?|phrase)';
     // Separator-only strong labels: "phrase is X" / "mnemonic is X"
     // redact, while bare prose ("phrase of the day") stays readable.
-    $strong_sep = '(?:phrase|mnemonics?|seed|pass|scrypt|pbkdf2|(?:ntlm|lm)[- ]hash(?:es)?)';
+    $strong_sep = '(?:phrase|mnemonics?|seed|pass|nonces?|scrypt|pbkdf2|(?:ntlm|lm)[- ]hash(?:es)?)';
     $label = '(?:' . $strong . '|' . $strong_sep . '|' . $weak . ')';
     // Credential-container labels carry a whole config blob as the
     // value; separator/quoted/XML forms only, so prose ("dsn help",
@@ -492,7 +492,7 @@ function csc_redact($text) {
     // namespace prefix ("<wsse:Password>", "<saml:Assertion>").
     $text = preg_replace(
         '/<((?:[A-Za-z][A-Za-z0-9_.-]*:)?_*(?:' . $label
-        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|[a-z]?srf|' . $container . '))'
+        . '|authorization|signature|hmac|cookie|bearer|basic|session|auth|[a-z]?srf|nonces?|' . $container . '))'
         . '(?:\s[^>]*)?>.*?<\/\1\s*>/is',
         '<$1>[redacted]</$1>', $text);
     // Quoted config labels are the canonical pasted form
@@ -502,15 +502,16 @@ function csc_redact($text) {
     // An escaped quote inside the quoted value ("abc\"def") is part
     // of the value, never its end, so the remainder cannot leak.
     $text = preg_replace(
-        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|[a-z]?srf|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
+        '/(["\'])(_*(?:(?:authorization|cookie|bearer|basic|signature|sig|hmac|sid|session|auth|[a-z]?srf|nonces?|' . $container . ')|' . $label . '))\1(\s*(?:=>|[:=])\s*)(["\'])'
         . '(?:\\\\.|(?!\4)[\s\S])*\4/i',
         '$1$2$1$3$4[redacted]$4', $text);
-    // Bare session/auth/csrf/xsrf labels redact only in config
-    // form ("session: X", "auth=X", "csrf: X"); prose ("auth is
-    // required", "session expired", "csrf protection is enabled")
+    // Bare session/auth/csrf/xsrf/nonce labels redact only in config
+    // form ("session: X", "auth=X", "csrf: X", "nonce: X"); prose
+    // ("auth is required", "session expired", "csrf protection is
+    // enabled", "nonce protection is enabled")
     // stays readable. Quoted forms above.
     $text = preg_replace(
-        '/\b(_*(?:session|auth|[a-z]?srf))["\']?\s*[:=]\s*'
+        '/\b(_*(?:session|auth|[a-z]?srf|nonces?))["\']?\s*[:=]\s*'
         . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
