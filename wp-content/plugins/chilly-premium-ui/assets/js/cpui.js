@@ -620,6 +620,73 @@
     });
   });
 
+
+  /* ---- Issue #144: device eSIM compatibility + carrier-lock check ----
+     Advisory/optional, local data only, no network call. Unknown is
+     honest; incompatible/unknown/locked requires explicit acknowledgement
+     before an add-to-cart click in the same panel proceeds. No device
+     selected = no gate, checkout works as before. */
+  function cpuiDeviceCheck(model, lock) {
+    var m = String(model || '').toLowerCase().trim();
+    if (!m) return { status: 'none', message: '' };
+    var base = 'unknown';
+    var num;
+    if (/iphone\s*(xr|xs)\b/.test(m)) base = 'compatible';
+    else if (/iphone\s*se\b/.test(m)) base = 'unknown'; // 2016 SE has no eSIM; SE 2020+ does.
+    else if ((num = m.match(/iphone\s*(\d+)/))) base = (+num[1] >= 11) ? 'compatible' : 'not-compatible';
+    else if (/iphone\s*x\b/.test(m)) base = 'not-compatible';
+    else if (/galaxy\s*z\s*(flip|fold)/.test(m)) base = 'compatible';
+    else if ((num = m.match(/galaxy\s*s\s*(\d+)/))) base = (+num[1] >= 20) ? 'compatible' : 'not-compatible';
+    else if (/pixel\s*3a\b/.test(m)) base = 'unknown';
+    else if ((num = m.match(/pixel\s*(\d+)/))) base = (+num[1] >= 3) ? 'compatible' : 'not-compatible';
+    if (lock === 'locked') return { status: 'not-compatible', message: 'Not compatible yet: a carrier-locked phone cannot use another carrier\u2019s eSIM. Ask your carrier to unlock it first, then check again.' };
+    if (base === 'not-compatible') return { status: 'not-compatible', message: 'Not compatible: this model does not support eSIM. Please use an eSIM-ready, carrier-unlocked phone.' };
+    if (lock !== 'unlocked') return { status: 'unknown', message: 'Unknown: we cannot confirm this device until you confirm it is carrier-unlocked. Check Settings for \u201cAdd eSIM / Add mobile plan\u201d, or ask your carrier.' };
+    if (base === 'compatible') return { status: 'compatible', message: 'Compatible: this model generally supports eSIM and you confirmed it is carrier-unlocked. Support can still vary by region of purchase, so confirm \u201cAdd eSIM\u201d appears in Settings before travelling.' };
+    return { status: 'unknown', message: 'Unknown: we do not have this exact model in our local list, so we cannot confirm eSIM support. Check Settings for \u201cAdd eSIM / Add mobile plan\u201d and confirm the phone is carrier-unlocked before paying.' };
+  }
+  if (typeof window !== 'undefined') window.cpuiDeviceCheck = cpuiDeviceCheck;
+  function cpuiDeviceCheckInit() {
+    document.querySelectorAll('[data-cpui-device-check]').forEach(function (box) {
+      if (box.getAttribute('data-cpui-device-init')) return;
+      box.setAttribute('data-cpui-device-init', '1');
+      var model = box.querySelector('.cpui-device-model');
+      var lock = box.querySelector('.cpui-device-lock');
+      var result = box.querySelector('.cpui-device-result');
+      var ack = box.querySelector('.cpui-device-ack');
+      var ackBox = box.querySelector('.cpui-device-ack-box');
+      if (!model || !lock || !result || !ack || !ackBox) return;
+      function render() {
+        var r = cpuiDeviceCheck(model.value, lock.value);
+        result.textContent = r.message;
+        result.setAttribute('data-status', r.status);
+        var warn = (r.status === 'not-compatible' || r.status === 'unknown');
+        ack.hidden = !warn;
+        if (!warn) ackBox.checked = false;
+        box.setAttribute('data-cpui-device-status', r.status);
+      }
+      model.addEventListener('input', render);
+      lock.addEventListener('change', render);
+      var panel = box.closest ? (box.closest('.cpui-purchase-panel') || box.parentElement) : box.parentElement;
+      if (panel) panel.querySelectorAll('a[href*="add-to-cart"]').forEach(function (a) {
+        a.addEventListener('click', function (ev) {
+          var st = box.getAttribute('data-cpui-device-status');
+          if ((st === 'not-compatible' || st === 'unknown') && !ackBox.checked) {
+            ev.preventDefault();
+            ack.hidden = false;
+            ackBox.focus();
+          }
+        });
+      });
+      render();
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', cpuiDeviceCheckInit);
+  } else {
+    cpuiDeviceCheckInit();
+  }
+
   /* ---- Issue #215: social "Soon" buttons + affiliate entry ----
      Legacy login renders 12 social buttons disabled, so their click
      handler (coming-soon message) is unreachable: dummy/no-effect.
