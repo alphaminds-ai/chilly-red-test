@@ -11,3 +11,7 @@
 94aa47aa0c4dce7d22bbd3d9a2c4f7ed685d6dcc:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:523
 430515d83e5347c01ba2c6d76e104ee5136d4ec6:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:522
 430515d83e5347c01ba2c6d76e104ee5136d4ec6:tests/backend/test_issue108_support_chatbot_impl.py:curl-auth-user:523
+# False positives 2026-12-20 (PR #377, issue #108): synthetic Cookie
+# auth test values in redaction harness, split in current head.
+cc38137ce6a83f06a5b809b772ef2c74dee18ece:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:606
+cc38137ce6a83f06a5b809b772ef2c74dee18ece:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:607
