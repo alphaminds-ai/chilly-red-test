@@ -60,15 +60,22 @@ if m:
         ["Google Pixel 4", "unlocked", "compatible"],
         ["Some Obscure Phone X1", "unlocked", "unknown"],
         ["", "unlocked", "none"],
+        ["", "locked", "not-compatible"],
+        ["", "unsure", "none"],
         ["<script>alert(1)</script>", "unlocked", "unknown"],
     ]
-    script = m.group(0) + "\nconst cases=%s;\nconsole.log(JSON.stringify(cases.map(c=>cpuiDeviceCheck(c[0],c[1]).status)));\n" % json.dumps(cases)
+    script = m.group(0) + "\nconst cases=%s;\nconsole.log(JSON.stringify(cases.map(c=>cpuiDeviceCheck(c[0],c[1]))));\n" % json.dumps(cases)
     r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
     check(r.returncode == 0, f"node run failed {r.stderr[-300:]}")
     if r.returncode == 0:
         got = json.loads(r.stdout)
         for (model, lock, want), g in zip(cases, got):
-            check(g == want, f"{model!r}/{lock}: want {want} got {g}")
+            check(g["status"] == want, f"{model!r}/{lock}: want {want} got {g['status']}")
+            # QA FAIL 7885558135: changing the lock select alone (no
+            # model typed yet) must change the visible result text,
+            # or the select is a no-effect control on destination pages.
+            if not model and lock in ("unlocked", "locked"):
+                check(bool(g["message"]), f"empty model/{lock}: lock select change must show guidance text")
 
 # Defect-hunter FAIL 7883737606 regressions.
 check("document.addEventListener('click'" in js.split("function cpuiDeviceCheckInit")[-1].split("cpuiDeviceCheckInit();")[0],
