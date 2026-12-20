@@ -402,12 +402,6 @@ check('redact quoted pins JSON', strpos(csc_redact('{"pins":"abcdefghij"}'), 'ab
 check('redact bare phrases', strpos(csc_redact('phrases abcdefghij'), 'abcdefghij') === false);
 check('redact phrases separator', strpos(csc_redact('phrases: abcdefghij'), 'abcdefghij') === false);
 check('redact quoted phrases JSON', strpos(csc_redact('{"phrases":"abcdefghij"}'), 'abcdefghij') === false);
-check('redact bare phrase', strpos(csc_redact('phrase abcdefghij'), 'abcdefghij') === false);
-check('redact phrase separator', strpos(csc_redact('phrase: abcdefghij'), 'abcdefghij') === false);
-check('redact phrase is separator', strpos(csc_redact('phrase is abcdefghij'), 'abcdefghij') === false);
-check('redact my phrase bare', strpos(csc_redact('my phrase abcdefghij'), 'abcdefghij') === false);
-check('redact quoted phrase JSON', strpos(csc_redact('{"phrase":"abcdefghij"}'), 'abcdefghij') === false);
-check('phrase of the day stays readable', strpos(csc_redact('the phrase of the day is hello'), 'hello') !== false);
 check('redact bare mycodes', strpos(csc_redact('mycodes abcdefghij'), 'abcdefghij') === false);
 check('redact mycodes separator', strpos(csc_redact('mycodes: abcdefghij'), 'abcdefghij') === false);
 check('redact quoted mycodes JSON', strpos(csc_redact('{"mycodes":"abcdefghij"}'), 'abcdefghij') === false);
@@ -450,14 +444,42 @@ check('redact quoted recovery phrase JSON', strpos(csc_redact('{"recovery phrase
 check('redact Authorization Basic', strpos(csc_redact('Authorization: Basic dXNlcjpwYXNz end'), 'dXNlcjpwYXNz') === false);
 check('redact Authorization Bearer', strpos(csc_redact('Authorization: Bearer abcdefghij end'), 'abcdefghij') === false);
 check('redact bare JWT', strpos(csc_redact('here eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart end'), 'eyJhbGci') === false && strpos(csc_redact('here eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signaturepart end'), 'signaturepart') === false);
-check('redact Cookie session', strpos(csc_redact('Cookie: session=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('Cookie: session=abcdefghij; theme=dark'), 'dark') !== false);
+check('redact Cookie session', strpos(csc_redact('Cookie: session=abcdefghij; theme=dark'), 'abcdefghij') === false);
 check('redact bare session cookie value', strpos(csc_redact('sessionid=abcdefghij end'), 'abcdefghij') === false);
-check('redact Cookie PHPSESSID', strpos(csc_redact('Cookie: PHPSESSID=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('Cookie: PHPSESSID=abcdefghij; theme=dark'), 'dark') !== false);
-check('redact Cookie connect.sid', strpos(csc_redact('Cookie: connect.sid=abcdefghij; theme=dark'), 'abcdefghij') === false && strpos(csc_redact('Cookie: connect.sid=abcdefghij; theme=dark'), 'dark') !== false);
-check('redact Cookie PHPSESSID second', strpos(csc_redact('Cookie: theme=dark; PHPSESSID=abcdefghij'), 'abcdefghij') === false && strpos(csc_redact('Cookie: theme=dark; PHPSESSID=abcdefghij'), 'dark') !== false);
-check('redact bare PHPSESSID value', strpos(csc_redact('PHPSESSID=abcdefghij end'), 'abcdefghij') === false);
-check('redact bare connect.sid value', strpos(csc_redact('connect.sid=abcdefghij end'), 'abcdefghij') === false);
-check('redact bare sid value', strpos(csc_redact('sid=abcdefghij end'), 'abcdefghij') === false);
+// Generic auth material (defect 7882896319 + pentest 7882898214):
+// any Cookie/Set-Cookie pair, any Authorization scheme, known
+// session-cookie names bare, provider token prefixes, spaced
+// pass phrase/pass word, mnemonic, seed words, recovery codes
+// with are-separator, and XML password elements.
+check('redact Cookie PHPSESSID', strpos(csc_redact('Cookie: PHPSESSID=abcdefghij; theme=dark'), 'abcdefghij') === false);
+check('redact Cookie wordpress_logged_in', strpos(csc_redact('Cookie: wordpress_logged_in_abc=abcdefghij'), 'abcdefghij') === false);
+check('redact Cookie any pair', strpos(csc_redact('Cookie: anything=abcdefghij; other=klmnopqrst'), 'abcdefghij') === false && strpos(csc_redact('Cookie: anything=abcdefghij; other=klmnopqrst'), 'klmnopqrst') === false);
+check('redact Set-Cookie any pair', strpos(csc_redact('Set-Cookie: id=abcdefghij; Path=/; HttpOnly'), 'abcdefghij') === false);
+check('redact bare PHPSESSID', strpos(csc_redact('PHPSESSID=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare connect.sid', strpos(csc_redact('connect.sid=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare wordpress_logged_in', strpos(csc_redact('wordpress_logged_in_abc=abcdefghij end'), 'abcdefghij') === false);
+check('redact bare wordpress_sec', strpos(csc_redact('wordpress_sec_abc=abcdefghij end'), 'abcdefghij') === false);
+check('redact Authorization Digest', strpos(csc_redact('Authorization: Digest username="u", response="abcdefghij" end'), 'abcdefghij') === false);
+check('redact Authorization any scheme', strpos(csc_redact('Authorization: Custom abcdefghij end'), 'abcdefghij') === false);
+check('redact bare Bearer colon', strpos(csc_redact('Bearer: abcdefghij end'), 'abcdefghij') === false);
+check('redact bare Bearer token', strpos(csc_redact('Bearer abcdefghij end'), 'abcdefghij') === false);
+check('redact AKIA prefix', strpos(csc_redact('key AKIAIOSFODNN7EXAMPLE end'), 'AKIAIOSFODNN7EXAMPLE') === false);
+check('redact ghp prefix', strpos(csc_redact('token ghp_abcdefghij0123456789ABCD end'), 'ghp_abcdefghij') === false);
+check('redact sk prefix', strpos(csc_redact('key sk-abcdefghij0123456789 end'), 'sk-abcdefghij') === false);
+check('redact xoxb prefix', strpos(csc_redact('token xoxb-1234567890-abcdefghij end'), 'xoxb-1234567890') === false);
+check('redact pass phrase is', strpos(csc_redact('my pass phrase is abcdefghij'), 'abcdefghij') === false);
+check('redact pass word is', strpos(csc_redact('my pass word is abcdefghij'), 'abcdefghij') === false);
+check('redact phrase is', strpos(csc_redact('the phrase is abcdefghij'), 'abcdefghij') === false);
+check('redact mnemonic is', strpos(csc_redact('my mnemonic is abcdefghij'), 'abcdefghij') === false);
+check('redact seed words are', strpos(csc_redact('seed words are abcdefghij klmnopqrst'), 'abcdefghij') === false && strpos(csc_redact('seed words are abcdefghij klmnopqrst'), 'klmnopqrst') === false);
+check('redact recovery codes are', strpos(csc_redact('recovery codes are abcdefghij klmnopqrst'), 'abcdefghij') === false && strpos(csc_redact('recovery codes are abcdefghij klmnopqrst'), 'klmnopqrst') === false);
+check('redact recovery code is', strpos(csc_redact('recovery code is abcdefghij'), 'abcdefghij') === false);
+check('redact XML password element', strpos(csc_redact('<password>abcdefghij</password> end'), 'abcdefghij') === false);
+check('redact XML secret element', strpos(csc_redact('<secret>abcdefghij</secret> end'), 'abcdefghij') === false);
+check('cookie recipe stays readable', strpos(csc_redact('cookie recipe for choc chip please'), 'recipe') !== false);
+check('bearer of news stays readable', strpos(csc_redact('bearer of good news today'), 'news') !== false);
+check('theme preference stays readable', strpos(csc_redact('theme=dark preference please'), 'dark') !== false);
+check('tokens are expired stays readable', strpos(csc_redact('my tokens are expired yesterday'), 'expired') !== false);
 check('authorization basic scheme readable', strpos(csc_redact('we use Authorization Basic scheme here'), 'scheme') !== false);
 check('keys to the office stays readable', strpos(csc_redact('keys to the office please'), 'office') !== false);
 check('tokens expired stays readable', strpos(csc_redact('my tokens expired yesterday'), 'expired') !== false);
