@@ -695,7 +695,7 @@ function cpui_guard_seo_uniform_shell() {
 	$path = isset( $_SERVER['REQUEST_URI'] )
 		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
 		: '';
-	$stripped = preg_replace( '#^[a-z]{2}(?:-[a-z]{2})?(/|$)#', '', $path );
+	$stripped = preg_replace( '#^(?:fil|[a-z]{2}(?:-[a-z]{2})?)(/|$)#', '', $path );
 	// ALP-86 round 3 sibling: locale home (/es/, /fr/, ...) is the same
 	// legacy shell (no data-theme/universal controls); uniformise it too.
 	// Plain home (no locale prefix) is the premium theme, never buffered.
@@ -822,14 +822,14 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 	$req_path     = isset( $_SERVER['REQUEST_URI'] )
 		? trim( (string) parse_url( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ), '/' )
 		: '';
-	if ( preg_match( '#^([a-z]{2}(?:-[a-z]{2})?)(/|$)#', $req_path, $lm )
+	if ( preg_match( '#^((?:fil|[a-z]{2}(?:-[a-z]{2})?))(/|$)#', $req_path, $lm )
 		&& ! in_array( $lm[1], cpui_guard_seo_slugs(), true ) ) {
 		$locale_code = $lm[1];
 	}
 	$locale_flags  = array(
 		'en' => 'us', 'es' => 'es', 'ar' => 'ae', 'hi' => 'in', 'ur' => 'pk',
 		'zh-cn' => 'cn', 'zh-tw' => 'tw', 'ko' => 'kr', 'ja' => 'jp',
-		'th' => 'th', 'vi' => 'vn', 'id' => 'id', 'ms' => 'my', 'tl' => 'ph',
+		'th' => 'th', 'vi' => 'vn', 'id' => 'id', 'ms' => 'my', 'tl' => 'ph', 'fil' => 'ph',
 		'my' => 'mm', 'km' => 'kh', 'lo' => 'la', 'bn' => 'bd', 'ta' => 'in',
 		'te' => 'in', 'ml' => 'in', 'fr' => 'fr', 'de' => 'de', 'pt' => 'pt',
 		'ru' => 'ru',
@@ -839,7 +839,7 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		'hi' => 'हिन्दी', 'ur' => 'اردو', 'zh-cn' => '简体中文',
 		'zh-tw' => '繁體中文', 'ko' => '한국어', 'ja' => '日本語',
 		'th' => 'ไทย', 'vi' => 'Tiếng Việt', 'id' => 'Bahasa Indonesia',
-		'ms' => 'Bahasa Melayu', 'tl' => 'Filipino', 'my' => 'မြန်မာ',
+		'ms' => 'Bahasa Melayu', 'tl' => 'Filipino', 'fil' => 'Filipino', 'my' => 'မြန်မာ',
 		'km' => 'ខ្មែរ', 'lo' => 'ລາວ', 'bn' => 'বাংলা', 'ta' => 'தமிழ்',
 		'te' => 'తెలుగు', 'ml' => 'മലയാളം', 'fr' => 'Français',
 		'de' => 'Deutsch', 'pt' => 'Português', 'ru' => 'Русский',
@@ -1023,8 +1023,8 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		// kept the German document forever. Non-locale paths return
 		// null and keep the googtrans+reload behaviour below.
 		. 'function cpuiLocaleTarget(path,value){var LOC={ar:1,es:1,hi:1,"zh-cn":1,"zh-tw":1,th:1,ms:1,ja:1,ko:1,vi:1,id:1,tl:1,fil:1,fr:1,de:1,pt:1,it:1,nl:1,pl:1,ru:1,uk:1,tr:1,el:1,cs:1,hu:1,ro:1,bg:1,hr:1,sr:1,da:1,sv:1,no:1,fi:1,fa:1,ur:1,he:1,az:1,ka:1,hy:1,kk:1,uz:1,mn:1,ne:1,si:1,bn:1,ta:1,te:1,mr:1,gu:1,pa:1,kn:1,ml:1,my:1,km:1,lo:1,sw:1,ha:1,yo:1,ig:1,am:1,af:1,so:1,zu:1,ht:1,qu:1};'
-		. 'var m=String(path||"").match(/^\/([a-z]{2}(?:-[a-z]{2})?)(\/.*)?$/);if(!m||!LOC[m[1]])return null;'
-		. 'var rest=m[2]||"/";if(value==="en")return rest;'
+		. 'var m=String(path||"").match(/^\/(fil|[a-z]{2}(?:-[a-z]{2})?)(\/.*)?$/);if(!m||!LOC[m[1]])return null;'
+		. 'var rest=(m[2]||"/").replace(/^[\\\\/]+/,"/");if(value==="en")return rest;'
 		. 'var nl=String(value||"").toLowerCase();if(nl==="tl")nl="fil";'
 		. 'if(LOC[nl]&&nl!==m[1])return "/"+nl+rest;return null;}'
 		. 'function openMenu(btn,sel){var was=btn.getAttribute("aria-expanded")==="true";closeMenus();if(was||!sel)return;'
@@ -1066,7 +1066,9 @@ function cpui_guard_seo_uniform_shell_transform( $html ) {
 		&& false === strpos( $html, 'cpui-dest-card' ) ) {
 		$locale_section = cpui_guard_locale_home_section( $locale_code );
 		if ( '' !== $locale_section && false !== strpos( $html, '</main>' ) ) {
-			$html = preg_replace( '#</main>#i', $locale_section . '</main>', $html, 1 );
+			// Callback return is literal: a replacement string would
+			// eat $3 in "ab $3.50" as a backreference.
+			$html = preg_replace_callback( '#</main>#i', function () use ( $locale_section ) { return $locale_section . '</main>'; }, $html, 1 );
 		}
 	}
 	$html = str_replace( '</body>', $bottom . '</body>', $html );

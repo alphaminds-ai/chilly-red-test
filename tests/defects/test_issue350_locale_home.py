@@ -54,7 +54,17 @@ guards = need("wp-content/plugins/chilly-premium-ui/includes/guards.php", [
     # Picker navigation helper + wiring.
     "function cpuiLocaleTarget",
     "cpuiLocaleTarget(location.pathname,o.value)",
+    # Validator round (defect/pentest/qa FAILs at 8d14f0d): literal
+    # insertion so $ prices survive, /fil/ server locale detection.
+    "preg_replace_callback( '#</main>#i'",
+    "(?:fil|[a-z]{2}(?:-[a-z]{2})?)",
 ])
+# preg_replace replacement string mangles $3.50 -> .50 (backreference).
+if "preg_replace( '#</main>#i', $locale_section" in guards:
+    fails.append("locale section inserted via preg_replace replacement string ($ price corruption)")
+# fil must be recognised by BOTH server regexes (buffer gate + transform).
+if guards.count("(?:fil|[a-z]{2}(?:-[a-z]{2})?)") < 2:
+    fails.append("fil locale regex missing from a server-side detection site")
 
 # Behavioural: extract cpuiLocaleTarget from the PHP-concatenated JS
 # string and run it in node against locale/non-locale paths.
@@ -84,6 +94,14 @@ const cases = [
   ["/guides/some-article/", "en", null],
   ["/esim-deals/", "en", null],
   ["/cart/", "de", null],
+  // Open redirect: remainder must collapse to exactly one slash.
+  ["/de//evil.example/phish", "en", "/evil.example/phish"],
+  ["/de/\\\\/evil.example", "en", "/evil.example"],
+  ["/de//evil.example", "fr", "/fr/evil.example"],
+  // fil is a real locale prefix (tl maps to it).
+  ["/fil/", "en", "/"],
+  ["/fil/", "de", "/de/"],
+  ["/fil/destination/japan/", "en", "/destination/japan/"],
 ];
 let bad = 0;
 for (const [p, v, want] of cases) {

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly Mail Identity
  * Description: Role-mail From/Reply-To identity per issue #105 (T-INT-C06/T-INT-X03). Native WordPress filters only; role addresses only, never a personal address.
- * Version: 1.1.0
+ * Version: 1.1.1
  * Author: Chilly
  */
 
@@ -58,6 +58,11 @@ final class Chilly_Mail_Identity {
 
     /** True only between an accounts identity resolution and its send. */
     private static $pending_accounts_smtp = false;
+    /** Role resolved for the in-flight send, if any. WP core applies
+     *  wp_mail_from/wp_mail_from_name AFTER parsing the From header, so
+     *  those filters must return the resolved role, never a blanket
+     *  support@ override (issue #105 Gmail FAIL 2026-12-20). */
+    private static $pending_role = null;
     private static $private_config_loaded = false;
 
     public static function register(): void {
@@ -76,10 +81,22 @@ final class Chilly_Mail_Identity {
     }
 
     public static function default_from($from) {
-        return self::ROLE_MAP['support']['from'];
+        if (self::$pending_role !== null) {
+            return self::$pending_role['from'];
+        }
+        $role = self::role_for_from(is_string($from) ? $from : null);
+        return $role !== null ? $role['from'] : self::ROLE_MAP['support']['from'];
     }
 
     public static function default_from_name($name) {
+        if (self::$pending_role !== null) {
+            return self::$pending_role['name'];
+        }
+        foreach (self::ROLE_MAP as $role) {
+            if ($name === $role['name']) {
+                return $name;
+            }
+        }
         return 'Chilly';
     }
 
@@ -127,6 +144,7 @@ final class Chilly_Mail_Identity {
 
         // Arm SMTP wiring for this send only if the resolved identity is
         // accounts; phpmailer_init consumes (and clears) this flag.
+        self::$pending_role = $role;
         self::$pending_accounts_smtp = ($role === self::ROLE_MAP['accounts']);
 
         $headers = self::set_header($headers, 'From', $role['name'] . ' <' . $role['from'] . '>');
@@ -144,6 +162,7 @@ final class Chilly_Mail_Identity {
     public static function configure_accounts_smtp($phpmailer): void {
         $pending = self::$pending_accounts_smtp;
         self::$pending_accounts_smtp = false; // consume: one send only
+        self::$pending_role = null;
         if (!$pending || !is_object($phpmailer)) {
             return;
         }
