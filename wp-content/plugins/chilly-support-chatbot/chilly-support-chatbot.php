@@ -27,7 +27,7 @@ function csc_classify_intent($text) {
     if (preg_match('/\b(install|activate|activation|qr|no signal|apn|roaming)\b/', $t)) {
         return 'install';
     }
-    if (preg_match('/\b(usage|data left|remaining|slow|throttl|speed|fair use|fup)\b/', $t)) {
+    if (preg_match('/\b(usage|data left|remaining|slow|throttled|throttle|throttling|speed|fair use|fup)\b/', $t)) {
         return 'usage';
     }
     if (preg_match('/\b(human|agent|person|support ticket)\b/', $t)) { return 'handoff'; }
