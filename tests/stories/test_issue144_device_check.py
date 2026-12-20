@@ -49,6 +49,15 @@ if m:
         ["Samsung Galaxy S9", "unlocked", "not-compatible"],
         ["Google Pixel 8", "unlocked", "compatible"],
         ["Google Pixel 2", "unlocked", "not-compatible"],
+        ["Galaxy Z Fold", "unlocked", "unknown"],
+        ["Samsung Galaxy Z Fold", "unlocked", "unknown"],
+        ["Galaxy Z Flip", "unlocked", "unknown"],
+        ["Samsung Galaxy Z Fold 5", "unlocked", "compatible"],
+        ["Samsung Galaxy S20 FE", "unlocked", "unknown"],
+        ["Galaxy S20 FE 5G", "unlocked", "unknown"],
+        ["Google Pixel 3", "unlocked", "unknown"],
+        ["Pixel 3 XL", "unlocked", "unknown"],
+        ["Google Pixel 4", "unlocked", "compatible"],
         ["Some Obscure Phone X1", "unlocked", "unknown"],
         ["", "unlocked", "none"],
         ["<script>alert(1)</script>", "unlocked", "unknown"],
@@ -60,6 +69,20 @@ if m:
         got = json.loads(r.stdout)
         for (model, lock, want), g in zip(cases, got):
             check(g == want, f"{model!r}/{lock}: want {want} got {g}")
+
+# Defect-hunter FAIL 7883737606 regressions.
+check("closest('.cpui-destination-plans')" in js,
+      "ack gate must bind at destination-plans container (grid plan cards), not only purchase panel")
+check("addEventListener('click'" in js.split("cpuiDeviceCheckInit")[-1]
+      and 'closest(\'a[href*="add-to-cart"]\')' in js,
+      "ack gate must delegate add-to-cart clicks (grid + panel + dynamic links)")
+check("ackBox.checked = false" in js.split("function render")[0].split("cpuiDeviceCheckInit")[-1]
+      or "function onChange" in js,
+      "ack must reset on any model/lock change (no stale tick across warning states)")
+check('class="cpui cpui-device-check"' in sc,
+      "standalone shortcode root must carry .cpui so theme vars apply outside a wrapper")
+check(re.search(r"(?m)^\.cpui-device-check\{", css) is not None,
+      "device checker CSS must not require a .cpui ancestor (standalone shortcode)")
 
 if fails:
     print("FAIL issue144 device check:", fails); raise SystemExit(1)
