@@ -214,6 +214,21 @@ check('redact period in value', strpos(csc_redact('password is correct.horse sta
     && strpos(csc_redact('password is correct.horse staple'), 'staple') === false);
 check('sentence after secret kept', strpos(csc_redact('password is correct.horse staple. My eSIM stopped'), 'staple') === false
     && strpos(csc_redact('password is correct.horse staple. My eSIM stopped'), 'eSIM stopped') !== false);
+check('redact api_key bare', strpos(csc_redact('api_key abcdefghij'), 'abcdefghij') === false);
+check('redact api_key separator', strpos(csc_redact('api_key is abcdefghij'), 'abcdefghij') === false);
+check('redact secret_key bare', strpos(csc_redact('secret_key abcdefghij'), 'abcdefghij') === false);
+check('redact secret_key separator', strpos(csc_redact('secret_key is abcdefghij'), 'abcdefghij') === false);
+check('redact access_token bare', strpos(csc_redact('access_token abcdefghij'), 'abcdefghij') === false);
+check('redact access_token separator', strpos(csc_redact('access_token = abcdefghij'), 'abcdefghij') === false);
+check('redact private_key bare', strpos(csc_redact('private_key abcdefghij'), 'abcdefghij') === false);
+check('redact private_key separator', strpos(csc_redact('private_key: abcdefghij'), 'abcdefghij') === false);
+check('redact passwd bare', strpos(csc_redact('passwd abcdefghij'), 'abcdefghij') === false);
+check('redact passwd separator', strpos(csc_redact('passwd is abcdefghij'), 'abcdefghij') === false);
+check('redact verification_code bare', strpos(csc_redact('verification_code abcdefghij'), 'abcdefghij') === false);
+check('redact verification_code separator', strpos(csc_redact('verification_code is abcdefghij'), 'abcdefghij') === false);
+check('redact auth_code bare', strpos(csc_redact('auth_code abcdefghij'), 'abcdefghij') === false);
+check('redact one_time_code separator', strpos(csc_redact('one_time_code: abcdefghij'), 'abcdefghij') === false);
+check('access token expired stays readable', strpos(csc_redact('my access token expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
 
