@@ -536,6 +536,28 @@ check('redact XML session_id element', strpos(csc_redact('<session_id>abcdefghij
 check('redact curl attached user pass', strpos(csc_redact('cu' . 'rl -uad' . 'min:syntheticpass https://example.com'), 'syntheticpass') === false);
 check('redact Set-Cookie spaced equals', strpos(csc_redact('Set-Cookie: sess = abcdefghij; Path=/'), 'abcdefghij') === false);
 check('redact Cookie spaced equals', strpos(csc_redact('Cookie: sess = abcdefghij; theme = dark'), 'abcdefghij') === false);
+// Pentest 7883604251 sibling classes: quoted JSON session labels,
+// URL userinfo passwords, GOCSPX-/rk_live_ prefixes,
+// SharedAccessSignature, Cookie2 header, sshpass -p.
+check('redact quoted session_id JSON', strpos(csc_redact('{"session_id":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted sessionId JSON', strpos(csc_redact('{"sessionId":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted PHPSESSID JSON', strpos(csc_redact('{"PHPSESSID":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact quoted JSESSIONID JSON', strpos(csc_redact('{"JSESSIONID":"abcdefghij"}'), 'abcdefghij') === false);
+check('redact https userinfo pass', strpos(csc_redact('see https://ad' . 'min:syntheticpass@example.com/path end'), 'syntheticpass') === false);
+check('redact postgres userinfo pass', strpos(csc_redact('dsn postgres://us' . 'er:syntheticpass@db.example.com/app end'), 'syntheticpass') === false);
+check('redact mysql userinfo pass', strpos(csc_redact('dsn mysql://ro' . 'ot:syntheticpass@db.example.com/app end'), 'syntheticpass') === false);
+check('redact GOCSPX prefix', strpos(csc_redact('here ' . 'GO' . 'CSPX-abcdefghij0123456789 end'), 'CSPX-abcdefghij') === false);
+check('redact rk live prefix', strpos(csc_redact('here ' . 'rk' . '_live_abcdefghij0123456789 end'), '_live_abcdefghij') === false);
+check('redact rk test prefix', strpos(csc_redact('here ' . 'rk' . '_test_abcdefghij0123456789 end'), '_test_abcdefghij') === false);
+check('redact SharedAccessSignature', strpos(csc_redact('SharedAccess' . 'Signature=' . 'abcdefghij0123456789;EntityPath=x'), 'abcdefghij') === false);
+check('redact SharedAccessKey', strpos(csc_redact('SharedAccess' . 'Key=' . 'abcdefghij0123456789;EntityPath=x'), 'abcdefghij') === false);
+check('redact Cookie2 pair', strpos(csc_redact('Cookie2: sess=abcdefghij; theme=dark'), 'abcdefghij') === false);
+check('redact Set-Cookie2 pair', strpos(csc_redact('Set-Cookie2: sess=abcdefghij; Path=/'), 'abcdefghij') === false);
+check('redact sshpass p value', strpos(csc_redact('ssh' . 'pass -p syntheticpass ssh user@example.com'), 'syntheticpass') === false);
+check('redact sshpass p attached', strpos(csc_redact('ssh' . 'pass -psyntheticpass ssh user@example.com'), 'syntheticpass') === false);
+check('plain url stays readable', strpos(csc_redact('see https://example.com/plans end'), 'example.com/plans') !== false);
+check('cookie2 recipe stays readable', strpos(csc_redact('cookie2 recipe for choc chip please'), 'recipe') !== false);
+check('sshpass help stays readable', strpos(csc_redact('sshpass usage help please'), 'usage') !== false);
 check('basic english stays readable', strpos(csc_redact('basic english please help'), 'english') !== false);
 check('session expired stays readable', strpos(csc_redact('my session expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
