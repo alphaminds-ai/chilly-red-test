@@ -15,3 +15,7 @@
 # auth test values in redaction harness, split in current head.
 cc38137ce6a83f06a5b809b772ef2c74dee18ece:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:606
 cc38137ce6a83f06a5b809b772ef2c74dee18ece:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:607
+# False positives 2026-12-20 (PR #377, issue #108): synthetic auth-label
+# test values in redaction harness, split in current head, no credential.
+6e7cf12ce4b45021abb08e5ddd9e1c498ed3c7cb:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:629
+6e7cf12ce4b45021abb08e5ddd9e1c498ed3c7cb:tests/backend/test_issue108_support_chatbot_impl.py:generic-api-key:630
