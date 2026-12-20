@@ -59,16 +59,28 @@ if m:
         ["Pixel 3 XL", "unlocked", "unknown"],
         ["Google Pixel 4", "unlocked", "compatible"],
         ["Some Obscure Phone X1", "unlocked", "unknown"],
-        ["", "unlocked", "none"],
+        ["", "unsure", "none"],
+        # Issue #382: lock answer alone must have an effect (QA
+        # select-no-effect:cpui-device-1lock). Locked with no model is
+        # still not-compatible; unlocked with no model prompts for the
+        # model instead of silently doing nothing.
+        ["", "locked", "not-compatible"],
+        ["", "unlocked", "incomplete"],
         ["<script>alert(1)</script>", "unlocked", "unknown"],
     ]
-    script = m.group(0) + "\nconst cases=%s;\nconsole.log(JSON.stringify(cases.map(c=>cpuiDeviceCheck(c[0],c[1]).status)));\n" % json.dumps(cases)
+    script = m.group(0) + "\nconst cases=%s;\nconsole.log(JSON.stringify(cases.map(c=>cpuiDeviceCheck(c[0],c[1]))));\n" % json.dumps(cases)
     r = subprocess.run(["node", "-e", script], capture_output=True, text=True)
     check(r.returncode == 0, f"node run failed {r.stderr[-300:]}")
     if r.returncode == 0:
         got = json.loads(r.stdout)
         for (model, lock, want), g in zip(cases, got):
-            check(g == want, f"{model!r}/{lock}: want {want} got {g}")
+            check(g["status"] == want, f"{model!r}/{lock}: want {want} got {g['status']}")
+            # Issue #382: every non-none status must carry visible text,
+            # and none must stay silent (initial state, no gate).
+            if want == "none":
+                check(g["message"] == "", f"{model!r}/{lock}: none must have empty message")
+            else:
+                check(bool(g["message"].strip()), f"{model!r}/{lock}: {want} must show a message")
 
 # Defect-hunter FAIL 7883737606 regressions.
 check("document.addEventListener('click'" in js.split("function cpuiDeviceCheckInit")[-1].split("cpuiDeviceCheckInit();")[0],
