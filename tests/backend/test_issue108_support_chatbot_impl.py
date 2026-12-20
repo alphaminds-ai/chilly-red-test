@@ -228,6 +228,17 @@ check('redact verification_code bare', strpos(csc_redact('verification_code abcd
 check('redact verification_code separator', strpos(csc_redact('verification_code is abcdefghij'), 'abcdefghij') === false);
 check('redact auth_code bare', strpos(csc_redact('auth_code abcdefghij'), 'abcdefghij') === false);
 check('redact one_time_code separator', strpos(csc_redact('one_time_code: abcdefghij'), 'abcdefghij') === false);
+check('redact client_secret bare', strpos(csc_redact('client_secret abcdefghij'), 'abcdefghij') === false);
+check('redact client_secret separator', strpos(csc_redact('client_secret is abcdefghij'), 'abcdefghij') === false);
+check('redact auth_token bare', strpos(csc_redact('auth_token abcdefghij'), 'abcdefghij') === false);
+check('redact auth_token separator', strpos(csc_redact('auth_token: abcdefghij'), 'abcdefghij') === false);
+check('redact refresh_token bare', strpos(csc_redact('refresh_token abcdefghij'), 'abcdefghij') === false);
+check('redact refresh_token separator', strpos(csc_redact('refresh_token=abcdefghij'), 'abcdefghij') === false);
+check('redact access-token bare', strpos(csc_redact('access-token abcdefghij'), 'abcdefghij') === false);
+check('redact access-token separator', strpos(csc_redact('access-token is abcdefghij'), 'abcdefghij') === false);
+check('redact generic joined key label', strpos(csc_redact('session_key abcdefghij'), 'abcdefghij') === false);
+check('redact generic joined password label', strpos(csc_redact('db-password abcdefghij'), 'abcdefghij') === false);
+check('monkey stays readable', strpos(csc_redact('monkey business as usual'), 'business') !== false);
 check('access token expired stays readable', strpos(csc_redact('my access token expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
     && strpos(csc_redact('usage 80% on 2026-12-20 please'), '2026-12-20') !== false);
