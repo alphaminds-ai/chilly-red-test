@@ -19,6 +19,11 @@ name: Auto-merge green agent PRs
 # Default-branch code only: the checkout is pinned
 # to main, PR-head code never runs with the write token.
 # Live parked: merges to staging main only, provisioning dry-run ON.
+# Issue #361: auto-merge enabled with GITHUB_TOKEN suppresses the merge
+# push event, so ci.yml/deploy.yml push triggers never fire for the merge
+# sha. workflow_dispatch is the documented exception: after enabling,
+# wait for the merge, then dispatch CI + Deploy staging (path-filtered)
+# on main unless a run already exists for the merge sha.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, ready_for_review, converted_to_draft]
@@ -33,6 +38,7 @@ permissions:
   pull-requests: write
   issues: read
   checks: read
+  actions: write # issue #361: dispatch CI/Deploy after GITHUB_TOKEN merge
 
 concurrency:
   # Single per-PR key for every event: a workflow_run enable and an
@@ -51,7 +57,7 @@ jobs:
         contains(github.event.comment.body, 'VERDICT') || contains(github.event.comment.body, 'HANDOFF') || contains(github.event.comment.body, 'ACK '))) ||
       (github.event_name == 'workflow_run' && startsWith(github.event.workflow_run.head_branch, 'agent/'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20 # issue #361: includes post-merge dispatch wait
     steps:
       - name: Checkout main (gate script, never PR-head code)
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -160,3 +166,52 @@ jobs:
             exit 1
           fi
           echo "Auto-merge enabled for PR #$PR_NUMBER pinned to head=$EVALUATED_HEAD."
+      - name: Dispatch CI and Deploy staging after merge (issue #361)
+        if: steps.gate.outputs.pass == 'true' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ steps.gate.outputs.pr }}
+        run: |
+          set -u
+          # GITHUB_TOKEN merges suppress push-triggered workflows, but
+          # workflow_dispatch is exempt. Wait for the merge, then dispatch
+          # CI (always) and Deploy staging (deploy.yml path filter only).
+          MERGE_SHA=""
+          for _ in $(seq 1 24); do
+            PR_JSON="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '{merged:.merged,sha:.merge_commit_sha,auto:.auto_merge}' 2>/dev/null || echo '{}')"
+            if [ "$(printf '%s' "$PR_JSON" | jq -r '.merged')" = "true" ]; then
+              MERGE_SHA="$(printf '%s' "$PR_JSON" | jq -r '.sha')"
+              break
+            fi
+            if [ "$(printf '%s' "$PR_JSON" | jq -r '.auto')" = "null" ]; then
+              echo "::warning::PR #$PR_NUMBER not merged and auto-merge not enabled; nothing to dispatch (issue #361)."
+              exit 0
+            fi
+            sleep 15
+          done
+          if [ -z "$MERGE_SHA" ]; then
+            echo "::warning::PR #$PR_NUMBER auto-merge still pending after wait; a later gate run dispatches after merge (issue #361)."
+            exit 0
+          fi
+          echo "PR #$PR_NUMBER merged as $MERGE_SHA; ensuring CI + Deploy staging runs exist."
+          sleep 20 # let any push-triggered runs (manual PAT merge) appear
+          EXISTING="$(gh api "repos/$GH_REPO/actions/runs?head_sha=$MERGE_SHA&per_page=50" --jq '[.workflow_runs[] | select(.event=="push" or .event=="workflow_dispatch") | .name] | unique | .[]' 2>/dev/null || true)"
+          if printf '%s\n' "$EXISTING" | grep -qx 'CI'; then
+            echo "CI run already exists for $MERGE_SHA; not dispatching."
+          else
+            gh workflow run ci.yml --ref main --repo "$GH_REPO"
+            echo "Dispatched CI on main for merge $MERGE_SHA."
+          fi
+          if printf '%s\n' "$EXISTING" | grep -qx 'Deploy staging'; then
+            echo "Deploy staging run already exists for $MERGE_SHA; not dispatching."
+            exit 0
+          fi
+          # Mirror deploy.yml push path filter (dispatch ignores paths).
+          FILES="$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER/files?per_page=100" --paginate --jq '.[].filename' 2>/dev/null || true)"
+          if printf '%s\n' "$FILES" | grep -qE '^(wp-content/|docs/cycles/|specs/|scripts/|tests/|\.github/workflows/|config/supplier-secrets\.manifest\.json$)'; then
+            gh workflow run deploy.yml --ref main --repo "$GH_REPO"
+            echo "Dispatched Deploy staging on main for merge $MERGE_SHA (test.blackbyte.net only)."
+          else
+            echo "PR #$PR_NUMBER touches no deploy.yml paths; Deploy staging not dispatched."
+          fi
