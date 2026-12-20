@@ -32,6 +32,8 @@ r=subprocess.run([sys.executable,'tests/stories/test_us007_install_wizard.py'],c
 if r.returncode: fails.append('us007_install_wizard: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/stories/test_issue108_support_chatbot_intents.py'],capture_output=True,text=True)
 if r.returncode: fails.append('issue108_support_chatbot_intents: '+(r.stdout+r.stderr)[-500:])
+r=subprocess.run([sys.executable,'tests/backend/test_issue108_support_chatbot_impl.py'],capture_output=True,text=True)
+if r.returncode: fails.append('issue108_support_chatbot_impl: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/backend/test_login_code_ajax_json.py'],capture_output=True,text=True)
 if r.returncode: fails.append('login_code_ajax_json: '+(r.stdout+r.stderr)[-500:])
 r=subprocess.run([sys.executable,'tests/backend/test_mail_identity_t_int_c06_x03.py'],capture_output=True,text=True)
