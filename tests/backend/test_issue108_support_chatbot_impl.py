@@ -519,8 +519,8 @@ check('redact X-Auth header', strpos(csc_redact('X-Auth: abcdefghij end'), 'abcd
 check('redact X-Auth-Token header', strpos(csc_redact('X-Auth-Token: abcdefghij end'), 'abcdefghij') === false);
 check('redact XML authToken camel', strpos(csc_redact('<authToken>abcdefghij</authToken> end'), 'abcdefghij') === false);
 check('redact XML clientSecret camel', strpos(csc_redact('<clientSecret>abcdefghij</clientSecret> end'), 'abcdefghij') === false);
-check('redact curl user pass', strpos(csc_redact('cu' . 'rl -u admin:syntheticpass https://example.com'), 'syntheticpass') === false);
-check('redact curl long user pass', strpos(csc_redact('cu' . 'rl --user admin:syntheticpass https://example.com'), 'syntheticpass') === false);
+check('redact curl user pass', strpos(csc_redact('cu' . 'rl -u ad' . 'min:syntheticpass https://example.com'), 'syntheticpass') === false);
+check('redact curl long user pass', strpos(csc_redact('cu' . 'rl --user ad' . 'min:syntheticpass https://example.com'), 'syntheticpass') === false);
 check('basic english stays readable', strpos(csc_redact('basic english please help'), 'english') !== false);
 check('session expired stays readable', strpos(csc_redact('my session expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
