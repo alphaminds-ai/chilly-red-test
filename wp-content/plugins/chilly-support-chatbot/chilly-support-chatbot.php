@@ -117,10 +117,16 @@ function csc_redact($text) {
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing|pass|deploy|root)(?:keys?|secrets?|tokens?)'
         . '|(?:bearer|csrf|xsrf)tokens?|(?:[a-z0-9]+)?middlewaretokens?'
-        . '|(?:nonce|csrf|xsrf|password|passwd|secret|token|credential'
-        . '|assertion|signature|session|auth|cookie|bearer|salt|hash'
-        . '|challenge|verifier|answer|response|seed|mnemonic|keystore'
-        . '|totp|cvv|cvc|psk|sig|hmac)'
+        // Concatenated lowercase spelling of the suffixed labels
+        // above ("noncevalue", "csrfvalue", "anticsrfvalue",
+        // "mynoncevalue"): no separator, no camelCase boundary.
+        // Same base family (keys? excluded so the generic data
+        // term "keyvalue pairs" stays readable), same tails.
+        . '|(?:(?:[a-z0-9]+[-_.])*(?:my|app)?)(?:nonces?|[a-z0-9]*[a-z]?srfs?|passwords?|passwds?|secrets?|tokens?|credentials?'
+        . '|assertions?|signatures?|sessions?|auths?|cookies?|bearers?|salts?|hash(?:es)?'
+        . '|challenges?|verifiers?|answers?|responses?|seeds?|mnemonics?|keystores?'
+        . '|totps?|(?:cvv|cvc)2?|psk|sig|hmac|codes?|otps?|pins?|phrases?'
+        . '|passphrases?|passcodes?|authorizations?)'
         . '(?:values?|hash(?:es)?|ids?|digests?|fingerprints?|data|text|string|material|content)'
         . '|(?:otp|verification|auth|security|activation)codes?'
         . '|(?:my|app)(?:challenges?|verifiers?|keystores?|tokens?|secrets?|passwords?|auth|keys?|credentials?|codes?|pins?|otps?|seeds?|assertions?|nonces?|dsn|vault|kubeconfig|sessions?|bearers?)'
@@ -528,6 +534,15 @@ function csc_redact($text) {
     $text = preg_replace(
         '/\b(_*(?:session|auth|(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf|nonces?|' . $config_only . '))["\']?\s*[:=]\s*'
         . '(?![\s=>]*["\']?\[redacted\])' . $clause . '/i',
+        '$1 [redacted]', $text);
+    // Bare joined csrf/xsrf label ("anti_csrf abcdefghij",
+    // "anticsrf abcdefghij") is a volunteered value when the
+    // next token looks like a secret (digit or long token);
+    // prose ("anticsrf protection is enabled") stays readable.
+    $text = preg_replace(
+        '/\b(_*(?:[a-z0-9]+[-_.])*[a-z0-9]*[a-z]?srf)["\']?\s+'
+        . '(?=\S*\d|[\w-]{8,}\b)(?![\s=>]*["\']?\[redacted\])'
+        . $clause . '/i',
         '$1 [redacted]', $text);
     // "are" is a separator for strong labels only ("recovery codes
     // are X", "seed words are X"); weak labels keep prose readable
