@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Chilly Social Login
  * Description: Passwordless login only: email code (auto-register) + social buttons. Google, Facebook, Instagram, TikTok, RedNote, Telegram, WeChat, LINE, KakaoTalk, X, LinkedIn, Microsoft, email login code/magic link for Chilly. Super-admin configured, customer role by default, existing reseller/affiliate roles preserved on link.
- * Version: 2.4.4
+ * Version: 2.4.5
  * (No Network:true header: WP skips network-only plugins on single-site staging; still network-activatable on multisite live.)
  */
 if (!defined('ABSPATH')) exit;
@@ -40,7 +40,7 @@ class Chilly_Social_Login {
             'linkedin'  => ['label' => 'LinkedIn',  'fields' => ['client_id' => 'Client ID', 'client_secret' => 'Client Secret']],
             'microsoft' => ['label' => 'Microsoft', 'fields' => ['client_id' => 'Application (client) ID', 'client_secret' => 'Client Secret Value', 'tenant' => 'Tenant (default common)']],
             'turnstile' => ['label' => 'Cloudflare Turnstile (optional, free)', 'fields' => ['enabled' => 'Enabled? Type yes only after both keys saved (default no)', 'site_key' => 'Site Key (from Cloudflare Turnstile widget for chilly.red)', 'secret_key' => 'Secret Key']],
-            'magiclink' => ['label' => 'Email login code / magic link', 'fields' => ['enabled' => 'Enabled by default; type no to disable', 'include_link' => 'Include magic link in email? Type yes or no (default no, code only)', 'from_name' => 'From name (default Chilly Accounts)', 'from_email' => 'From email on chilly.red (default accounts@chilly.red)', 'reply_to' => 'Reply-To email on chilly.red (optional)']],
+            'magiclink' => ['label' => 'Email login code / magic link', 'fields' => ['enabled' => 'Enabled by default; type no to disable', 'include_link' => 'Include magic link in email? Type yes or no (default no, code only)', 'from_name' => 'From name (fixed by role map: Chilly Accounts)', 'from_email' => 'From email (fixed by role map: accounts@chilly.red)', 'reply_to' => 'Reply-To email (fixed by role map: support@chilly.red)']],
         ];
     }
 
@@ -652,18 +652,14 @@ class Chilly_Social_Login {
         $c = self::cfg('magiclink');
         return !empty($c['include_link']) && strtolower(trim((string)$c['include_link'])) === 'yes';
     }
-    private static function from_address($field, $default) {
-        $c = self::cfg('magiclink');
-        $email = sanitize_email(is_scalar($c[$field] ?? '') ? (string)$c[$field] : '');
-        // From/Reply-To must align with chilly.red for SPF/DKIM/DMARC; reject other domains.
-        if (!$email || !preg_match('/@(chilly\.red|[a-z0-9-]+\.chilly\.red)$/i', $email)) return $default;
-        return $email;
-    }
     private static function send_login_email($email, $code, $link = '') {
-        $c = self::cfg('magiclink');
-        $from_name = sanitize_text_field(is_scalar($c['from_name'] ?? '') ? (string)$c['from_name'] : '') ?: 'Chilly';
-        $from = self::from_address('from_email', 'accounts@chilly.red');
-        $reply = self::from_address('reply_to', $from);
+        // Role map (#105) is authoritative, not stored config: login-code
+        // mail is always From Chilly Accounts <accounts@chilly.red> with
+        // Reply-To support@chilly.red. Staging stored config said
+        // support@ and, untagged, chilly-mail-identity kept that exact
+        // role From (header proof 2026-12-20). The accounts tag below
+        // makes the identity plugin enforce and strip it; pinning the
+        // headers here keeps identity correct even if it is inactive.
         $subject = 'Your Chilly login code'; // code never in subject (lock-screen/preview leak)
         $plain = "Hello,\n\nYour Chilly login code is: $code\n\n"
             . "Enter this code on the Chilly login page. It expires in 10 minutes and can be used once.\n";
@@ -682,8 +678,9 @@ class Chilly_Social_Login {
         add_action('phpmailer_init', $alt);
         $headers = [
             'Content-Type: text/html; charset=UTF-8',
-            'From: ' . $from_name . ' <' . $from . '>',
-            'Reply-To: ' . $reply,
+            'From: Chilly Accounts <accounts@chilly.red>',
+            'Reply-To: support@chilly.red',
+            'X-Chilly-Mail-Type: accounts',
             'Auto-Submitted: auto-generated',
         ];
         $sent = wp_mail($email, $subject, $html, $headers);
@@ -872,7 +869,7 @@ if (empty($GLOBALS['chilly_social_login_bootstrapped']) && class_exists('Chilly_
         if (method_exists('Chilly_Social_Login', 'init')) Chilly_Social_Login::init();
         // One-time LiteSpeed purge on version change (mirrors Chilly UI):
         // a stale cached /my-account/ must not mask icon/CSS deploys.
-        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.4') { update_option('chilly_csl_v', '2.4.4'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
+        if (function_exists('add_action')) add_action('wp_loaded', function(){ if (get_option('chilly_csl_v') !== '2.4.5') { update_option('chilly_csl_v', '2.4.5'); do_action('litespeed_purge_all'); do_action('litespeed_purge_url', home_url('/my-account/')); } });
     } catch (Throwable $e) {
         error_log('Chilly Social Login bootstrap failed: ' . $e->getMessage());
     }
