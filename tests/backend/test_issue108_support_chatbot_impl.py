@@ -824,6 +824,29 @@ check('auth page readable', strpos(csc_redact('auth page help please'), 'page') 
 check('mother name still readable', strpos(csc_redact('my mother name spelling help'), 'spelling') !== false);
 check('response ok readable', strpos(csc_redact('response=ok status please'), 'ok') !== false);
 
+// QA FAIL 7885122773 sibling families.
+check('redact signature_value label', strpos(csc_redact('signature_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact session_value label', strpos(csc_redact('session_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact auth_value label', strpos(csc_redact('auth_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact signature_value bare', strpos(csc_redact('signature_value abcdefghij end'), 'abcdefghij') === false);
+check('redact session_hash label', strpos(csc_redact('session_hash=abcdefghij end'), 'abcdefghij') === false);
+check('redact auth_digest label', strpos(csc_redact('auth_digest: abcdefghij end'), 'abcdefghij') === false);
+check('redact cookie_value label', strpos(csc_redact('cookie_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact bearer_value label', strpos(csc_redact('bearer_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact hmac_value label', strpos(csc_redact('hmac_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact quoted signature_value JSON', strpos(csc_redact('{"signature_value":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"signature_value":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact quoted session_value JSON', strpos(csc_redact('{"session_value":"abcdefghij","plan":"basic"}'), 'abcdefghij') === false
+    && strpos(csc_redact('{"session_value":"abcdefghij","plan":"basic"}'), 'basic') !== false);
+check('redact xml auth_value element', strpos(csc_redact('<auth_value>abcdefghij</auth_value>'), 'abcdefghij') === false);
+check('redact underscore signature_value label', strpos(csc_redact('_signature_value: abcdefghij end'), 'abcdefghij') === false);
+check('redact login flag five tokens', strpos(csc_redact('docker' . ' login --username admin --config /tmp/x registry.example.com -p ' . 'syntheticpass end'), 'syntheticpass') === false);
+check('redact login flag many tokens', strpos(csc_redact('docker' . ' login --username admin --config /tmp/x --tls-verify=false --log-level debug registry.example.com:5000 -p ' . 'syntheticpass end'), 'syntheticpass') === false);
+check('redact login attached flag many tokens', strpos(csc_redact('podman' . ' login --username admin --authfile /tmp/a --tls-verify=false registry.example.com -p' . 'syntheticpass end'), 'syntheticpass') === false);
+check('login retry still readable', strpos(csc_redact('please login - please retry later'), 'retry') !== false);
+check('signature missing still readable', strpos(csc_redact('signature is missing from the header'), 'missing') !== false);
+check('session expired still readable', strpos(csc_redact('session expired please retry'), 'expired') !== false);
+
 // Alert opt-out bound to the authenticated owner only.
 check('owner opt-out applies', csc_alert_optout_applies(7, 7) === true);
 check('other account opt-out ignored', csc_alert_optout_applies(9, 7) === false);
