@@ -267,8 +267,14 @@ function csc_redact($text) {
             }
             return $m[1] . $m[2] . $m[3] . '[redacted]';
         }, $text);
+    // Equals forms of the header family are config spellings of
+    // the same headers ("bearer=", "_bearer=", "cookie=",
+    // "_cookie=", "set-cookie="): every header pattern takes the
+    // equals separator generically, quoted values consumed whole.
     $text = preg_replace(
-        '/\b(_*(?:Bearer|Basic)\s*=\s*)\S+/i', '$1[redacted]', $text);
+        '/\b(_*(?:Bearer|Basic)\s*=\s*)'
+        . '(?:"(?:\\\\.|[^"])*"|\'(?:\\\\.|[^\'])*\'|\S+)/i',
+        '$1[redacted]', $text);
     $text = preg_replace(
         '/\b(_*Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
     $text = preg_replace(
@@ -409,7 +415,7 @@ function csc_redact($text) {
     // a lone argument is help/prose and -c creates the file (the
     // last argument is then the user, not a password).
     $text = preg_replace_callback(
-        '/\b(_*(?:Set-)?Cookie2?(?:\s*:\s*|\s+))([^\n]*)/i',
+        '/\b(_*(?:Set-)?Cookie2?(?:\s*[:=]\s*|\s+))([^\n]*)/i',
         function ($m) {
             // Quoted cookie values consumed whole, spaces included.
             $out = preg_replace(
@@ -417,8 +423,10 @@ function csc_redact($text) {
                 . "|'(?:\\\\.|[^'])*'|[^;\s]+)/",
                 '$1[redacted]', $m[2]);
             // Opaque value with no name=value pair: only in the
-            // header-colon form, so "cookie recipe" stays readable.
-            if (strpos($m[1], ':') !== false) {
+            // header-colon or equals config form, so bare prose
+            // ("cookie recipe") stays readable.
+            if (strpos($m[1], ':') !== false
+                || strpos($m[1], '=') !== false) {
                 $parts = explode(';', $out);
                 if (preg_match('/^\s*(?:"[^"]*"|\'[^\']*\'|[^=\s]+)/', $parts[0], $fm)
                     && strpos($fm[0], '=') === false
