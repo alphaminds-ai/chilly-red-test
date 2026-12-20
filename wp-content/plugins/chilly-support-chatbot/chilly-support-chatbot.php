@@ -40,16 +40,36 @@ function csc_mask_id($id) {
     return strlen($id) <= 4 ? '****' : '****' . substr($id, -4);
 }
 
-/** Redact long identifiers, emails and one-time codes from transcripts. */
+/**
+ * Redact volunteered secrets, long identifiers, emails and one-time
+ * codes from transcripts before any summary is stored or emailed.
+ */
 function csc_redact($text) {
-    $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', (string) $text);
+    $text = (string) $text;
+    // Labelled secrets first: "password is X", "otp: X", "api key = X".
+    $text = preg_replace(
+        '/\b(password|passcode|otp|one[- ]time code|activation code|api[- ]?key|secret|token)\b\s*(is|:|=)?\s*\S+/i',
+        '$1 [redacted]', $text);
+    $text = preg_replace('/[\w.+-]+@[\w-]+\.[\w.]+/', '[email redacted]', $text);
+    // Grouped card-style digits, then bare long identifiers, then codes.
+    $text = preg_replace('/\b\d{4}(?:[ -]\d{4}){2,3}\b/', '[identifier redacted]', $text);
     $text = preg_replace('/\b\d{13,}\b/', '[identifier redacted]', $text);
     $text = preg_replace('/\b\d{4,8}\b/', '[code redacted]', $text);
     return $text;
 }
 
+/**
+ * Alert opt-out applies only when it was set by the eSIM owner
+ * themselves; another account's opt-out never silences the owner.
+ */
+function csc_alert_optout_applies($optout_user_id, $owner_id) {
+    return $optout_user_id && $owner_id
+        && (int) $optout_user_id === (int) $owner_id;
+}
+
 /** One alert per threshold (80/95/100%), expiry 48h/24h, deduped. */
-function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent) {
+function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent, $opted_out = false) {
+    if ($opted_out) { return []; }
     $due = [];
     foreach ([80, 95, 100] as $threshold) {
         if ($used_pct !== null && $used_pct >= $threshold) {
@@ -59,6 +79,38 @@ function csc_due_alerts($used_pct, $hours_to_expiry, $already_sent) {
     if ($hours_to_expiry !== null && $hours_to_expiry <= 48) { $due[] = 'expiry_48h'; }
     if ($hours_to_expiry !== null && $hours_to_expiry <= 24) { $due[] = 'expiry_24h'; }
     return array_values(array_diff($due, (array) $already_sent));
+}
+
+/**
+ * After a top-up the usage thresholds re-arm for the new allowance;
+ * expiry alerts already sent stay sent for this validity period.
+ */
+function csc_alerts_rearm_after_topup($already_sent) {
+    return array_values(array_filter((array) $already_sent, function ($a) {
+        return strpos((string) $a, 'usage_') !== 0;
+    }));
+}
+
+/**
+ * Usage is stale when the last supplier reading is older than the
+ * threshold (default 15 minutes, UTC epoch seconds) or missing.
+ */
+function csc_usage_is_stale($updated_at, $now, $threshold_seconds = 900) {
+    if (!$updated_at || !$now) { return true; }
+    return ((int) $now - (int) $updated_at) > (int) $threshold_seconds;
+}
+
+/**
+ * A top-up confirmation is valid only while its quote is unexpired
+ * and its idempotency key is present and never used before, so a
+ * retried confirmation cannot double-charge or double-provision.
+ */
+function csc_confirmation_valid($quote_expires_at, $now, $idempotency_key, $seen_keys) {
+    if (!$quote_expires_at || !$now || (int) $now >= (int) $quote_expires_at) {
+        return false;
+    }
+    if (!is_string($idempotency_key) || $idempotency_key === '') { return false; }
+    return !in_array($idempotency_key, (array) $seen_keys, true);
 }
 
 /** Compatible top-up only for the same plan family (T-API-C09). */
@@ -119,11 +171,16 @@ function csc_answer($intent, $user_id, $esim = []) {
                 . 'never paste them into chat). Enable data roaming for the eSIM '
                 . 'line, select it for mobile data, then restart. Do not delete '
                 . 'the eSIM profile to retry; deleting can require a paid reissue. '
+                . 'If the profile already shows as installed, do not scan the QR '
+                . 'again. A carrier-locked phone cannot use another eSIM until '
+                . 'the carrier unlocks it. '
                 . 'Still no service? Ask for a human with your device model, OS '
                 . 'version and destination country.'];
         case 'usage':
-            if (!isset($esim['used_pct']) || $esim['used_pct'] === null
-                || !empty($esim['stale'])) {
+            $stale = !empty($esim['stale'])
+                || (isset($esim['updated_at'])
+                    && csc_usage_is_stale($esim['updated_at'], $esim['now'] ?? time()));
+            if (!isset($esim['used_pct']) || $esim['used_pct'] === null || $stale) {
                 return ['ok' => true, 'handoff' => false, 'message' =>
                     "Usage for eSIM $masked is currently unknown or stale, so I "
                     . 'will not guess a balance. Please check your dashboard for '
@@ -139,8 +196,9 @@ function csc_answer($intent, $user_id, $esim = []) {
             return ['ok' => true, 'handoff' => false, 'message' =>
                 'Usage alerts fire once per threshold at 80%, 95% and 100% of '
                 . 'the high-speed allowance, plus expiry alerts 48h and 24h '
-                . 'before validity ends, from the orders@ role identity. You can '
-                . 'manage alert channels in your dashboard.'];
+                . 'before validity ends, from '
+                . apply_filters('csc_orders_role_address', 'orders@chilly.red')
+                . '. You can manage alert channels in your dashboard.'];
         case 'topup':
             $compatible = csc_topup_compatible(
                 $esim['plan_family'] ?? '', $esim['topup_family'] ?? '');
