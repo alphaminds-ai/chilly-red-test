@@ -238,6 +238,21 @@ check('redact access-token bare', strpos(csc_redact('access-token abcdefghij'), 
 check('redact access-token separator', strpos(csc_redact('access-token is abcdefghij'), 'abcdefghij') === false);
 check('redact generic joined key label', strpos(csc_redact('session_key abcdefghij'), 'abcdefghij') === false);
 check('redact generic joined password label', strpos(csc_redact('db-password abcdefghij'), 'abcdefghij') === false);
+check('redact clientSecret bare', strpos(csc_redact('clientSecret abcdefghij'), 'abcdefghij') === false);
+check('redact clientSecret separator', strpos(csc_redact('clientSecret: abcdefghij'), 'abcdefghij') === false);
+check('redact accessToken bare', strpos(csc_redact('accessToken abcdefghij'), 'abcdefghij') === false);
+check('redact accessToken separator', strpos(csc_redact('accessToken=abcdefghij'), 'abcdefghij') === false);
+check('redact authToken bare', strpos(csc_redact('authToken abcdefghij'), 'abcdefghij') === false);
+check('redact authToken separator', strpos(csc_redact('authToken: abcdefghij'), 'abcdefghij') === false);
+check('redact secretkey bare', strpos(csc_redact('secretkey abcdefghij'), 'abcdefghij') === false);
+check('redact secretkey separator', strpos(csc_redact('secretkey: abcdefghij'), 'abcdefghij') === false);
+check('redact privatekey bare', strpos(csc_redact('privatekey abcdefghij'), 'abcdefghij') === false);
+check('redact privatekey separator', strpos(csc_redact('privatekey=abcdefghij'), 'abcdefghij') === false);
+check('redact apikey bare', strpos(csc_redact('apikey abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase key label', strpos(csc_redact('sessionKey abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase password label', strpos(csc_redact('dbPassword abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase code label', strpos(csc_redact('otpCode abcdefghij'), 'abcdefghij') === false);
+check('redact generic camelCase passwd label', strpos(csc_redact('userPasswd abcdefghij'), 'abcdefghij') === false);
 check('monkey stays readable', strpos(csc_redact('monkey business as usual'), 'business') !== false);
 check('access token expired stays readable', strpos(csc_redact('my access token expired yesterday'), 'expired') !== false);
 check('date and percent untouched', strpos(csc_redact('usage 80% on 2026-12-20 please'), '80%') !== false
