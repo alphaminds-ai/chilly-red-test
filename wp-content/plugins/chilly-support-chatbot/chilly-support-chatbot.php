@@ -83,7 +83,8 @@ function csc_redact($text) {
         . '|(?:signing|encryption|access|ssh)[- ]keys?'
         . '|(?:seed|recovery)[- ]phrases?'
         . '|pass[- ](?:phrases?|words?)|seed[- ]words?'
-        . '|recovery[- ]codes?'
+        . '|recovery[- ]codes?|recovery[- ]seeds?|mnemonics?'
+        . '|security[- ]answers?'
         . '|(?:[a-z0-9]+[._-])?session[-_.]?ids?|sessionids?'
         . '|phpsessid|jsessionid|sharedaccess(?:signature|key)'
         . '|api[-_ ]?keys?|secrets?(?:[-_ ]keys?)?|private[-_ ]keys?'
@@ -91,9 +92,9 @@ function csc_redact($text) {
         . '|verification_codes?|security_codes?|auth_codes?'
         . '|[a-z0-9]+(?:[-_.][a-z0-9]+)*[-_.]'
         . '(?:keys?|secrets?|tokens?|passwords?|passwds?|codes?|pwds?'
-        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?)'
+        . '|passphrases?|passcodes?|otps?|credentials?|pins?|phrases?|signatures?|roles?)'
         . '|(?-i:[A-Za-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*?'
-        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?'
+        . '(?:Keys?|Secrets?|Tokens?|Passwords?|Passwds?|Codes?|Pwds?|Signatures?|Roles?'
         . '|Passphrases?|Passcodes?|Otps?|Credentials?|Pins?|Phrases?))'
         . '|(?:secret|private|api|client|access|auth|refresh|session'
         . '|master|encryption|signing)(?:keys?|secrets?|tokens?)'
@@ -154,12 +155,31 @@ function csc_redact($text) {
         . '|[A-Z][A-Z0-9]*_(?:PASSWORD|PASSWD|PASS|SECRET|TOKEN|API_KEY|KEY))'
         . '\s*=\s*)(?:"[^"]*"|\'[^\']*\'|\S+)/',
         '$1[redacted]', $text);
-    // Bare Basic base64 credentials (padding or digit-bearing).
+    // Bare Basic credentials: plain user:password, or base64
+    // (digit/padding-bearing from 8 chars, pure-alpha from 12).
+    // Lookahead form only, so end-of-string, comma, newline and
+    // next-word forms all redact the token and nothing after it;
+    // short prose ("basic english", "Basic scheme") stays readable.
     $text = preg_replace(
-        '/\b(Basic\s+)(?:(?=[A-Za-z0-9+\/]{8,}={0,2}(?:\s|$))'
-        . '(?=[A-Za-z0-9+\/]*[0-9=])|[A-Za-z0-9+\/]{10,}={0,2}(?:\s|$))'
-        . '[A-Za-z0-9+\/]+={0,2}/',
+        '/\b(Basic\s+)(?:[^\s:]+:[^\s]+'
+        . '|(?=[A-Za-z0-9+\/]{8,}={0,2}(?![A-Za-z0-9+\/=]))'
+        . '(?=[A-Za-z0-9+\/]*[0-9=]|[A-Za-z0-9+\/]{12,}(?![A-Za-z0-9+\/=]))'
+        . '[A-Za-z0-9+\/]+={0,2})/',
         '$1[redacted]', $text);
+    // Database/container CLI password flags: mysql/mariadb/mongo
+    // -p (attached or spaced), redis-cli -a/--pass, docker login
+    // -p/--password, and generic --password forms.
+    $text = preg_replace(
+        '/(\b(?:mysql|mariadb|mongo|mongosh)\b[^\n]*?\s-p\s*)\S+/i',
+        '$1[redacted]', $text);
+    $text = preg_replace(
+        '/(\bredis-cli\b[^\n]*?\s(?:-a\s*|--pass(?:=|\s+)))\S+/i',
+        '$1[redacted]', $text);
+    $text = preg_replace(
+        '/(\bdocker\s+login\b[^\n]*?\s(?:-p\s*|--password(?:=|\s+)))\S+/i',
+        '$1[redacted]', $text);
+    $text = preg_replace(
+        '/(\s--password(?:=|\s+))\S+/i', '$1[redacted]', $text);
     // curl -u/--user user:password.
     $text = preg_replace(
         '/(\bcurl\b[^\n]*?\s(?:-u\s*|--user(?:\s+|=))[^\s:]+:)[^\s]+/i',
@@ -176,11 +196,21 @@ function csc_redact($text) {
     $text = preg_replace(
         '/\b(Bearer\s*:\s*)\S+/i', '$1[redacted]', $text);
     $text = preg_replace(
-        '/\b(Bearer\s+)(?=\S*\d|[\w-]{8,}\b)\S+/i',
+        '/\b(Bearer\s+)(?=\S*\d|[\w-]{4,}\b)\S+/i',
         '$1[redacted]', $text);
+    // JWT (3 segments) and JWE (5 segments) share the eyJ header.
     $text = preg_replace(
-        '/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/',
+        '/\beyJ[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2,4}\b/',
         '[redacted]', $text);
+    // Webhook URLs carry the credential in the path (Slack,
+    // Discord, generic /webhooks/ shapes).
+    $text = preg_replace(
+        '#\bhttps?://(?:hooks\.slack\.com/services|[^\s/]*'
+        . '(?:discord(?:app)?\.com/api)?/webhooks?)/[^\s]+#i',
+        '[redacted]', $text);
+    // Telegram bot tokens: numeric bot id, colon, AA-prefixed key.
+    $text = preg_replace(
+        '/\b\d{6,}:AA[A-Za-z0-9_-]{20,}\b/', '[redacted]', $text);
     $text = preg_replace(
         '/\b(?:(?:AKIA|ASIA|ABIA|ACCA)[0-9A-Z]{16}|gh[opusr]_[A-Za-z0-9]{20,}'
         . '|github_pat_[A-Za-z0-9_]{20,}|sk-(?:proj-)?[A-Za-z0-9_-]{16,}'
@@ -193,10 +223,12 @@ function csc_redact($text) {
         . '|xai-[A-Za-z0-9_-]{10,}|[a-z]+_(?:live|test)_[A-Za-z0-9]{10,}'
         . '|GOCSPX-[A-Za-z0-9_-]{10,}'
         . '|whsec_[A-Za-z0-9]{10,}|ya29\.[A-Za-z0-9_-]{10,}'
-        . '|shpat_[A-Za-z0-9]{10,}|sq0[a-z]{3}-[A-Za-z0-9_-]{10,})\b/',
+        . '|sh(?:pat|ppa|pss|pca)_[A-Za-z0-9]{10,}'
+        . '|dckr_pat_[A-Za-z0-9_-]{10,}|gldt-[A-Za-z0-9_-]{10,}'
+        . '|sq0[a-z]{3}-[A-Za-z0-9_-]{10,})\b/',
         '[redacted]', $text);
     $text = preg_replace_callback(
-        '/\b((?:Set-)?Cookie2?\s*:?\s+)([^\n]*)/i',
+        '/\b((?:Set-)?Cookie2?(?:\s*:\s*|\s+))([^\n]*)/i',
         function ($m) {
             // Quoted cookie values consumed whole, spaces included.
             $out = preg_replace(
