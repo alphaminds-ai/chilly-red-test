@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up PHP
@@ -94,7 +94,7 @@ jobs:
             form: desktop
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Set up Node.js
@@ -151,7 +151,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Stage 05 full TDD suite
@@ -174,7 +174,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Stage 6 functional checkout (qa-playwright journeys/controls)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Stage 6 functional gate and QA gate timeout regression
@@ -185,7 +185,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Stage 6 security checkout (pentest-security OWASP/headers)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Stage 6 security gate, OWASP gate and supplier secrets wiring
@@ -196,7 +196,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Stage 6 defect checkout (defect-hunter reproduction/fingerprint)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Stage 6 defect gate and parallel quality regression
@@ -207,7 +207,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Stage 6 frontend checkout (ui-ux-design visual/responsive/light-dark)
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Stage 6 frontend gate and dark/light theme regression
@@ -219,7 +219,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Stage 01 checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Stage 01 requirements/spec, 02 design contract, 03 tasks.mmd check
